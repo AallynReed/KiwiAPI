@@ -9,6 +9,7 @@ pub mod cdn;
 pub mod from_live;
 pub mod ingest;
 pub mod maintenance;
+pub mod poi;
 pub mod repo;
 pub mod worker;
 
@@ -30,6 +31,8 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/admin/updates/backfill-modified", post(maintenance::backfill_modified))
         .route("/admin/updates/backfill-modified/status", get(maintenance::backfill_modified_status))
+        .route("/admin/updates/poi-import", post(poi::import))
+        .route("/admin/updates/poi-import/status", get(poi::import_status))
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

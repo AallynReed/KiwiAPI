@@ -230,9 +230,13 @@ async fn blueprint(state: &AppState, r: &Doc, path: &str, fmt: Fmt) -> Result<ca
 
 /// `pack_blueprint(raw, path)` with `_decode_blueprint_payload`'s mapping.
 pub fn pack_blueprint(raw: &[u8], path: &str) -> Result<Map<String, Value>, ApiError> {
+    pack_blueprint_capped(raw, path, kiwi_core::voxel::RENDER_VOXEL_CAP)
+}
+
+pub fn pack_blueprint_capped(raw: &[u8], path: &str, cap: usize) -> Result<Map<String, Value>, ApiError> {
     use kiwi_core::voxel::PackError;
     let bad = |status: StatusCode, msg: String| ApiError::new(status, ErrorCode::BadRequest, msg);
-    match kiwi_core::voxel::pack(raw, path, kiwi_core::voxel::RENDER_VOXEL_CAP) {
+    match kiwi_core::voxel::pack(raw, path, cap) {
         Ok(Value::Object(m)) if m.get("count").and_then(Value::as_i64).unwrap_or(0) > 0 => Ok(m),
         Ok(_) => Err(internal("blueprint without voxels")),
         Err(PackError::Empty) => Err(bad(

@@ -4118,6 +4118,18 @@ async function renderUpdatesAdmin() {
         <button type="button" class="btn small" data-act="refresh">Refresh</button>
       </div>
       <div id="upa-result" class="ingest-result"></div>
+    </div>
+    <div class="card">
+      <h2 style="margin:0 0 6px">Dungeon archive</h2>
+      <p class="hint" style="margin:0 0 12px">
+        Dungeon and lair blueprints never ship to the game client. This imports them from the
+        community dungeon archive as the read-only <code>poi-v2.06</code> and <code>poi-v1.00</code>
+        branches, so the embed viewer can show them. Safe to re-run.
+      </p>
+      <div id="poi-status"><div class="loading">Loading…</div></div>
+      <div class="row" style="align-items:center;margin-top:14px">
+        <button class="btn primary" data-act="poi-import">Import dungeon archive</button>
+      </div>
     </div>`;
 
   const branchSel = document.getElementById("upa-branch");
@@ -4178,7 +4190,41 @@ async function renderUpdatesAdmin() {
     }
   });
 
+  const poiEl = document.getElementById("poi-status");
+  let poiTimer = null;
+  async function loadPoi() {
+    if (!document.body.contains(poiEl)) { clearInterval(poiTimer); poiTimer = null; return; }
+    try {
+      const s = await API.call("/admin/updates/poi-import/status");
+      let line = "not run since the API restarted";
+      if (s.running) line = "importing…";
+      else if (s.error) line = `failed: ${s.error}`;
+      else if (s.finished_at) line = `${Number(s.files || 0).toLocaleString()} files imported, ${Number(s.removed || 0).toLocaleString()} removed`;
+      poiEl.innerHTML = `<div class="row" style="gap:10px;padding:5px 0">
+         <span class="muted" style="flex:0 0 130px">Commit</span><span style="flex:1"><code>${esc(String(s.commit || "").slice(0, 7))}</code></span></div>
+         <div class="row" style="gap:10px;padding:5px 0"><span class="muted" style="flex:0 0 130px">Last import</span><span style="flex:1">${esc(line)}</span></div>`;
+      if (s.running && !poiTimer) poiTimer = setInterval(loadPoi, 3000);
+      if (!s.running && poiTimer) { clearInterval(poiTimer); poiTimer = null; }
+    } catch (ex) {
+      poiEl.innerHTML = `<p class="err-text">${esc(ex.message)}</p>`;
+    }
+  }
+  body.querySelector('[data-act="poi-import"]').addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      const data = await API.call("/admin/updates/poi-import", { method: "POST" });
+      toast(data.started ? "Import started" : "Import already running", "ok");
+      loadPoi();
+    } catch (ex) {
+      toast(ex.message, "err");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   loadStatus();
+  loadPoi();
 }
 
 // --- Bot stats (master) ----------------------------------------------------

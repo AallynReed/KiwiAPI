@@ -54,7 +54,7 @@ pub async fn site_file_blueprint(State(state): State<AppState>, req: Request) ->
         Ok(Path(q)) => q,
         Err(r) => return r.into_response(),
     };
-    if !BRANCHES.contains(&q.branch.as_str()) {
+    if !BRANCHES.contains(&q.branch.as_str()) && !crate::archiver::poi::is_poi(&q.branch) {
         let detail = format!("Unknown branch '{}' (known: {})", q.branch, BRANCHES.join(", "));
         return http(&parts, StatusCode::NOT_FOUND, &detail);
     }
@@ -69,6 +69,7 @@ pub async fn site_file_blueprint(State(state): State<AppState>, req: Request) ->
     let fmt = if q.fmt == "bin" { Fmt::Bin } else { Fmt::Json };
     let root = state.inner.settings.trove_update_store_dir.clone();
     let (path, blob, p2) = (q.path.clone(), sha.clone(), parts.clone());
+    let cap = crate::archiver::poi::voxel_cap(&q.branch);
     let build = || async move {
         let raw = tokio::task::spawn_blocking(move || cache::store_get(&root, &blob))
             .await
@@ -80,11 +81,9 @@ pub async fn site_file_blueprint(State(state): State<AppState>, req: Request) ->
         let Some(raw) = raw else {
             return Err(BuildError::Other(http(&p2, StatusCode::NOT_FOUND, "Blob missing from the store")));
         };
-        let packed = tokio::task::spawn_blocking(move || {
-            kiwi_core::voxel::pack(&raw, &path, kiwi_core::voxel::RENDER_VOXEL_CAP)
-        })
-        .await
-        .map_err(|_| BuildError::Api(ApiError::internal()))?;
+        let packed = tokio::task::spawn_blocking(move || kiwi_core::voxel::pack(&raw, &path, cap))
+            .await
+            .map_err(|_| BuildError::Api(ApiError::internal()))?;
         use kiwi_core::voxel::PackError;
         match packed {
             Ok(Value::Object(m)) => Ok(m),

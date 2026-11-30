@@ -122,7 +122,7 @@ impl FromParams for ViewerQuery {
         ));
         fields.push((
             "branch",
-            p.query("branch").str().one_of_pattern(&crate::codexes::BRANCHES).optional().unwrap_or_default(),
+            p.query("branch").str().one_of_pattern(&crate::archiver::poi::READ_BRANCHES).optional().unwrap_or_default(),
         ));
         fields.push(("theme", p.query("theme").str().one_of_pattern(&["dark", "light"]).default("dark".into())));
         ViewerQuery { fields }

@@ -88,7 +88,7 @@ pub fn branch_of(uri: &Uri) -> String {
 
 /// `_check_branch` / `_site_check_branch` (the same envelope either way).
 pub fn check_branch(branch: &str) -> Result<(), ApiError> {
-    if read::KNOWN.contains(&branch) {
+    if read::KNOWN.contains(&branch) || crate::archiver::poi::is_poi(branch) {
         return Ok(());
     }
     Err(ApiError::not_found(format!("Unknown branch '{branch}' (known: {})", read::KNOWN.join(", "))))

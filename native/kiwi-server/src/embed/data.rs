@@ -140,7 +140,7 @@ pub async fn resolve(state: &AppState, q: &SourceQ) -> Result<Source, ApiError> 
         return Err(bad("Pass exactly one source: release, tmod, game, prefab or dress."));
     }
     let branch = q.branch.as_str();
-    if !BRANCHES.contains(&branch) {
+    if !BRANCHES.contains(&branch) && !crate::archiver::poi::is_poi(branch) {
         return Err(missing(branch_message(branch)));
     }
     if let Some(r) = given(&q.release) {
@@ -476,10 +476,11 @@ pub async fn manifest_route(State(s): State<AppState>, req: Request) -> Response
 
 async fn decode_game_path(state: &AppState, branch: &str, target: &str, fmt: Fmt) -> Result<Cached, BuildError> {
     let sha = file_sha(state, branch, target).await?.ok_or_else(|| missing("Game file not found."))?;
-    let (st, t, s2) = (state.clone(), target.to_owned(), sha.clone());
+    let (st, t, s2, b) = (state.clone(), target.to_owned(), sha.clone(), branch.to_owned());
     let build = || async move {
         let raw = read_blob(&st, &t, &s2).await?.ok_or_else(|| missing("Game file not found."))?;
-        Ok(tokio::task::spawn_blocking(move || hub::pack_blueprint(&raw, &t)).await.map_err(internal)??)
+        let cap = crate::archiver::poi::voxel_cap(&b);
+        Ok(tokio::task::spawn_blocking(move || hub::pack_blueprint_capped(&raw, &t, cap)).await.map_err(internal)??)
     };
     cache::get_or_build(state, &cache::key_for_file(&sha, target), fmt, build).await
 }
