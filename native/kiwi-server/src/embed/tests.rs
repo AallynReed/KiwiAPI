@@ -76,11 +76,6 @@ async fn unknown_branch_is_refused() {
     assert_eq!(get("/embed/viewer?game=a.blueprint&branch=beta").await.0, 422);
 }
 
-#[tokio::test]
-async fn poi_branch_is_accepted() {
-    assert_ne!(get("/embed/viewer?game=blueprints/poi/a.blueprint&branch=poi-v2.06").await.0, 422);
-}
-
 #[test]
 fn viewer_page_carries_branch() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../site/templates/embed_viewer.html");

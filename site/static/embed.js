@@ -14,8 +14,7 @@
      data-sound     a sound id or name inside a .bnk — pins the player to that one
      data-mode      blueprint | assembled | vfx | audio   (default: auto)
      data-theme     dark | light                          (default: dark)
-     data-branch    live-us | pts | poi-v2.06 | poi-v1.00 (default: live-us)
-                    poi-* hold dungeon/lair blueprints; give the full path
+     data-branch    live-us | pts — game files to read    (default: live-us)
      data-height    CSS height                            (default: 420px)
      data-title     iframe accessible name
 
