@@ -79,8 +79,14 @@ fn view_text(rel: &str, data: &[u8]) -> String {
 fn view_case(src: &Path, out: &Path, bad: &mut Vec<String>) {
     for entry in walk_files(src) {
         let rel = entry.strip_prefix(src).unwrap().to_string_lossy().replace('\\', "/");
-        let want = std::fs::read_to_string(out.join(format!("{}.json", rel.replace('/', "__")))).expect("golden");
-        if view_text(&rel, &std::fs::read(&entry).unwrap()) != want {
+        let golden = out.join(format!("{}.json", rel.replace('/', "__")));
+        let got = view_text(&rel, &std::fs::read(&entry).unwrap());
+        if std::env::var_os("UPDATE_VIEW_GOLDEN").is_some() {
+            std::fs::write(&golden, &got).expect("write golden");
+            continue;
+        }
+        let want = std::fs::read_to_string(&golden).expect("golden");
+        if got != want {
             bad.push(rel);
         }
     }
@@ -100,9 +106,9 @@ fn walk_files(dir: &Path) -> Vec<PathBuf> {
     out
 }
 
-/// The Workshop binfab preview against Python's (`gen_decode_fixtures.py view`).
+/// The Workshop binfab preview against its goldens (`UPDATE_VIEW_GOLDEN=1` rewrites them).
 #[test]
-fn view_matches_python() {
+fn view_matches_golden() {
     let dir = testdata().join("view");
     let mut bad = Vec::new();
     view_case(&dir.join("binfabs"), &dir.join("expected"), &mut bad);
@@ -280,4 +286,23 @@ fn full_tree_matches_python() {
         }
     }
     assert!(bad.is_empty(), "differ: {bad:?}");
+}
+
+/// Run decoders against a local client tree and write their output:
+/// `LIVE_GAME_DIR=<client root> LIVE_OUT_DIR=<dir> LIVE_DECODERS=a,b cargo test -p kiwi-server decode_live_tree -- --ignored`.
+#[test]
+#[ignore]
+fn decode_live_tree() {
+    let game = PathBuf::from(std::env::var("LIVE_GAME_DIR").expect("LIVE_GAME_DIR"));
+    let out = PathBuf::from(std::env::var("LIVE_OUT_DIR").expect("LIVE_OUT_DIR"));
+    std::fs::create_dir_all(&out).expect("out dir");
+    for name in std::env::var("LIVE_DECODERS").expect("LIVE_DECODERS").split(',') {
+        let d = registry::get(name).expect("decoder");
+        let tree = dir_tree(&game, d.prefixes);
+        let text = match d.run(&tree, &baseline()) {
+            Ok(data) => d.dump(&data),
+            Err(e) => format!("!{e}"),
+        };
+        std::fs::write(out.join(format!("{name}.json")), text).expect("write");
+    }
 }

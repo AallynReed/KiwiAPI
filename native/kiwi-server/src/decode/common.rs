@@ -30,7 +30,7 @@ pub const ACTIONS: [(i128, Option<i128>, Option<i128>); 20] = [
     (69, Some(8), None),
     (93, Some(3), Some(19)),
     (100, Some(8), Some(16)),
-    (135, None, Some(3)),
+    (135, Some(7), Some(3)),
     (153, Some(11), None),
     (162, None, Some(1)),
     (178, Some(11), None),

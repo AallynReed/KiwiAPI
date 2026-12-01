@@ -1,12 +1,14 @@
-//! `app/trove/decode/view.py`: one `.binfab` laid out for reading (the Mod
-//! Workshop's binfab preview). Every field by index, typed, labelled only where
-//! `fields.py` has evidence; a language table also as key/text rows.
+//! One `.binfab` laid out for reading (the Mod Workshop's binfab preview). Every
+//! field by index, typed, labelled with its real name from the `trove-binfab`
+//! name table (falling back to our own evidence labels), enum values named; a
+//! language table also as key/text rows.
 //!
 //! An upload is read under `UPLOAD_BUDGET` steps; past it, under the budget
 //! Python's own fallback reader starts from, which stands in for its 30 s
 //! child-process limit.
 
 use serde_json::{Map, Value, json};
+use trove_binfab::schema as names;
 
 use super::{
     ability::{is_damage, is_healing},
@@ -47,7 +49,19 @@ impl Budget {
 
 type Labels = Vec<(i128, &'static str)>;
 
+/// Where a value sits in the name table: its class (if known) and its path
+/// (`C49/0.3`, `S:Recipe/0.0[]`), plus the enum its ints belong to.
+#[derive(Clone, Default)]
+struct Ctx {
+    class: Option<String>,
+    path: String,
+    enum_name: Option<String>,
+}
+
 fn component_name(cid: i128) -> Option<&'static str> {
+    if let Some(n) = names::get().component_name(cid) {
+        return Some(n);
+    }
     if cid == IDENTITY {
         return Some("Identity");
     }
@@ -150,9 +164,12 @@ fn scalar_value(v: &W) -> Value {
     }
 }
 
-fn scalar(v: &W) -> Value {
+fn scalar(v: &W, ctx: &Ctx) -> Value {
     match v {
-        W::Int(_) => json!({"t": "i", "v": scalar_value(v)}),
+        W::Int(i) => match ctx.enum_name.as_deref().and_then(|e| names::get().enum_value(e, *i)) {
+            Some(e) => json!({"t": "i", "v": scalar_value(v), "e": e}),
+            None => json!({"t": "i", "v": scalar_value(v)}),
+        },
         W::Float(_) => json!({"t": "f", "v": scalar_value(v)}),
         W::Str(s) => json!({"t": "s", "v": s.to_string()}),
         W::Bytes(b) => json!({"t": "b", "n": b.len(), "v": hex::encode(&b[..b.len().min(48)])}),
@@ -160,13 +177,18 @@ fn scalar(v: &W) -> Value {
     }
 }
 
-fn node(v: &W, budget: &mut Budget, labels: &[(usize, Labels)]) -> Value {
+fn node(v: &W, budget: &mut Budget, labels: &[(usize, Labels)], ctx: &Ctx) -> Value {
     if !budget.spend() {
         return Value::Null;
     }
     match v {
         W::None => json!({"t": "z"}),
         W::Obj(sections) => {
+            // A polymorphic holder: type name at 0.0, the held object at 0.1 (named per type).
+            let tag = sections.first().and_then(W::as_dict).and_then(|d| {
+                let ty = d.str(0).filter(|t| !t.is_empty())?;
+                d.get(1).is_some_and(W::is_obj).then(|| ty.to_owned())
+            });
             let mut out = Vec::new();
             for (si, s) in sections.iter().enumerate() {
                 let (mut named, note) = section_labels(s);
@@ -175,13 +197,17 @@ fn node(v: &W, budget: &mut Budget, labels: &[(usize, Labels)]) -> Value {
                         put(&mut named, *i, l);
                     }
                 }
-                out.push(section(s.as_dict().unwrap_or(&super::value::EMPTY), budget, &named, note));
+                let at = Pos { si, tag: tag.as_deref() };
+                out.push(section(s.as_dict().unwrap_or(&super::value::EMPTY), at, budget, &named, note, ctx));
             }
             json!({"t": "o", "v": out})
         }
-        W::Rep(xs) => json!({"t": "r", "v": xs.iter().map(|x| node(x, budget, &[])).collect::<Vec<_>>()}),
+        W::Rep(xs) => json!({"t": "r", "v": xs.iter().map(|x| node(x, budget, &[], ctx)).collect::<Vec<_>>()}),
         W::Tuple(xs) => json!({"t": "p", "v": xs.iter().map(scalar_value).collect::<Vec<_>>()}),
-        W::List(xs) => json!({"t": "a", "v": xs.iter().map(|x| node(x, budget, &[])).collect::<Vec<_>>()}),
+        W::List(xs) => {
+            let elem = Ctx { path: format!("{}[]", ctx.path), ..ctx.clone() };
+            json!({"t": "a", "v": xs.iter().map(|x| node(x, budget, &[], &elem)).collect::<Vec<_>>()})
+        }
         W::Dict(d) => {
             let rows: Vec<Value> = d
                 .items()
@@ -191,16 +217,24 @@ fn node(v: &W, budget: &mut Budget, labels: &[(usize, Labels)]) -> Value {
                         K::Str(s) => Value::String(s.to_string()),
                         K::Int(i) => int_value(*i),
                     };
-                    json!([key, node(x, budget, &[])])
+                    json!([key, node(x, budget, &[], &Ctx::default())])
                 })
                 .collect();
             json!({"t": "m", "v": rows})
         }
-        _ => scalar(v),
+        _ => scalar(v, ctx),
     }
 }
 
-fn section(s: &Dict, budget: &mut Budget, labels: &Labels, note: Option<String>) -> Value {
+/// A section's index in its object, and the object's holder type (see `node`).
+struct Pos<'a> {
+    si: usize,
+    tag: Option<&'a str>,
+}
+
+fn section(s: &Dict, at: Pos<'_>, budget: &mut Budget, labels: &Labels, note: Option<String>, ctx: &Ctx) -> Value {
+    let si = at.si;
+    let table = names::get();
     let mut items: Vec<(i128, &W)> = s
         .items()
         .iter()
@@ -213,12 +247,23 @@ fn section(s: &Dict, budget: &mut Budget, labels: &Labels, note: Option<String>)
     let fields: Vec<Value> = items
         .into_iter()
         .map(|(idx, value)| {
+            let pos = format!("{si}.{idx}");
+            let known = table.field(ctx.class.as_deref(), &ctx.path, &pos);
             let mut f = Map::new();
             f.insert("i".into(), int_value(idx));
-            if let Some((_, l)) = labels.iter().find(|(i, _)| *i == idx) {
-                f.insert("l".into(), Value::String((*l).to_owned()));
+            let label = known.name.or_else(|| labels.iter().find(|(i, _)| *i == idx).map(|(_, l)| *l));
+            if let Some(l) = label {
+                f.insert("l".into(), Value::String(l.to_owned()));
             }
-            f.insert("v".into(), node(value, budget, &[]));
+            let child = Ctx {
+                class: known.class.map(str::to_owned),
+                path: match at.tag {
+                    Some(t) if pos == "0.1" => format!("{}/{pos}@{t}", ctx.path),
+                    _ => format!("{}/{pos}", ctx.path),
+                },
+                enum_name: known.enum_name.map(str::to_owned),
+            };
+            f.insert("v".into(), node(value, budget, &[], &child));
             Value::Object(f)
         })
         .collect();
@@ -243,7 +288,8 @@ fn locale_rows(root: Option<&W>) -> Option<Vec<Value>> {
     Some(out)
 }
 
-fn describe_prefab(pf: &Prefab, size: usize) -> Value {
+fn describe_prefab(pf: &Prefab, size: usize, path: Option<&str>) -> Value {
+    let table = names::get();
     let mut budget = Budget { left: MAX_NODES, truncated: false };
     let mut out = Map::new();
     out.insert("kind".into(), json!(if pf.entity { "entity" } else { "object" }));
@@ -260,7 +306,12 @@ fn describe_prefab(pf: &Prefab, size: usize) -> Value {
                     c.insert("name".into(), json!(n));
                 }
                 let labels = component_labels(*cid, obj.sections().len());
-                c.insert("v".into(), node(obj, &mut budget, &labels));
+                let ctx = Ctx {
+                    class: table.component_class(*cid).map(str::to_owned),
+                    path: format!("C{cid}"),
+                    enum_name: None,
+                };
+                c.insert("v".into(), node(obj, &mut budget, &labels, &ctx));
                 Value::Object(c)
             })
             .collect();
@@ -270,7 +321,17 @@ fn describe_prefab(pf: &Prefab, size: usize) -> Value {
         budget.truncated = rows.len() > MAX_NODES;
         out.insert("rows".into(), Value::Array(rows.into_iter().take(MAX_NODES).collect()));
     } else {
-        let root = pf.root.as_ref().map_or(Value::Null, |r| node(r, &mut budget, &[]));
+        let found = path.and_then(|p| table.table_for(p));
+        let ctx = match found {
+            Some((schema, class)) => {
+                Ctx { class: class.map(str::to_owned), path: format!("S:{schema}"), enum_name: None }
+            }
+            None => Ctx { path: "S:?".into(), ..Ctx::default() },
+        };
+        if let Some((schema, _)) = found {
+            out.insert("class".into(), json!(schema));
+        }
+        let root = pf.root.as_ref().map_or(Value::Null, |r| node(r, &mut budget, &[], &ctx));
         out.insert("root".into(), root);
     }
     out.insert("truncated".into(), json!(budget.truncated));
@@ -279,6 +340,11 @@ fn describe_prefab(pf: &Prefab, size: usize) -> Value {
 
 /// `describe_isolated`: the upload laid out, or the user-facing reason it can't be.
 pub fn describe_upload(data: &[u8]) -> Result<Value, &'static str> {
+    describe_upload_at(data, None)
+}
+
+/// As `describe_upload`; `path` (the file's client path) names data tables.
+pub fn describe_upload_at(data: &[u8], path: Option<&str>) -> Result<Value, &'static str> {
     if data.len() > MAX_BYTES {
         return Err(TOO_LARGE);
     }
@@ -290,5 +356,5 @@ pub fn describe_upload(data: &[u8]) -> Result<Value, &'static str> {
         None => parse_budget(data, FALLBACK_BUDGET).ok_or(TOO_SLOW)?,
     };
     let pf = parsed.map_err(|_| UNREADABLE)?;
-    Ok(describe_prefab(&pf, data.len()))
+    Ok(describe_prefab(&pf, data.len(), path))
 }

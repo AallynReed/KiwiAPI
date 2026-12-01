@@ -229,6 +229,9 @@ pub fn compare(
     }
     let ok = if zip { zip_normalized(body) == zip_normalized(&want) } else { body == want.as_slice() };
     if !ok {
+        if let Some(dir) = std::env::var_os("REPLAY_DUMP_DIR").filter(|d| !d.is_empty()) {
+            std::fs::write(std::path::Path::new(&dir).join(format!("{name}.bin")), body).expect("dump body");
+        }
         bad.push(format!(
             "{name}: body differs\n  got  {}\n  want {}",
             String::from_utf8_lossy(&body[..body.len().min(600)]),

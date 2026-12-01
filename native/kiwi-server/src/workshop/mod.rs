@@ -452,7 +452,8 @@ pub async fn preview_binfab_form(items: Items) -> Response {
     let Some(raw) = raw.filter(|_| wanted.ends_with(".binfab")) else {
         return ApiError::not_found("No such prefab in that mod.").into_response();
     };
-    match tri!(blocking(move || crate::decode::view::describe_upload(&raw)).await) {
+    let at = wanted.clone();
+    match tri!(blocking(move || crate::decode::view::describe_upload_at(&raw, Some(&at))).await) {
         Ok(Value::Object(payload)) => {
             let mut out = Map::new();
             out.insert("path".into(), path.into());

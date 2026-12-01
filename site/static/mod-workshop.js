@@ -979,6 +979,7 @@
       chips.push(bfChip('fa-puzzle-piece', comps.length === 1 ? t('1 component')
         : t('%n components').replace('%n', formatInt(comps.length))));
     }
+    if (data.class) chips.push(bfChip('fa-table', data.class));
     chips.push(bfChip('fa-weight-hanging', formatBytes(data.size)));
     const body = data.kind === 'entity'
       ? comps.map((c) => `<details class="mw-bf-comp"${comps.length <= 8 ? ' open' : ''}>
@@ -1042,7 +1043,8 @@
   function valueHTML(node, lazy) {
     if (!node) return '<span class="mw-bf-mute">…</span>';
     switch (node.t) {
-      case 'i': return `<span class="mw-bf-num">${esc(String(node.v))}</span>`;
+      case 'i': return `<span class="mw-bf-num">${esc(String(node.v))}</span>`
+        + (node.e ? ` <span class="mw-bf-mute">${esc(node.e)}</span>` : '');
       case 'f': return `<span class="mw-bf-num">${esc(bfFloat(node.v))}</span>`;
       case 's': return `<span class="mw-bf-str">"${esc(node.v)}"</span>`;
       case 'p': return `<span class="mw-bf-num">(${esc(node.v.map(bfNumber).join(', '))})</span>`;

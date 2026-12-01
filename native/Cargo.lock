@@ -1581,6 +1581,7 @@ dependencies = [
  "tower-http 0.7.1",
  "tracing",
  "tracing-subscriber",
+ "trove-binfab",
  "twilight-gateway",
  "twilight-model",
  "unicode-normalization",
@@ -3546,6 +3547,17 @@ dependencies = [
  "tracing",
  "tracing-core",
  "tracing-log",
+]
+
+[[package]]
+name = "trove-binfab"
+version = "0.1.1"
+source = "git+https://github.com/AallynReed/TroveBinfab-Parser?rev=706ac9dd55a8d80ed04c5550460b1decbb327c1a#706ac9dd55a8d80ed04c5550460b1decbb327c1a"
+dependencies = [
+ "flate2",
+ "rustc-hash",
+ "serde_json",
+ "stacker",
 ]
 
 [[package]]

@@ -21,7 +21,7 @@ const PROC_CHANCE: i128 = 5;
 const PROC_HEALTH: i128 = 7;
 const PROC_TAG: i128 = 16;
 const PROC_TYPED: i128 = 26;
-const PROC_MAGIC: i128 = 27;
+const PROC_DAMAGE_TYPE: i128 = 27;
 const PROC_IGNORES: i128 = 30;
 const EVENTS: [(i128, &str); 10] = [
     (0, "damage_taken"),
@@ -106,7 +106,16 @@ fn trigger(rel: &str, pf: &Prefab) -> Option<J> {
         out.insert("health".into(), v);
     }
     if set(PROC_TYPED) {
-        out.insert("damage_type".into(), J::from(if set(PROC_MAGIC) { "magic" } else { "physical" }));
+        // KDamageType: 0 Physical, 1 Spell (shown as magic); any other kind keeps its own name.
+        let kind = s.int(PROC_DAMAGE_TYPE).unwrap_or(0);
+        let name = match kind {
+            0 => "physical".to_owned(),
+            1 => "magic".to_owned(),
+            k => trove_binfab::schema::get()
+                .enum_value("KDamageType", k)
+                .map_or_else(|| k.to_string(), str::to_lowercase),
+        };
+        out.insert("damage_type".into(), J::from(name));
     }
     if let Some(t) = s.str(PROC_TAG).filter(|t| !t.is_empty()) {
         out.insert("requires_tag".into(), J::from(t));
