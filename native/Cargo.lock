@@ -3565,7 +3565,7 @@ dependencies = [
 [[package]]
 name = "trove-binfab"
 version = "0.2.0"
-source = "git+https://github.com/AallynReed/TroveBinfab-Parser?rev=b6b6c483fc65666fa90f77a46b2623014c8165df#b6b6c483fc65666fa90f77a46b2623014c8165df"
+source = "git+https://github.com/AallynReed/TroveBinfab-Parser?rev=d2fd7214acf3c514d7bb67b1f2862add75041348#d2fd7214acf3c514d7bb67b1f2862add75041348"
 dependencies = [
  "flate2",
  "rustc-hash",

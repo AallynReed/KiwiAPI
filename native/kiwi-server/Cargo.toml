@@ -57,7 +57,7 @@ sha1 = "0.11.0"
 sha2 = "0.11.1"
 stacker = "0.1.25"
 thiserror = "2.0.21"
-trove-binfab = { git = "https://github.com/AallynReed/TroveBinfab-Parser", rev = "b6b6c483fc65666fa90f77a46b2623014c8165df" }
+trove-binfab = { git = "https://github.com/AallynReed/TroveBinfab-Parser", rev = "d2fd7214acf3c514d7bb67b1f2862add75041348" }
 tokio = { version = "1.54.1", features = ["full"] }
 tokio-postgres = "0.7.18"
 tokio-rustls = { version = "0.26.6", default-features = false, features = ["logging", "ring", "tls12"] }
