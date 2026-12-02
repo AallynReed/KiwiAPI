@@ -1207,6 +1207,7 @@ body.up-modal-open { overflow: hidden; }
 
 .up-changes-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
 .up-change-row {
@@ -1253,6 +1254,7 @@ body.up-modal-open { overflow: hidden; }
    Indentation is driven by the --depth custom property so nesting stays cheap. */
 .up-ctree {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 3px;
   font-family: 'JetBrains Mono', SFMono-Regular, Consolas, monospace;
   font-size: .8rem;
@@ -1282,6 +1284,7 @@ body.up-modal-open { overflow: hidden; }
 }
 .up-ctree-icon { color: #7fb2d9; flex: 0 0 auto; }
 .up-ctree-name {
+  min-width: 0;
   font-weight: 600;
   color: var(--text);
   overflow: hidden;
@@ -1307,6 +1310,7 @@ body.up-modal-open { overflow: hidden; }
 .up-ctree-file .up-change-type { flex: 0 0 auto; }
 .up-ctree-ficon { color: var(--text-mute); flex: 0 0 auto; }
 .up-ctree-fname {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
