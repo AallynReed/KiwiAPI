@@ -1976,6 +1976,11 @@ body.up-modal-open { overflow: hidden; }
 
 @media (max-width: 600px) {
   .up-main { padding: 0 16px 60px; }
+  /* File header: Back and Latest share the top row, the path gets the full width below. */
+  .up-detail-head { flex-wrap: wrap; gap: 10px; }
+  .up-detail-download { margin-left: auto; }
+  .up-detail-title-wrap { order: 3; flex: 1 1 100%; }
+  .up-detail-title { font-size: 1rem; }
   .up-hero { padding: 40px 0 18px; }
   .up-versions { grid-auto-columns: 80%; }
   .up-tab { padding: 10px 12px 12px; font-size: .85rem; }
