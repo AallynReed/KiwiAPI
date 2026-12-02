@@ -18,21 +18,21 @@
   "feature_store_enabled",
   "feature_updates_enabled"
  ],
- "marked_sha256": "aa48614f7abfc65857defbeff03bd139509cbfa60edd21d90c98ed03350a20c8",
+ "marked_sha256": "82e3afd1fa1eb89c55039888daa03ae048b85c4c5987b2be7e982f02d4884c33",
  "cases": [
   {
    "name": "defaults",
    "disabled": [
     "feature_delves_enabled"
    ],
-   "len": 514106,
-   "sha256": "8c75e13790cff25b4c91ad0beeb63719828f473f18efefcdf05499c122c33442"
+   "len": 514244,
+   "sha256": "6cd52c72964e5d1e976c952427bbbcb862561096b6985cea4aaf818499377f33"
   },
   {
    "name": "all_on",
    "disabled": [],
-   "len": 517386,
-   "sha256": "aa48614f7abfc65857defbeff03bd139509cbfa60edd21d90c98ed03350a20c8"
+   "len": 517524,
+   "sha256": "82e3afd1fa1eb89c55039888daa03ae048b85c4c5987b2be7e982f02d4884c33"
   },
   {
    "name": "all_off",
@@ -59,8 +59,8 @@
    "disabled": [
     "feature_class_activity_enabled"
    ],
-   "len": 510445,
-   "sha256": "2585c2ecd539b709a92da27b9ad51e1e5009cded73e5bf03948297dfd113ceef"
+   "len": 510583,
+   "sha256": "e8c0e9db490c3956b838055060366e99346ca3443bd5d42cef7b25a3e802b277"
   },
   {
    "name": "only_on:feature_class_activity_enabled",
@@ -86,8 +86,8 @@
    "disabled": [
     "feature_codexes_enabled"
    ],
-   "len": 487538,
-   "sha256": "a8eea4535f05e121dc502111152cb14c02bd1fe6339083af4a78ef4ee02a3433"
+   "len": 487676,
+   "sha256": "73069aa0a09623945fde193dafa07da48b5b98663018c9c2eab1ab330b5140f8"
   },
   {
    "name": "only_on:feature_codexes_enabled",
@@ -113,8 +113,8 @@
    "disabled": [
     "feature_delves_enabled"
    ],
-   "len": 514106,
-   "sha256": "8c75e13790cff25b4c91ad0beeb63719828f473f18efefcdf05499c122c33442"
+   "len": 514244,
+   "sha256": "6cd52c72964e5d1e976c952427bbbcb862561096b6985cea4aaf818499377f33"
   },
   {
    "name": "only_on:feature_delves_enabled",
@@ -140,8 +140,8 @@
    "disabled": [
     "feature_dressing_room_enabled"
    ],
-   "len": 496117,
-   "sha256": "cdd4bdf2f1459ff433461d66e145e22c95eb67811b8f8e9492d81c48c4b1bb4d"
+   "len": 496255,
+   "sha256": "207c113d67f129c47f47d1031ca7f91dc1b895bef625a01668a4216c35931e59"
   },
   {
    "name": "only_on:feature_dressing_room_enabled",
@@ -167,8 +167,8 @@
    "disabled": [
     "feature_embed_viewer_enabled"
    ],
-   "len": 513814,
-   "sha256": "2ca2b8911a3efa22b482cc5bf60f64829ffe7d37e4309f57d1963c1afe54af3f"
+   "len": 513952,
+   "sha256": "7f928f49daba4860c4dc033ed2f0318a6dd8257318822c2a08fd47b2b7a2cddc"
   },
   {
    "name": "only_on:feature_embed_viewer_enabled",
@@ -194,8 +194,8 @@
    "disabled": [
     "feature_giveaways_enabled"
    ],
-   "len": 511785,
-   "sha256": "9261e1f430ba26ad287bc66819377255770421af3456b9cc7f446316151c574a"
+   "len": 511923,
+   "sha256": "fc2c9bc7974dadddc99ccc314c53d73209766777933b3d9151d1b90ddf051005"
   },
   {
    "name": "only_on:feature_giveaways_enabled",
@@ -221,8 +221,8 @@
    "disabled": [
     "feature_leaderboards_enabled"
    ],
-   "len": 457074,
-   "sha256": "feccd345a8dce6a601a5bb004067f5f5b7079d671c6395ed4a665f6ad2416e52"
+   "len": 457212,
+   "sha256": "3121562b582386534910519c49e644dc57b31fa430996488873f20ec2bdbca9a"
   },
   {
    "name": "only_on:feature_leaderboards_enabled",
@@ -248,8 +248,8 @@
    "disabled": [
     "feature_market_enabled"
    ],
-   "len": 507604,
-   "sha256": "a19e542423c14076fbc159d8c52e60224bf25e09ace41ae26f197aa5a1371d02"
+   "len": 507742,
+   "sha256": "43cd2473da794d1be4679ec075551ec88e88bdb100e6aedb4fe2db7100f59e13"
   },
   {
    "name": "only_on:feature_market_enabled",
@@ -275,8 +275,8 @@
    "disabled": [
     "feature_mods_hub_enabled"
    ],
-   "len": 459693,
-   "sha256": "4fc08b2f8468a0613b0e5dc3e2f1fdb9586b351c39dd66c9dd7b0334b1df3918"
+   "len": 459831,
+   "sha256": "fc5c3d3a5ea54514abc3e2c3eafcd5a0fab976911fd1ebbac80edc22da237526"
   },
   {
    "name": "only_on:feature_mods_hub_enabled",
@@ -302,8 +302,8 @@
    "disabled": [
     "feature_player_activity_enabled"
    ],
-   "len": 507715,
-   "sha256": "6f5ed6c40a391c8474def627740d7645d19f10040da44232086fa11fb99ea134"
+   "len": 507853,
+   "sha256": "c543eaa869a9163c7d25316815ed9407e152b9ad52a0b0cb8339493ef38271be"
   },
   {
    "name": "only_on:feature_player_activity_enabled",
@@ -329,8 +329,8 @@
    "disabled": [
     "feature_server_status_enabled"
    ],
-   "len": 513438,
-   "sha256": "707ba2a3667939227ff6361c7f0a308f752d25537e5bed065edfe2dd51d159e1"
+   "len": 513576,
+   "sha256": "32d5bed408878c28046f32e21dc911ce5969022e2ed91565c5dcd216d447b10c"
   },
   {
    "name": "only_on:feature_server_status_enabled",
@@ -356,8 +356,8 @@
    "disabled": [
     "feature_store_enabled"
    ],
-   "len": 505829,
-   "sha256": "f3034c02a27fea81977cda076219c9e5b036ec67e6ed2ed84f0dfeba33d23c94"
+   "len": 505967,
+   "sha256": "c9c7d228d1d3ae2c6cf0fc23e2f1c273b3366c83b967ed3d2a8a08c5d2621400"
   },
   {
    "name": "only_on:feature_store_enabled",
@@ -402,8 +402,8 @@
     "feature_server_status_enabled",
     "feature_store_enabled"
    ],
-   "len": 293912,
-   "sha256": "34d9abd767b3126599bde34870f231ebe8a47c4410af731359601bb6f0df4b77"
+   "len": 294050,
+   "sha256": "70e8de6f73a442753cf2895db955a6120828b3d9216d950e5f27295bf14008bd"
   },
   {
    "name": "mixed_00",
@@ -485,8 +485,8 @@
     "feature_server_status_enabled",
     "feature_store_enabled"
    ],
-   "len": 475011,
-   "sha256": "b7063b4c056ec18867e6503da5b7f6040a8d5b4d20854737aea82849ec769bc5"
+   "len": 475149,
+   "sha256": "35eeb0bd5bfe5694a4ee83a2b7775216443d8ec706c56aeb0aedfa864e62c0d2"
   },
   {
    "name": "mixed_06",
@@ -509,8 +509,8 @@
     "feature_player_activity_enabled",
     "feature_store_enabled"
    ],
-   "len": 486985,
-   "sha256": "f5bb18e643226acc511011294036d79ae64614edd286a00586d1e67919ebbba6"
+   "len": 487123,
+   "sha256": "5aeb77bf4362daeccea4408d2945205666f88600d7c77e4b1ee07cf890371942"
   },
   {
    "name": "mixed_08",
@@ -523,8 +523,8 @@
     "feature_leaderboards_enabled",
     "feature_market_enabled"
    ],
-   "len": 382382,
-   "sha256": "26cc8d82345ecd43ce116db12789ac65c89dfdd7c0fce565a4b9179cd6486988"
+   "len": 382520,
+   "sha256": "11bc46f82f4ac84c797dece6ec0e98f62985cfaf1f4abdeb0e926c291c577ff2"
   },
   {
    "name": "mixed_09",
@@ -549,8 +549,8 @@
     "feature_market_enabled",
     "feature_mods_hub_enabled"
    ],
-   "len": 382972,
-   "sha256": "91176457907b165059495df10854206a148a951537456571798c2b4a9ea52453"
+   "len": 383110,
+   "sha256": "6dfc8b2bcc50fa2675adc6334b161ff3045932f0463863d47399ab2e17cd561e"
   },
   {
    "name": "mixed_11",
@@ -563,8 +563,8 @@
     "feature_player_activity_enabled",
     "feature_server_status_enabled"
    ],
-   "len": 458923,
-   "sha256": "253c92cf7077ea358114618540209416be5e27181cdd6c2c3efc946f40291215"
+   "len": 459061,
+   "sha256": "11df3179f48cba7689ff3897a93b92a901516c476c38a3fb8414e0b72dc03479"
   },
   {
    "name": "mixed_12",
@@ -578,8 +578,8 @@
     "feature_server_status_enabled",
     "feature_store_enabled"
    ],
-   "len": 370449,
-   "sha256": "a3759029769d9b41aefb09ecaabf5bbba7793267fcc50e8bdd66f4f51598a5a5"
+   "len": 370587,
+   "sha256": "0dc41ae6c811e2dd9ac6f9389055520aa4efcebc635157c5013aa3be3737505e"
   },
   {
    "name": "mixed_13",
@@ -603,8 +603,8 @@
     "feature_player_activity_enabled",
     "feature_server_status_enabled"
    ],
-   "len": 416585,
-   "sha256": "0c4b344f5b7cfd95c80bb27111c40d841532164f22f604d9c44c0d901ce4b943"
+   "len": 416723,
+   "sha256": "30635d56d769dfc946c6a588a9f7f343c1cd22a71886ed27f9caaeee58612adc"
   },
   {
    "name": "mixed_15",
@@ -616,8 +616,8 @@
     "feature_player_activity_enabled",
     "feature_server_status_enabled"
    ],
-   "len": 439588,
-   "sha256": "2a008e140e2643a0b00e61d01dd8efe2dbce534e74ba27f9c5fb949de3ff3d9f"
+   "len": 439726,
+   "sha256": "4f401fa77a9a753dc1a3f13fda4567940717d44703e80e3ea9fa13183083fc88"
   },
   {
    "name": "mixed_16",
@@ -630,8 +630,8 @@
     "feature_mods_hub_enabled",
     "feature_store_enabled"
    ],
-   "len": 352762,
-   "sha256": "259cedfbafdabf2537324b6d3944bdd902d47d07051f97774a5e07a57269265f"
+   "len": 352900,
+   "sha256": "1858fc0fa0d1c01d7ba602b89dd12f3031dc7b91f06213cf5a77caa24e61271e"
   },
   {
    "name": "mixed_17",
@@ -642,8 +642,8 @@
     "feature_market_enabled",
     "feature_player_activity_enabled"
    ],
-   "len": 410751,
-   "sha256": "11e1e4606a710eb087950ab13cde8c1b04cad37caa4103e8681ca6bcb7e25f7f"
+   "len": 410889,
+   "sha256": "a80c9c4574260365468d926c8571dd53acfb8a7666ac8f9af17e538f8c7ac259"
   },
   {
    "name": "mixed_18",
@@ -668,8 +668,8 @@
     "feature_market_enabled",
     "feature_mods_hub_enabled"
    ],
-   "len": 345958,
-   "sha256": "4596cf6fc3351d0532eda0e9b3b262d80334ee15c9293aad1c33c62683905835"
+   "len": 346096,
+   "sha256": "ac399cf8444152bd18b6a66ff93ad8f9dd248118ce042ad489646aa1bb3a5157"
   },
   {
    "name": "mixed_20",
@@ -681,8 +681,8 @@
     "feature_leaderboards_enabled",
     "feature_store_enabled"
    ],
-   "len": 408426,
-   "sha256": "8ce0547198561f206707f66f420367ec43103766dede9ba3f454ab0fd7768143"
+   "len": 408564,
+   "sha256": "81bfe24a02ffb38568aff59405d57ca5707b5d98b4471720fd13d868a8f1d350"
   },
   {
    "name": "mixed_21",
@@ -723,8 +723,8 @@
     "feature_player_activity_enabled",
     "feature_store_enabled"
    ],
-   "len": 416891,
-   "sha256": "b2a57b781df4f504ab33c6fe8e2d20a7825b261c81a2a3f3b23870c04b1f051c"
+   "len": 417029,
+   "sha256": "e138fc823cc6676e7d712e48c61b295f6b252e24abb6e63d1fbfe95e665eb6c7"
   },
   {
    "name": "truthy_values",

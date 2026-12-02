@@ -537,3 +537,16 @@ async fn gated_without_store() {
     assert!(n >= 6, "gated cases missing");
     assert!(bad.is_empty(), "{}", bad.join("\n"));
 }
+
+#[test]
+fn binfab_views_as_prefab_source() {
+    let rel = "prefabs/abilities/NPC/event/september2021/armbackpunch.binfab";
+    let data = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata/decode/view/binfabs").join(rel)).unwrap();
+    let text = super::read::binfab_as_prefab(rel, &data).expect("decodes");
+    assert!(text.starts_with("---\ntype: "), "{text}");
+    let (back, _) = trove_binfab::from_yaml(&text, Some(rel), false).expect("reads back");
+    let opts = trove_binfab::Options::named(rel);
+    let orig = trove_binfab::to_json(&trove_binfab::parse(&data).unwrap(), &opts);
+    assert_eq!(trove_binfab::to_json(&back, &opts)["components"].as_array().map(Vec::len), orig["components"].as_array().map(Vec::len));
+    assert!(super::read::binfab_as_prefab("ui/readme.txt", b"text").is_none());
+}

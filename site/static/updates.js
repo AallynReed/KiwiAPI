@@ -151,6 +151,7 @@
   const $previewHex = $('up-preview-hex');
   const $previewNote = $('up-preview-note');
   const $previewRemoved = $('up-preview-removed');
+  const $previewDecoded = $('up-preview-decoded');
   const $previewSwf = $('up-preview-swf');
   const $previewSwfBtn = $('up-preview-swfbtn');
   const $previewSwfNote = $('up-preview-swfnote');
@@ -969,6 +970,7 @@
           : data.reason === 'binary' ? 'binary' : 'missing');
 
     if (kind === 'text' && typeof data.text === 'string') {
+      if ($previewDecoded) $previewDecoded.hidden = data.decoded !== 'prefab';
       $previewPre.textContent = data.text;
       $previewPre.hidden = false;
       return;
@@ -1060,6 +1062,7 @@
     $previewHex.textContent = '';
     $previewNote.hidden = true;
     if ($previewRemoved) { $previewRemoved.hidden = true; $previewRemoved.textContent = ''; }
+    if ($previewDecoded) $previewDecoded.hidden = true;
   }
 
   // Fetch the raw bytes of a small binary file and render a classic hex dump

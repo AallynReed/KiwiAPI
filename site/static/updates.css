@@ -967,6 +967,15 @@ body.up-modal-open { overflow: hidden; }
   color: var(--text-mute);
 }
 /* Banner over a deleted file's last-known content. */
+.up-preview-decoded {
+  margin: 0 0 10px;
+  padding: 9px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent-cyan, #4cc9f0) 28%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent-cyan, #4cc9f0) 8%, transparent);
+  color: var(--text-mute);
+  font-size: .85rem;
+}
 .up-preview-removed {
   margin: 0 0 10px;
   padding: 9px 12px;
@@ -1303,6 +1312,7 @@ body.up-modal-open { overflow: hidden; }
   white-space: nowrap;
 }
 .up-ctree-file .up-change-size { margin-left: auto; flex: 0 0 auto; }
+.up-main [hidden] { display: none !important; }
 .up-changes-foot {
   margin-top: 14px;
   display: flex;

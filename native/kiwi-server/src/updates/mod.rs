@@ -262,6 +262,14 @@ fn meta_json(branch: &str, m: &FileMeta) -> Value {
 }
 
 fn view_json(branch: &str, path: &str, v: &View, fl: Flavour) -> Value {
+    let mut out = view_body(branch, path, v, fl);
+    if let Some(d) = v.decoded {
+        out["decoded"] = d.into();
+    }
+    out
+}
+
+fn view_body(branch: &str, path: &str, v: &View, fl: Flavour) -> Value {
     let viewable = v.kind == "text";
     let reason = if viewable { Value::Null } else { Value::from(v.kind) };
     let m = &v.meta;
@@ -269,7 +277,7 @@ fn view_json(branch: &str, path: &str, v: &View, fl: Flavour) -> Value {
         Flavour::V1 => json!({
             "branch": branch, "path": path, "size": m.size, "content_sha256": m.content_sha256,
             "viewable": viewable, "kind": v.kind, "reason": reason, "truncated": false, "text": v.text,
-            "removed": m.removed, "removed_ordinal": m.removed_ordinal,
+            "removed": m.removed, "removed_ordinal": m.removed_ordinal
         }),
         Flavour::Site => json!({
             "branch": branch, "path": path, "size": m.size, "content_sha256": m.content_sha256,
@@ -447,8 +455,10 @@ pub async fn compare<F: Fetch>(f: &F, branch: &str, q: &CompareQ, fl: Flavour) -
             }
         }
     };
-    let a_bytes = blob(&a).await;
-    let b_bytes = blob(&b).await;
+    // `.binfab` sides diff as their prefab sources, which a reader can follow.
+    let as_prefab = |d: Option<Vec<u8>>| d.map(|d| read::binfab_as_prefab(&q.path, &d).map_or(d, String::into_bytes));
+    let a_bytes = as_prefab(blob(&a).await);
+    let b_bytes = as_prefab(blob(&b).await);
     let a_dec = decode_blob(a_bytes.as_deref());
     let b_dec = decode_blob(b_bytes.as_deref());
     if !(a_dec.is_text && b_dec.is_text) {

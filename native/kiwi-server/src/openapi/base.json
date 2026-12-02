@@ -11094,7 +11094,7 @@
      "updates"
     ],
     "summary": "View Update File",
-    "description": "Preview a single small text file in the browser (UTF-8, <=512 KB). Larger or\nbinary files return ``viewable: false`` with a reason, so clients fall back to\nthe raw `/file` download instead of trying to render bytes.",
+    "description": "Preview a single small text file in the browser (UTF-8, <=512 KB). Larger or\nbinary files return ``viewable: false`` with a reason, so clients fall back to\nthe raw `/file` download instead of trying to render bytes.\n\nA `.binfab` comes back as its prefab source (YAML), with `decoded: \"prefab\"`. `/file/compare` diffs `.binfab` versions the same way.",
     "operationId": "view_update_file_v1_updates__branch__file_view_get",
     "security": [
      {

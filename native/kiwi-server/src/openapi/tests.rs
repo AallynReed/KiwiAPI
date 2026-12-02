@@ -77,6 +77,23 @@ async fn send(method: Method, path: &str) -> (StatusCode, axum::http::HeaderMap,
 fn every_flag_combination_matches_python() {
     let g = golden();
     let spec = golden_spec();
+    if std::env::var_os("UPDATE_OPENAPI_GOLDEN").is_some() {
+        // `UPDATE_OPENAPI_GOLDEN=1` rewrites the hashes after an intended change to base.json.
+        let mut out = g.clone();
+        out["marked_sha256"] = sha(&spec.render(&[])).into();
+        for case in out["cases"].as_array_mut().unwrap() {
+            let body = spec.render(&strings(&case["disabled"]));
+            case["len"] = (body.len() as u64).into();
+            case["sha256"] = sha(&body).into();
+        }
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata/openapi/golden.json");
+        let mut buf = Vec::new();
+        let mut ser = serde_json::Serializer::with_formatter(&mut buf, serde_json::ser::PrettyFormatter::with_indent(b" "));
+        serde::Serialize::serialize(&out, &mut ser).unwrap();
+        buf.push(b'\n');
+        std::fs::write(path, buf).unwrap();
+        return;
+    }
     assert_eq!(spec.flags(), strings(&g["flags"]).as_slice());
     assert_eq!(sha(&spec.render(&[])), g["marked_sha256"].as_str().unwrap(), "markers");
     let cases = g["cases"].as_array().unwrap();

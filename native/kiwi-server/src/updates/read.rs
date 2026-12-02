@@ -477,18 +477,39 @@ pub struct View {
     pub meta: FileMeta,
     pub kind: &'static str,
     pub text: Option<String>,
+    /// `prefab` when `text` is a `.binfab` decoded to its prefab source.
+    pub decoded: Option<&'static str>,
+}
+
+/// Largest `.binfab` decoded for viewing.
+const BINFAB_VIEW_MAX: i64 = 4 * 1024 * 1024;
+
+/// A `.binfab` as the prefab source (YAML) it was compiled from, when it parses.
+pub fn binfab_as_prefab(path: &str, data: &[u8]) -> Option<String> {
+    if !path.to_ascii_lowercase().ends_with(".binfab") || data.len() as i64 > BINFAB_VIEW_MAX {
+        return None;
+    }
+    let b = trove_binfab::parse_with_budget(data, 20_000_000).ok()?;
+    Some(trove_binfab::to_prefab(&b, Some(path)))
 }
 
 pub async fn read_file_text<F: Fetch>(f: &F, branch: &str, path: &str) -> Option<View> {
     let meta = get_file_meta(f, branch, path).await?;
+    if path.to_ascii_lowercase().ends_with(".binfab")
+        && meta.size <= BINFAB_VIEW_MAX
+        && let Some(data) = f.blob(&meta.content_sha256).await
+        && let Some(text) = binfab_as_prefab(path, &data)
+    {
+        return Some(View { meta, kind: "text", text: Some(text), decoded: Some("prefab") });
+    }
     if let Some(kind) = tree::view_kind(path, meta.size) {
-        return Some(View { meta, kind, text: None });
+        return Some(View { meta, kind, text: None, decoded: None });
     }
     let Some(data) = f.blob(&meta.content_sha256).await else {
-        return Some(View { meta, kind: "missing", text: None });
+        return Some(View { meta, kind: "missing", text: None, decoded: None });
     };
     match tree::view_text(&data) {
-        Some(text) => Some(View { text: Some(text.to_owned()), meta, kind: "text" }),
-        None => Some(View { meta, kind: "binary", text: None }),
+        Some(text) => Some(View { text: Some(text.to_owned()), meta, kind: "text", decoded: None }),
+        None => Some(View { meta, kind: "binary", text: None, decoded: None }),
     }
 }
