@@ -10,7 +10,7 @@ use tokio::sync::Mutex;
 use super::internal::InternalApi;
 
 /// `SITE_FEATURE_FLAGS` keys, in order.
-pub const SITE_FLAGS: [&str; 42] = [
+pub const SITE_FLAGS: [&str; 43] = [
     "mods_hub_enabled",
     "market_enabled",
     "store_enabled",
@@ -48,6 +48,7 @@ pub const SITE_FLAGS: [&str; 42] = [
     "dressing_room_page_enabled",
     "sound_studio_enabled",
     "mod_workshop_enabled",
+    "archive_editor_enabled",
     "blueprint_editor_enabled",
     "tomes_enabled",
     "unlock_debug_enabled",
@@ -201,6 +202,9 @@ pub fn feature_blocks(p: &str, flags: &Flags) -> bool {
     if !f("mod_workshop_enabled") && (p == "/mod-workshop" || sw("/site/mod-workshop")) {
         return true;
     }
+    if !f("archive_editor_enabled") && p == "/archive-editor" {
+        return true;
+    }
     if !f("blueprint_editor_enabled") && (p == "/blueprint-editor" || sw("/site/blueprint-editor")) {
         return true;
     }
@@ -266,7 +270,7 @@ pub fn feature_blocks(p: &str, flags: &Flags) -> bool {
 }
 
 /// `SITEMAP_PAGES`: (path, flag that must be on).
-pub const SITEMAP_PAGES: [(&str, Option<&str>); 50] = [
+pub const SITEMAP_PAGES: [(&str, Option<&str>); 51] = [
     ("/", None),
     ("/app", None),
     ("/browse", None),
@@ -296,6 +300,7 @@ pub const SITEMAP_PAGES: [(&str, Option<&str>); 50] = [
     ("/dressing-room", Some("dressing_room_page_enabled")),
     ("/sound-studio", Some("sound_studio_enabled")),
     ("/mod-workshop", Some("mod_workshop_enabled")),
+    ("/archive-editor", Some("archive_editor_enabled")),
     ("/blueprint-editor", Some("blueprint_editor_enabled")),
     ("/leaderboards", Some("leaderboards_enabled")),
     ("/activity", Some("player_activity_enabled")),

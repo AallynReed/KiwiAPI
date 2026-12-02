@@ -43,6 +43,7 @@ pub fn router() -> Router<Arc<Web>> {
         .route("/sound-studio", get(plain("sound-studio.html")))
         .route("/blueprint-editor", get(plain("blueprint-editor.html")))
         .route("/mod-workshop", get(plain("mod-workshop.html")))
+        .route("/archive-editor", get(plain("archive-editor.html")))
         .route("/unlock-debug", get(plain("unlock-debug.html")))
         .route("/unlock_debug", get(unlock_debug_legacy))
         .route("/drop/{slug}", get(file_drop))

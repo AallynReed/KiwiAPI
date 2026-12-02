@@ -105,7 +105,7 @@ fn every_flag_is_registered() {
         assert_eq!(spec.ty, runtime_config::Ty::Bool);
     }
     let in_registry = runtime_config::REGISTRY.iter().filter(|s| s.key.starts_with("feature_")).count();
-    assert_eq!(in_registry, 49);
+    assert_eq!(in_registry, 50);
     assert_eq!(Market::FLAG, MARKET_FLAG);
 }
 

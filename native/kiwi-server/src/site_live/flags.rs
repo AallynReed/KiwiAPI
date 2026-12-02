@@ -19,7 +19,7 @@ use crate::{
 };
 
 /// `SITE_FEATURE_FLAGS`: template key -> runtime-config flag, in order.
-pub const SITE_FEATURE_FLAGS: [(&str, &str); 42] = [
+pub const SITE_FEATURE_FLAGS: [(&str, &str); 43] = [
     ("mods_hub_enabled", features::MODS_HUB_FLAG),
     ("market_enabled", features::MARKET_FLAG),
     ("store_enabled", features::STORE_FLAG),
@@ -57,6 +57,7 @@ pub const SITE_FEATURE_FLAGS: [(&str, &str); 42] = [
     ("dressing_room_page_enabled", features::DRESSING_ROOM_PAGE_FLAG),
     ("sound_studio_enabled", features::SOUND_STUDIO_FLAG),
     ("mod_workshop_enabled", features::MOD_WORKSHOP_FLAG),
+    ("archive_editor_enabled", features::ARCHIVE_EDITOR_FLAG),
     ("blueprint_editor_enabled", features::BLUEPRINT_EDITOR_FLAG),
     ("tomes_enabled", features::TOMES_FLAG),
     ("unlock_debug_enabled", features::UNLOCK_DEBUG_FLAG),
@@ -202,6 +203,9 @@ pub fn feature_blocks(p: &str, f: &Flags) -> bool {
     if !on("mod_workshop_enabled") && (p == "/mod-workshop" || starts("/site/mod-workshop")) {
         return true;
     }
+    if !on("archive_editor_enabled") && p == "/archive-editor" {
+        return true;
+    }
     if !on("blueprint_editor_enabled") && (p == "/blueprint-editor" || starts("/site/blueprint-editor")) {
         return true;
     }
@@ -272,7 +276,7 @@ pub fn feature_blocks(p: &str, f: &Flags) -> bool {
 }
 
 /// `SITEMAP_PAGES`: (path, flag that must be on; `None` = always listed).
-pub const SITEMAP_PAGES: [(&str, Option<&str>); 50] = [
+pub const SITEMAP_PAGES: [(&str, Option<&str>); 51] = [
     ("/", None),
     ("/app", None),
     ("/browse", None),
@@ -302,6 +306,7 @@ pub const SITEMAP_PAGES: [(&str, Option<&str>); 50] = [
     ("/dressing-room", Some("dressing_room_page_enabled")),
     ("/sound-studio", Some("sound_studio_enabled")),
     ("/mod-workshop", Some("mod_workshop_enabled")),
+    ("/archive-editor", Some("archive_editor_enabled")),
     ("/blueprint-editor", Some("blueprint_editor_enabled")),
     ("/leaderboards", Some("leaderboards_enabled")),
     ("/activity", Some("player_activity_enabled")),

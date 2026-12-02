@@ -96,7 +96,7 @@ _PREVIEW_FLAGS = {
     "gems_guide_enabled", "abilities_enabled", "guides_enabled", "allies_enabled", "gem_tools_enabled", "fishing_guide_enabled", "gear_guide_enabled", "cheater_detection_enabled", "alt_clusters_enabled",
     "renames_enabled", "duplicates_enabled", "discord_oauth_enabled",
     "dressing_room_enabled", "dressing_room_page_enabled",
-    "sound_studio_enabled", "mod_workshop_enabled", "community_sites_enabled",
+    "sound_studio_enabled", "mod_workshop_enabled", "archive_editor_enabled", "community_sites_enabled",
 }
 
 
@@ -1509,6 +1509,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._send_file(TEMPLATES / "sound-studio.html", "text/html")
         if path == "/mod-workshop":
             return self._send_file(TEMPLATES / "mod-workshop.html", "text/html")
+        if path == "/archive-editor":
+            return self._send_file(TEMPLATES / "archive-editor.html", "text/html")
         if path == "/blueprint-editor":
             return self._send_file(TEMPLATES / "blueprint-editor.html", "text/html")
         if path == "/unlock-debug":

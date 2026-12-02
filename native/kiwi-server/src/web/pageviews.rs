@@ -39,7 +39,7 @@ const POST_SIZE: usize = 500;
 /// Page route templates in the website's registration order (the static
 /// mount, robots/sitemap/Bing, the page router, `/s`, `/health`,
 /// `/gamedata/{name}`): `page_template` takes the first that matches.
-pub const ROUTES: [&str; 74] = [
+pub const ROUTES: [&str; 75] = [
     "/static",
     "/robots.txt",
     "/BingSiteAuth.xml",
@@ -67,6 +67,7 @@ pub const ROUTES: [&str; 74] = [
     "/sound-studio",
     "/blueprint-editor",
     "/mod-workshop",
+    "/archive-editor",
     "/unlock-debug",
     "/unlock_debug",
     "/drop/{slug}",

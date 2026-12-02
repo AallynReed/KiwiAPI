@@ -63,6 +63,7 @@ pub const DRESSING_ROOM_FLAG: &str = "feature_dressing_room_enabled";
 pub const DRESSING_ROOM_PAGE_FLAG: &str = "feature_dressing_room_page_enabled";
 pub const SOUND_STUDIO_FLAG: &str = "feature_sound_studio_enabled";
 pub const MOD_WORKSHOP_FLAG: &str = "feature_mod_workshop_enabled";
+pub const ARCHIVE_EDITOR_FLAG: &str = "feature_archive_editor_enabled";
 pub const BLUEPRINT_EDITOR_FLAG: &str = "feature_blueprint_editor_enabled";
 pub const TOMES_FLAG: &str = "feature_tomes_enabled";
 pub const UNLOCK_DEBUG_FLAG: &str = "feature_unlock_debug_enabled";

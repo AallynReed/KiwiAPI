@@ -161,6 +161,16 @@ pub static REGISTRY: &[Spec] = &[
         ..Spec::BASE
     },
     Spec {
+        key: "feature_archive_editor_enabled",
+        ty: Ty::Bool,
+        category: "features",
+        description: "Master switch for the Archive Editor. OFF hides the /archive-editor page + \
+            navbar link (404). It runs entirely in the browser (nothing is uploaded or \
+            stored, no login), independent of the Mod Workshop toggle.",
+        default: DefaultValue::Bool(true),
+        ..Spec::BASE
+    },
+    Spec {
         key: "feature_blueprint_editor_enabled",
         ty: Ty::Bool,
         category: "features",

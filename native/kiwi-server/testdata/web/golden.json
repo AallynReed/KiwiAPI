@@ -176,6 +176,12 @@
 ]
 ],
 [
+"/archive-editor",
+[
+"GET"
+]
+],
+[
 "/unlock-debug",
 [
 "GET"

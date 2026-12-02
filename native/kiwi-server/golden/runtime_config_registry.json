@@ -183,6 +183,19 @@
    "default_from": null
   },
   {
+   "key": "feature_archive_editor_enabled",
+   "type": "bool",
+   "category": "features",
+   "description": "Master switch for the Archive Editor. OFF hides the /archive-editor page + navbar link (404). It runs entirely in the browser (nothing is uploaded or stored, no login), independent of the Mod Workshop toggle.",
+   "secret": false,
+   "min_value": null,
+   "max_value": null,
+   "choices": null,
+   "pattern": null,
+   "default": true,
+   "default_from": null
+  },
+  {
    "key": "feature_blueprint_editor_enabled",
    "type": "bool",
    "category": "features",
@@ -2288,6 +2301,7 @@
   "feature_server_time_enabled": true,
   "feature_sound_studio_enabled": true,
   "feature_mod_workshop_enabled": true,
+  "feature_archive_editor_enabled": true,
   "feature_blueprint_editor_enabled": true,
   "feature_unlock_debug_enabled": false,
   "feature_webhooks_enabled": true,

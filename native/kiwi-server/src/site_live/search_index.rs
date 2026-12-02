@@ -137,7 +137,7 @@ const fn tab(
 }
 
 #[rustfmt::skip]
-pub static PAGES: [Destination; 44] = [
+pub static PAGES: [Destination; 45] = [
     page("Leaderboards", "/leaderboards", Some("leaderboards_enabled"), "fa-solid fa-ranking-star", "Live", &["ranking", "top", "standings"]),
     page("Clubs", "/clubs", Some("clubs_enabled"), "fa-solid fa-shield-halved", "Live", &["guild"]),
     page("Player Activity", "/activity", Some("player_activity_enabled"), "fa-solid fa-chart-line", "Live", &["online", "population"]),
@@ -163,6 +163,7 @@ pub static PAGES: [Destination; 44] = [
     page("Mods Hub", "/mods", Some("mods_hub_enabled"), "fa-solid fa-cubes", "Create", &["modding", "addons"]),
     page("Modpacks", "/modpacks", Some("mods_hub_enabled"), "fa-solid fa-box-open", "Create", &["bundles"]),
     page("Mod Workshop", "/mod-workshop", Some("mod_workshop_enabled"), "fa-solid fa-screwdriver-wrench", "Create", &["tmod", "compiler", "build a mod"]),
+    page("Archive Editor", "/archive-editor", Some("archive_editor_enabled"), "fa-solid fa-box-archive", "Create", &["tfi", "tfa", "game archive", "unpack", "inject mods"]),
     page("Blueprint Editor", "/blueprint-editor", Some("blueprint_editor_enabled"), "fa-solid fa-cube", "Create", &["voxel", "blueprint", "recolour", "recolor", "materials", "glass", "model", "mount", "creature", "parts"]),
     page("Sound Studio", "/sound-studio", Some("sound_studio_enabled"), "fa-solid fa-sliders", "Create", &["audio", "music", "bnk"]),
     page("Unlock Debug", "/unlock-debug", Some("unlock_debug_enabled"), "fa-solid fa-terminal", "Create", &["debug console", "trove.exe", "patch", "byte patch", "console"]),

@@ -1,7 +1,7 @@
 //! Path classes and CSP strings (ported byte for byte from the old Python
 //! middleware). A new site page goes in `PAGE_PATHS` or `PAGE_PREFIXES`.
 
-pub const PAGE_PATHS: [&str; 56] = [
+pub const PAGE_PATHS: [&str; 57] = [
     "/",
     "/app",
     "/browse",
@@ -50,6 +50,7 @@ pub const PAGE_PATHS: [&str; 56] = [
     "/dressing-room",
     "/sound-studio",
     "/mod-workshop",
+    "/archive-editor",
     "/tomes",
     "/blueprint-editor",
     "/unlock-debug",

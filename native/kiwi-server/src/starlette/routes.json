@@ -698,6 +698,7 @@
 ["/sound-studio",["GET"]],
 ["/blueprint-editor",["GET"]],
 ["/mod-workshop",["GET"]],
+["/archive-editor",["GET"]],
 ["/unlock-debug",["GET"]],
 ["/unlock_debug",["GET"]],
 ["/drop/{slug}",["GET"]],

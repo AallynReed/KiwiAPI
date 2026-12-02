@@ -218,7 +218,7 @@ pub async fn v1_class_backfill(
 
 /// `feature_map.SITE_FEATURE_FLAGS`, in order: the site router resolves every
 /// one of them on each request (`_resolve_feature_flags`).
-pub const SITE_FLAGS: [&str; 42] = [
+pub const SITE_FLAGS: [&str; 43] = [
     features::MODS_HUB_FLAG,
     features::MARKET_FLAG,
     features::STORE_FLAG,
@@ -256,6 +256,7 @@ pub const SITE_FLAGS: [&str; 42] = [
     features::DRESSING_ROOM_PAGE_FLAG,
     features::SOUND_STUDIO_FLAG,
     features::MOD_WORKSHOP_FLAG,
+    features::ARCHIVE_EDITOR_FLAG,
     features::BLUEPRINT_EDITOR_FLAG,
     features::TOMES_FLAG,
     features::UNLOCK_DEBUG_FLAG,

@@ -35,7 +35,7 @@ const fn beta(mut page: Page) -> Page {
     page
 }
 
-const PAGES: [Page; 44] = [
+const PAGES: [Page; 45] = [
     p("Leaderboards", "/leaderboards", Some("leaderboards_enabled"), "fa-solid fa-ranking-star", "Live"),
     p("Clubs", "/clubs", Some("clubs_enabled"), "fa-solid fa-shield-halved", "Live"),
     p("Player Activity", "/activity", Some("player_activity_enabled"), "fa-solid fa-chart-line", "Live"),
@@ -64,6 +64,7 @@ const PAGES: [Page; 44] = [
     p("Mods Hub", "/mods", Some("mods_hub_enabled"), "fa-solid fa-cubes", "Create"),
     p("Modpacks", "/modpacks", Some("mods_hub_enabled"), "fa-solid fa-box-open", "Create"),
     p("Mod Workshop", "/mod-workshop", Some("mod_workshop_enabled"), "fa-solid fa-screwdriver-wrench", "Create"),
+    p("Archive Editor", "/archive-editor", Some("archive_editor_enabled"), "fa-solid fa-box-archive", "Create"),
     p("Blueprint Editor", "/blueprint-editor", Some("blueprint_editor_enabled"), "fa-solid fa-cube", "Create"),
     p("Sound Studio", "/sound-studio", Some("sound_studio_enabled"), "fa-solid fa-sliders", "Create"),
     p("Unlock Debug", "/unlock-debug", Some("unlock_debug_enabled"), "fa-solid fa-terminal", "Create"),
