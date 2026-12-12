@@ -94,6 +94,7 @@ ARG ORT_VERSION
 ENV LANG=C.UTF-8
 RUN mkdir -p /usr/share/man/man1 \
     && apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends \
         ca-certificates netbase tzdata \
         fonts-dejavu-core fonts-noto-cjk fonts-noto-core \
