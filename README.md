@@ -48,7 +48,7 @@ Fully dockerized. **MongoDB** + **Redis** + **PostgreSQL**, all persisted to loc
 
 ## Stack
 
-Rust (`native/`): axum + tokio · MongoDB 7 · Redis 7 · PostgreSQL (leaderboards, market,
+Rust (`native/`): axum + tokio · MongoDB 9 · Redis 7 · PostgreSQL (leaderboards, market,
 codexes) · Argon2 + JWT auth · hashed API tokens · minijinja templates for the website.
 
 ## Platform features

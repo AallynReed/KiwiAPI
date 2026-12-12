@@ -1,6 +1,6 @@
 services:
   mongo:
-    image: mongo:7
+    image: mongo:9.0
     restart: unless-stopped
     # Auth is enabled automatically when these are set. The init script then
     # creates a least-privilege app user. NOTE: these only take effect on a FRESH
