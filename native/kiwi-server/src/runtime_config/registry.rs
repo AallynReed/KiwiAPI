@@ -583,7 +583,7 @@ pub static REGISTRY: &[Spec] = &[
         ty: Ty::Int,
         category: "api_rate_limits",
         description: "Per-IP cap on reading a mod's ActionScript (the .swf code view on a Mods \
-            Hub build). A movie nobody has opened before costs a JVM - the decompiler \
+            Hub build). A movie nobody has opened before costs a Lumen run - the decompiler \
             runs as a subprocess - so it gets its own bucket rather than riding the \
             shared anonymous budget. Only the FIRST open of a given movie costs that: \
             the result is cached against the movie's own content hash, and every later \

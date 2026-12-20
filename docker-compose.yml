@@ -342,7 +342,6 @@ services:
       # TroveUI's scripts read site/ from here; app.trove.tmod comes from the
       # image's PYTHONPATH (builder/troveapi).
       TROVEAPI: /app
-      FFDEC: /opt/ffdec/ffdec.jar
       AS3_SDK: /flex
       GIT_AUTHOR_NAME: ${GIT_AUTHOR_NAME:-Aallyn}
       GIT_AUTHOR_EMAIL: ${GIT_AUTHOR_EMAIL:-support@aallyn.net}

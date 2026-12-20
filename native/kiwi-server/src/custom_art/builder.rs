@@ -1,7 +1,7 @@
 //! The custom art release worker (`app/custom_art/builder.py`), run by the
 //! `kiwi-builder` binary in the builder container. It drives the same external
-//! tools: git, TroveUI's own release scripts (with the Flex SDK and FFDec they
-//! call) and steamcmd.
+//! tools: git, TroveUI's own release scripts (with the Lumen-SWF CLI they call)
+//! and steamcmd.
 
 use std::{
     collections::HashMap,

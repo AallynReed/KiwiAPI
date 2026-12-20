@@ -27,19 +27,6 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl unzip \
     && rm -rf /var/lib/apt/lists/*
 
-# JPEXS FFDec, the ActionScript decompiler behind the Mods Hub code view. It runs
-# over .swf files strangers upload. Bump media::bpcache::SCRIPT_VERSION with it if the new
-# build's output is worth rebuilding the cached source for. The jar's manifest
-# classpath points at lib/, so the whole archive is extracted.
-ARG FFDEC_VERSION=26.2.1
-ARG FFDEC_SHA256=0333b56998a55bd83f4e0deb678a811fcdc45607582b4f5dd438309c8c3ad5ce
-RUN curl -fsSL -o /tmp/ffdec.zip \
-        "https://github.com/jindrapetrik/jpexs-decompiler/releases/download/version${FFDEC_VERSION}/ffdec_${FFDEC_VERSION}.zip" \
-    && echo "${FFDEC_SHA256}  /tmp/ffdec.zip" | sha256sum -c - \
-    && unzip -q /tmp/ffdec.zip -d /opt/ffdec \
-    && rm /tmp/ffdec.zip \
-    && test -f /opt/ffdec/ffdec.jar
-
 # Microsoft's NuGet package: the GitHub repo has returned 404 since 2026-11-20. Its
 # linux-x64 .so files are byte-identical to the GitHub 1.26.0 tarball's.
 ARG ORT_VERSION
@@ -78,9 +65,12 @@ RUN curl -fsSL -o /tmp/tzdata.whl "$TZDATA_URL" \
     && rm /tmp/tzdata.whl \
     && test -f /opt/tzdata/zoneinfo/US/Eastern
 
-# Lumen-SWF's CLI compiles the mods in the builder image.
-ARG LUMEN_VERSION=0.8.9
-ARG LUMEN_SHA256=3f6da8f1ef492504fa47e50af914abeb20d012a07bad2f95b7366cb5d39127ad
+# Lumen-SWF's CLI: the ActionScript decompiler behind the Mods Hub code view, over
+# .swf files strangers upload, and the compiler for the mods in the builder image.
+# Bump media::bpcache::SCRIPT_VERSION with it if the new build's output is worth
+# rebuilding the cached source for.
+ARG LUMEN_VERSION=0.9.13
+ARG LUMEN_SHA256=199024638bfeb9964af909b47b2f8d29959b966af69906d194c1055b545872ff
 RUN curl -fsSL -o /opt/lumen-swf-cli \
         "https://github.com/AallynReed/Lumen-SWF/releases/download/v${LUMEN_VERSION}/lumen-swf-cli" \
     && echo "${LUMEN_SHA256}  /opt/lumen-swf-cli" | sha256sum -c - \
@@ -88,26 +78,25 @@ RUN curl -fsSL -o /opt/lumen-swf-cli \
 
 # ---------------------------------------------------------------------------
 # The Rust image: api (kiwi-server), web (kiwi-web) and bot (kiwi-bot).
-# LANG keeps the JVM's file-name encoding UTF-8.
 FROM debian:trixie-slim AS rust
 ARG ORT_VERSION
 ENV LANG=C.UTF-8
-RUN mkdir -p /usr/share/man/man1 \
-    && apt-get update \
+RUN apt-get update \
     && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends \
         ca-certificates netbase tzdata \
         fonts-dejavu-core fonts-noto-cjk fonts-noto-core \
-        default-jre-headless git \
+        git \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=fetch /opt/ffdec /opt/ffdec
 COPY --from=fetch /opt/onnxruntime/lib /opt/onnxruntime/lib
 COPY --from=fetch /opt/rapidocr/models /opt/rapidocr/models
 COPY --from=fetch /opt/tzdata/zoneinfo /opt/tzdata/zoneinfo
+COPY --from=fetch /opt/lumen-swf-cli /usr/local/bin/lumen-swf-cli
 ENV KIWI_ORT_DYLIB=/opt/onnxruntime/lib/libonnxruntime.so.${ORT_VERSION} \
     KIWI_OCR_MODEL_DIR=/opt/rapidocr/models \
-    KIWI_TZDATA_DIR=/opt/tzdata/zoneinfo
+    KIWI_TZDATA_DIR=/opt/tzdata/zoneinfo \
+    LUMEN=/usr/local/bin/lumen-swf-cli
 
 # The data files the binaries read, relative to /app (assets/). site/ is bind-mounted.
 WORKDIR /app
@@ -145,9 +134,7 @@ RUN python3 -m venv /opt/troveui \
     && /opt/troveui/bin/pip install --no-cache-dir -r /tmp/requirements.txt \
     && rm /tmp/requirements.txt
 COPY builder/troveapi /opt/troveapi
-COPY --from=fetch /opt/lumen-swf-cli /usr/local/bin/lumen-swf-cli
 ENV KIWI_BUILDER_PYTHON=/opt/troveui/bin/python \
-    PYTHONPATH=/opt/troveapi \
-    LUMEN=/usr/local/bin/lumen-swf-cli
+    PYTHONPATH=/opt/troveapi
 
 CMD ["kiwi-builder"]

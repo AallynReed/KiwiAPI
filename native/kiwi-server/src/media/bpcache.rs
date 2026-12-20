@@ -25,7 +25,7 @@ use crate::{
 
 pub const COLLECTION: &str = "blueprint_cache";
 pub const SWF_VERSION: &str = "s3";
-pub const SCRIPT_VERSION: &str = "c1";
+pub const SCRIPT_VERSION: &str = "c2";
 pub const BANK_VERSION: &str = "b1";
 
 pub fn key_for_swf(sha: &str) -> String {

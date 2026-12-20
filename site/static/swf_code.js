@@ -1,7 +1,7 @@
 /* Kiwi Flash code viewer — read a mod's ActionScript.
 
    An interface mod is a .swf, and everything it actually does is compiled
-   bytecode inside it. The server decompiles that back to source (JPEXS FFDec,
+   bytecode inside it. The server decompiles that back to source (Lumen-SWF,
    cached per movie); this reads the result.
 
    One request brings the whole class tree back, because a movie is a few hundred
@@ -178,7 +178,7 @@
     meta.textContent = scripts.length
       ? (scripts.length === 1 ? t('1 class')
         : t('%n classes').replace('%n', String(scripts.length)))
-        + ' · ' + fmtBytes(data.size) + ' · ' + (data.decompiler || 'ffdec')
+        + ' · ' + fmtBytes(data.size) + ' · ' + (data.decompiler || 'lumen')
       : (opts.subtitle || '');
 
     if (!scripts.length) {

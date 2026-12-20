@@ -434,8 +434,8 @@ fn cached_blobs_are_python_gzip_of_compact_ascii_json() {
 #[test]
 fn decompile_helpers_follow_python() {
     let s = Settings::default();
-    assert_eq!(swf::decompile::version("JPEXS Free Flash Decompiler v.25.1.3\n"), "ffdec 25.1.3");
-    assert_eq!(swf::decompile::version("nothing"), "ffdec");
+    assert_eq!(swf::decompile::version("lumen-swf-cli 0.9.13\n"), "lumen 0.9.13");
+    assert_eq!(swf::decompile::version("nothing"), "lumen");
     let root = temp_dir("export");
     std::fs::create_dir_all(root.join("b/Sub")).unwrap();
     std::fs::write(root.join("b/Sub/Z.as"), "zz").unwrap();
@@ -451,10 +451,10 @@ fn decompile_helpers_follow_python() {
 }
 
 #[tokio::test]
-#[ignore = "needs Java and JPEXS FFDec at the path the fixture was made with"]
-async fn decompile_matches_python_ffdec_run() {
+#[ignore = "needs the Lumen-SWF CLI version the fixture was made with"]
+async fn decompile_matches_lumen_run() {
     let Some(g) = golden().get("decompile").filter(|v| !v.is_null()) else { return };
-    let s = Settings::from_vars([("FFDEC_JAR", g["jar"].as_str().unwrap())]).unwrap();
+    let s = Settings::from_vars([("LUMEN", g["lumen"].as_str().unwrap())]).unwrap();
     for c in g["cases"].as_array().unwrap() {
         let raw = match c.get("file") {
             Some(f) => data(f.as_str().unwrap()),

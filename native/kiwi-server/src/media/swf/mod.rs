@@ -1,7 +1,7 @@
 //! `app/trove/swf/service.py` and the three `/site/updates/{branch}/file/swf*`
 //! routes: a movie's artwork extracted once into a cached manifest (images in
 //! the mods content store), then listed, served one by one, or zipped.
-//! [`decompile`] is the FFDec engine behind the code views.
+//! [`decompile`] is the Lumen-SWF engine behind the code views.
 
 pub mod decompile;
 pub mod extract;

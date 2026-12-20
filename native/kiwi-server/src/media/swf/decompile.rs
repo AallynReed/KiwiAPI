@@ -1,8 +1,11 @@
-//! `app/trove/swf/decompile.py` + the decompile half of `service.py`: JPEXS
-//! FFDec (Java) run as a bounded subprocess over a scratch copy of the movie,
+//! Lumen-SWF's CLI run as a bounded subprocess over a scratch copy of the movie,
 //! its exported `.as` tree read back under a file and byte cap. Cached per
-//! movie sha under `c1:swfsrc:` ([`scripts`]), or not at all for uploads
-//! ([`scripts_uncached`]), at most `ffdec_max_concurrent` JVMs at once.
+//! movie sha under `c2:swfsrc:` ([`scripts`]), or not at all for uploads
+//! ([`scripts_uncached`]), at most `swf_decompile_max_concurrent` at once.
+//!
+//! Lumen reserves a large stack for its decompiler thread, so an address-space
+//! rlimit kills it on any movie. On Linux it runs under `choom -n 1000` instead:
+//! if an upload blows the api container's memory, the kernel kills Lumen, not us.
 
 use std::{
     path::{Path, PathBuf},
@@ -12,7 +15,7 @@ use std::{
 
 use axum::http::{StatusCode, request::Parts};
 use serde_json::{Value, json};
-use tokio::sync::Semaphore;
+use tokio::sync::{OnceCell, Semaphore};
 
 use super::extract;
 use crate::{
@@ -25,24 +28,12 @@ use crate::{
 };
 
 const EXPORT_SUBDIR: &str = "scripts";
-const FALLBACK_JARS: [&str; 4] = [
-    "/opt/ffdec/ffdec.jar",
-    "/usr/share/ffdec/ffdec.jar",
-    r"C:\Program Files (x86)\FFDec\ffdec-cli.jar",
-    r"C:\Program Files\FFDec\ffdec-cli.jar",
-];
 
 /// `DecompileError` (a 422 with its text) or `DecompilerUnavailable` (503).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Fail {
     Error(String),
     Unavailable(String),
-}
-
-fn find_jar(s: &Settings) -> Option<PathBuf> {
-    let configured = s.ffdec_jar.trim();
-    let configured = (!configured.is_empty()).then_some(configured);
-    configured.into_iter().chain(FALLBACK_JARS).map(PathBuf::from).find(|p| p.is_file())
 }
 
 /// `shutil.which(name)`.
@@ -68,25 +59,13 @@ fn which(name: &str) -> Option<PathBuf> {
     None
 }
 
-fn find_java(s: &Settings) -> Option<PathBuf> {
-    which(if s.ffdec_java.is_empty() { "java" } else { &s.ffdec_java })
+fn find_lumen(s: &Settings) -> Option<PathBuf> {
+    which(s.lumen.trim())
 }
 
-/// `available()`: both a jar and a JVM are present.
+/// `available()`: the Lumen CLI is present.
 pub fn available(s: &Settings) -> bool {
-    find_jar(s).is_some() && find_java(s).is_some()
-}
-
-fn config_flags(s: &Settings) -> String {
-    [
-        format!("decompilationTimeoutSingleMethod={}", s.ffdec_method_timeout),
-        format!("decompilationTimeoutFile={}", s.ffdec_file_timeout),
-        format!("exportTimeout={}", s.ffdec_timeout),
-        "parallelSpeedUp=true".into(),
-        "parallelSpeedUpThreadCount=2".into(),
-        "autoDeobfuscate=true".into(),
-    ]
-    .join(",")
+    find_lumen(s).is_some()
 }
 
 fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -127,11 +106,31 @@ pub fn read_export(root: &Path, max_scripts: usize, max_bytes: usize) -> (Vec<Va
     (out, truncated)
 }
 
-/// `_version(stdout)`.
+/// `lumen-swf-cli --version` as `lumen <version>`.
 pub fn version(stdout: &str) -> String {
     static RE: OnceLock<regex::Regex> = OnceLock::new();
-    let re = RE.get_or_init(|| regex::Regex::new(r"Free Flash Decompiler\s+v\.?\s*([\d.]+)").expect("version regex"));
-    re.captures(stdout).map_or_else(|| "ffdec".into(), |c| format!("ffdec {}", &c[1]))
+    let re = RE.get_or_init(|| regex::Regex::new(r"lumen-swf-cli\s+v?([\d.]+)").expect("version regex"));
+    re.captures(stdout).map_or_else(|| "lumen".into(), |c| format!("lumen {}", &c[1]))
+}
+
+async fn lumen_version(lumen: &Path) -> String {
+    static V: OnceCell<String> = OnceCell::const_new();
+    V.get_or_init(|| async {
+        let out = tokio::process::Command::new(lumen).arg("--version").stdin(std::process::Stdio::null()).output().await;
+        version(&out.map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default())
+    })
+    .await
+    .clone()
+}
+
+fn command(lumen: &Path) -> tokio::process::Command {
+    if cfg!(target_os = "linux") {
+        let mut cmd = tokio::process::Command::new("choom");
+        cmd.args(["-n", "1000", "--"]).arg(lumen);
+        cmd
+    } else {
+        tokio::process::Command::new(lumen)
+    }
 }
 
 fn scratch_dir() -> std::io::Result<PathBuf> {
@@ -140,7 +139,7 @@ fn scratch_dir() -> std::io::Result<PathBuf> {
         let mut raw = [0u8; 8];
         let _ = getrandom::fill(&mut raw);
         let name: String = raw.iter().map(|b| CHARS[usize::from(*b) % CHARS.len()] as char).collect();
-        let dir = std::env::temp_dir().join(format!("ffdec-{name}"));
+        let dir = std::env::temp_dir().join(format!("lumen-{name}"));
         match std::fs::create_dir(&dir) {
             Ok(()) => return Ok(dir),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
@@ -160,10 +159,10 @@ impl Drop for Scratch {
 
 /// `decompile_scripts(raw)`: `{scripts, count, truncated, decompiler}`.
 pub async fn decompile_scripts(s: &Settings, raw: &[u8]) -> Result<Value, Fail> {
-    let (Some(jar), Some(java)) = (find_jar(s), find_java(s)) else {
+    let Some(lumen) = find_lumen(s) else {
         return Err(Fail::Unavailable("The Flash decompiler is not installed here.".into()));
     };
-    if raw.len() as i64 > s.ffdec_max_swf_bytes {
+    if raw.len() as i64 > s.swf_decompile_max_swf_bytes {
         return Err(Fail::Error("This movie is too large to decompile.".into()));
     }
     if let Err(extract::Fail::Swf(e) | extract::Fail::Crash(e)) = extract::read_header(raw) {
@@ -173,52 +172,46 @@ pub async fn decompile_scripts(s: &Settings, raw: &[u8]) -> Result<Value, Fail> 
     let movie = work.0.join("movie.swf");
     let outdir = work.0.join("out");
     std::fs::write(&movie, raw).map_err(|e| Fail::Unavailable(e.to_string()))?;
-    let mut cmd = tokio::process::Command::new(&java);
-    cmd.arg(format!("-Xmx{}m", s.ffdec_max_heap_mb))
-        .arg("-Djava.awt.headless=true")
-        .arg(format!("-Duser.home={}", work.0.display()))
-        .arg("-jar")
-        .arg(&jar)
-        .arg("-config")
-        .arg(config_flags(s))
-        .arg("-export")
-        .arg("script")
-        .arg(&outdir)
+    let mut cmd = command(&lumen);
+    cmd.args(["export", "--deobfuscate", "--kinds", "scripts"])
         .arg(&movie)
-        .env("HOME", &work.0)
-        .env("USERPROFILE", &work.0)
+        .arg(&outdir)
         .current_dir(&work.0)
         .stdin(std::process::Stdio::null())
         .kill_on_drop(true);
-    let limit = Duration::from_secs((s.ffdec_timeout + 30).max(0) as u64);
+    let limit = Duration::from_secs(s.swf_decompile_timeout.max(0) as u64);
     let out = match tokio::time::timeout(limit, cmd.output()).await {
         Err(_) => {
-            tracing::warn!("swf: decompile timed out after {}s", s.ffdec_timeout + 30);
+            tracing::warn!("swf: decompile timed out after {}s", s.swf_decompile_timeout);
             return Err(Fail::Error("This movie took too long to decompile.".into()));
         }
         Ok(Err(e)) => return Err(Fail::Unavailable(e.to_string())),
         Ok(Ok(o)) => o,
     };
-    let stdout = String::from_utf8_lossy(&out.stdout);
+    let decompiler = lumen_version(&lumen).await;
     let root = outdir.join(EXPORT_SUBDIR);
-    if !root.is_dir() {
-        if !out.status.success() {
-            let err = String::from_utf8_lossy(&out.stderr);
-            tracing::info!("swf: ffdec exited {:?}: {}", out.status.code(), err.chars().take(400).collect::<String>());
-            return Err(Fail::Error("This file could not be read as a Flash movie.".into()));
-        }
-        return Ok(json!({"scripts": [], "count": 0, "truncated": false, "decompiler": version(&stdout)}));
+    if out.status.code().is_none() {
+        return Err(Fail::Unavailable("lumen was killed".into()));
     }
-    let (max_scripts, max_bytes) = (s.ffdec_max_scripts.max(0) as usize, s.ffdec_max_source_bytes.max(0) as usize);
+    if !out.status.success() {
+        let err = String::from_utf8_lossy(&out.stderr);
+        tracing::info!("swf: lumen exited {:?}: {}", out.status.code(), err.chars().take(400).collect::<String>());
+        return Err(Fail::Error("This file could not be read as a Flash movie.".into()));
+    }
+    if !root.is_dir() {
+        return Ok(json!({"scripts": [], "count": 0, "truncated": false, "decompiler": decompiler}));
+    }
+    let (max_scripts, max_bytes) =
+        (s.swf_decompile_max_scripts.max(0) as usize, s.swf_decompile_max_source_bytes.max(0) as usize);
     let (scripts, truncated) =
         tokio::task::spawn_blocking(move || read_export(&root, max_scripts, max_bytes)).await.unwrap_or_default();
     let count = scripts.len();
-    Ok(json!({"scripts": scripts, "count": count, "truncated": truncated, "decompiler": version(&stdout)}))
+    Ok(json!({"scripts": scripts, "count": count, "truncated": truncated, "decompiler": decompiler}))
 }
 
 fn gate(s: &Settings) -> &'static Semaphore {
     static G: OnceLock<Semaphore> = OnceLock::new();
-    G.get_or_init(|| Semaphore::new(s.ffdec_max_concurrent.max(1) as usize))
+    G.get_or_init(|| Semaphore::new(s.swf_decompile_max_concurrent.max(1) as usize))
 }
 
 fn unavailable() -> ApiError {

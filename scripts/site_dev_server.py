@@ -452,11 +452,11 @@ def _stub_issue_list(status):
 
 
 # --- Flash code stub (/site/mods/releases/*/swf/scripts) --------------------
-# What FFDec hands back for a real interface mod, in miniature: a couple of
+# What Lumen hands back for a real interface mod, in miniature: a couple of
 # packages, one class per file, and the token shapes the viewer's highlighter has
 # to get right (block + line comments, escaped quotes, hex/exponent literals).
 _SWF_SCRIPTS_STUB = {
-    "path": "ui/samplemod.swf", "size": 262144, "decompiler": "ffdec 26.2.1",
+    "path": "ui/samplemod.swf", "size": 262144, "decompiler": "lumen 0.9.13",
     "truncated": False, "count": 3,
     "scripts": [
         {"path": "SampleModUI.as", "source": """package
@@ -2030,7 +2030,7 @@ class Handler(SimpleHTTPRequestHandler):
         if path.startswith("/site/mods/releases/") and path.endswith("/cfg"):
             return self._send_bytes(b"[Settings]\nstub = 1\n", "text/plain; charset=utf-8")
         # The build's .swf, and whether code can be read out of it - the real thing
-        # needs FFDec and an actual movie, so dev answers yes and serves a small
+        # needs Lumen and an actual movie, so dev answers yes and serves a small
         # hand-written class tree below.
         if path.startswith("/site/mods/releases/") and path.endswith("/swfs"):
             return self._send_json({"decompiler": True, "items": [
@@ -4266,7 +4266,7 @@ class Handler(SimpleHTTPRequestHandler):
                 plan.pop("mapping", None)
                 return self._send_json({**plan, **info, "decompiler": True})
 
-            # The real decompiler when this box has FFDec, else the hand-written tree.
+            # The real decompiler when this box has Lumen, else the hand-written tree.
             if path == "/site/mod-workshop/swf/scripts":
                 from app.trove.swf import decompile
                 want = fields.get("path") or ""

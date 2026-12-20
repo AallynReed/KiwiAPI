@@ -392,7 +392,7 @@ so nothing is decompressed to show it; a `.zip` release lists its entries the sa
 
 **Reading a mod's code.** An interface mod is a Flash movie, and everything it does is compiled bytecode inside
 it - so listing the `.swf` says nothing about what the mod actually does. Every `.swf` in the Contents view has a
-**Code** button that decompiles it back to ActionScript (JPEXS FFDec, server-side) and opens it in a reader: the
+**Code** button that decompiles it back to ActionScript (Lumen-SWF, server-side) and opens it in a reader: the
 movie's packages down one side, one class at a time beside them, with a search that covers the whole movie rather
 than the open file. Any class can be copied or saved as its own `.as`. Decompiling is cached against the movie's
 own content hash, so the same interface shipped across twenty releases is decompiled once and every later open is

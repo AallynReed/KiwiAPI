@@ -138,8 +138,9 @@ indexes change, wipe the data dir** and rebuild.
 
 The api, web and bot containers run `kiwi-server`, `kiwi-web` and `kiwi-bot` from
 `trove-rust:latest`, a slim Debian image with the binaries, `assets/` and the few tools they
-shell out to (`git`, a JRE for FFDec). `builder` runs `kiwi-builder` from `trove-builder:latest`,
-the same image plus SteamCMD and the small Python TroveUI's release scripts need.
+shell out to (`git`, Lumen-SWF's CLI for the `.swf` code view). `builder` runs `kiwi-builder`
+from `trove-builder:latest`, the same image plus SteamCMD and the small Python TroveUI's release
+scripts need.
 
 ### Key configuration
 
