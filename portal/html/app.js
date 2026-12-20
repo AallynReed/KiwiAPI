@@ -455,12 +455,17 @@ function renderDashboard() {
   app.innerHTML = `
     <div class="topbar">
       <div class="brand"><span class="mark">◆</span> ${esc(state.config?.app_name || "Kiwi API")}</div>
-      <div class="who">${esc(u.email)} ${verified} ${themeBtn()}
+      <div class="who"><span class="who-id">${esc(u.email)} ${verified}</span> ${themeBtn()}
         <a class="portal-support" href="https://trove.aallyn.net/support" target="_blank" rel="noopener" title="Support the project" aria-label="Support">♥</a>
         <button class="btn small" id="logout">Log out</button></div>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="side-nav">
+        <span class="sr-only">Menu: </span><span class="nav-toggle-cur"></span>
+        <span class="nav-count" hidden aria-hidden="true"></span><span class="sr-only nav-count-sr"></span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
     </div>
     <div class="shell">
-      <aside class="sidebar">
+      <aside class="sidebar" id="side-nav">
         <nav role="tablist">
           <p class="nav-group">API management</p>
           ${navItem("tokens")}
@@ -480,11 +485,15 @@ function renderDashboard() {
     API.clear(); location.hash = ""; renderAuth("login");
   });
   // Nav clicks navigate via the URL hash, so the back button moves between tabs.
+  const navBtn = app.querySelector(".nav-toggle");
   app.querySelectorAll(".nav-item").forEach((b) =>
     b.addEventListener("click", () => {
+      if (app.classList.contains("nav-open")) { setNav(false); navBtn.focus(); }
       if (location.hash.replace(/^#/, "") === b.dataset.tab) selectTab();  // same tab -> just refresh
       else location.hash = b.dataset.tab;
     }));
+  navBtn.addEventListener("click", () => setNav(!app.classList.contains("nav-open")));
+  setNav(false);
   syncThemeToggles();
   // Reflect the current tab in the URL without adding a history entry on load.
   if (tabFromHash() !== state.tab) history.replaceState(null, "", "#" + state.tab);
@@ -507,6 +516,9 @@ function selectTab() {
     crumb.innerHTML =
       `<span>${esc(meta.group)}</span><span class="crumb-sep">›</span><span class="cur">${esc(meta.label)}</span>`;
   }
+  const cur = app.querySelector(".nav-toggle-cur");
+  if (cur && meta) cur.innerHTML = `${icon(state.tab)}<span>${esc(meta.label)}</span>`;
+  setNav(false);
   if (state.tab === "tokens") renderTokens();
   else if (state.tab === "creators") renderCreators();
   else if (state.tab === "activity") renderActivity();
@@ -577,7 +589,30 @@ function paintPendingBadges() {
     b.title = lines.join("\n");
     b.setAttribute("aria-label", `${label} - ${lines.join(", ")}`);
   });
+  const toggle = app.querySelector(".nav-toggle");
+  if (toggle) {
+    const total = Object.values(counts).reduce((s, n) => s + (n || 0), 0);
+    const pill = toggle.querySelector(".nav-count");
+    pill.hidden = !total;
+    pill.textContent = total > 99 ? "99+" : String(total);
+    toggle.querySelector(".nav-count-sr").textContent = total ? `, ${total} waiting for review` : "";
+  }
 }
+
+// Phones: the sidebar is a sheet under the topbar, opened from the current-page button.
+function setNav(open) {
+  const btn = app.querySelector(".nav-toggle");
+  if (!btn) return;
+  if (open) app.style.setProperty("--nav-top", app.querySelector(".topbar").getBoundingClientRect().bottom + "px");
+  app.classList.toggle("nav-open", open);
+  btn.setAttribute("aria-expanded", String(open));
+}
+app.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && app.classList.contains("nav-open")) {
+    setNav(false);
+    app.querySelector(".nav-toggle")?.focus();
+  }
+});
 
 // Browser back/forward (and manual hash edits) switch tabs when logged in.
 window.addEventListener("hashchange", () => {
@@ -3120,25 +3155,25 @@ async function renderCustomArt() {
     return "";
   };
   const pictures = (r) => Object.entries(r.pictures).map(([slot, p]) => `
-    <figure style="margin:0;text-align:center;flex:none">
-      <img data-art="${r.id}" data-slot="${slot}" alt="" style="width:${slot === "banner" ? 200 : 96}px;height:96px;object-fit:contain;background:#0b0f15;border-radius:6px">
-      <figcaption class="muted" style="font-size:.76rem">${slot === "banner" ? "banner" : r.kind === "club" ? "club picture" : "profile picture"} · ${p.width}×${p.height}</figcaption>
-      <div class="art-mock" data-lane="${slot === "banner" ? "banner" : r.kind === "club" ? "club" : "pfp"}" data-name="${esc(r.name)}" style="display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:6px"></div>
+    <figure class="art-fig">
+      <img class="art-thumb${slot === "banner" ? " banner" : ""}" data-art="${r.id}" data-slot="${slot}" alt="">
+      <figcaption class="muted">${slot === "banner" ? "banner" : r.kind === "club" ? "club picture" : "profile picture"} · ${p.width}×${p.height}</figcaption>
+      <div class="art-mock" data-lane="${slot === "banner" ? "banner" : r.kind === "club" ? "club" : "pfp"}" data-name="${esc(r.name)}"></div>
     </figure>`).join("");
   const card = (r) => `
-    <div class="card" style="margin-bottom:12px">
-      <div class="row" style="gap:14px;align-items:flex-start;flex-wrap:wrap">
+    <div class="card art-card">
+      <div class="art-row">
         ${pictures(r)}
-        <div style="flex:1;min-width:220px">
-          <h3 style="margin:0"><span style="white-space:pre">${esc(r.name)}</span> <span class="badge ${ART_BADGE[r.status]}">${esc(r.status)}</span></h3>
-          <div class="muted" style="font-size:.86rem">${r.kind === "club" ? "Club" : "Player"} · ${esc(r.label)} · ${r.mods.map(esc).join(" + ")}</div>
-          <div style="font-size:.86rem;margin-top:4px"><a href="mailto:${esc(r.email)}">${esc(r.email)}</a> · ${new Date(r.created_at).toLocaleString()}</div>
-          ${r.note ? `<p style="margin:6px 0 0;font-size:.88rem">${esc(r.note)}</p>` : ""}
-          ${r.reason ? `<p class="muted" style="margin:6px 0 0;font-size:.86rem">Denied: ${esc(r.reason)}</p>` : ""}
-          ${Object.keys(r.versions).length ? `<p class="muted" style="margin:6px 0 0;font-size:.86rem">Shipped in ${Object.entries(r.versions).map(([m, v]) => esc(`${m} ${v}`)).join(", ")}</p>` : ""}
-          ${r.log ? `<details style="margin-top:6px"><summary style="cursor:pointer">Worker log</summary><pre class="mono" style="max-height:320px;overflow:auto;font-size:.76rem;white-space:pre-wrap">${esc(r.log)}</pre></details>` : ""}
+        <div class="art-info">
+          <h3><span class="art-name">${esc(r.name)}</span> <span class="badge ${ART_BADGE[r.status]}">${esc(r.status)}</span></h3>
+          <div class="muted art-meta">${r.kind === "club" ? "Club" : "Player"} · ${esc(r.label)} · ${r.mods.map(esc).join(" + ")}</div>
+          <div class="art-meta"><a class="art-email" href="mailto:${esc(r.email)}">${esc(r.email)}</a> · ${new Date(r.created_at).toLocaleString()}</div>
+          ${r.note ? `<p class="art-note">${esc(r.note)}</p>` : ""}
+          ${r.reason ? `<p class="muted art-sub">Denied: ${esc(r.reason)}</p>` : ""}
+          ${Object.keys(r.versions).length ? `<p class="muted art-sub">Shipped in ${Object.entries(r.versions).map(([m, v]) => esc(`${m} ${v}`)).join(", ")}</p>` : ""}
+          ${r.log ? `<details class="art-log"><summary>Worker log</summary><pre class="mono">${esc(r.log)}</pre></details>` : ""}
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">${actions(r)}</div>
+        ${actions(r) ? `<div class="art-actions">${actions(r)}</div>` : ""}
       </div>
     </div>`;
   const section = (title, rows, extra = "") => rows.length || extra ? `
