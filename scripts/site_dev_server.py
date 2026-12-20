@@ -1539,6 +1539,11 @@ class Handler(SimpleHTTPRequestHandler):
             return self._send_file(TEMPLATES / "loot-collector-guide.html", "text/html")
         if path == "/community-sites":
             return self._send_file(TEMPLATES / "community-sites.html", "text/html")
+        if path == "/zakros-ui-requests":
+            return self._send_file(TEMPLATES / "custom-art.html", "text/html")
+        if path == "/site/custom-art/config":
+            return self._send_json({"captcha_provider": "turnstile", "captcha_sitekey": None,
+                                    "max_bytes": 2 * 1024 * 1024, "widest": 6})
         if path == "/allies":
             try:
                 from app.site.allies_page import allies_view
