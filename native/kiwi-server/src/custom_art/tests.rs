@@ -488,3 +488,39 @@ async fn worker_steps_against_real_repos() {
     }
     let _ = std::fs::remove_dir_all(&t);
 }
+
+#[test]
+fn the_discord_post_names_the_request_but_not_the_requester() {
+    use super::{ArtPicture, notify};
+    let pic = |w, h| ArtPicture { sha: "ab".into(), content_type: "image/png".into(), width: w, height: h };
+    let r = ArtRequest {
+        id: mongodb::bson::oid::ObjectId::new(),
+        kind: "club".into(),
+        name: "Kiwi Club".into(),
+        email: "someone@example.com".into(),
+        note: Some("@everyone please".into()),
+        pictures: vec![("pfp".into(), pic(128, 128)), ("banner".into(), pic(768, 128))],
+        status: "pending".into(),
+        reason: None,
+        batch: None,
+        log: None,
+        versions: Vec::new(),
+        steam_pending: false,
+        created_at: crate::dt::now(),
+        decided_at: None,
+        released_at: None,
+    };
+    let m = notify::message(&r);
+    let text = m.to_string();
+    assert!(!text.contains("someone@example.com"), "{text}");
+    assert_eq!(m["allowed_mentions"]["parse"], serde_json::json!([]));
+    let fields = &m["embeds"][0]["fields"];
+    assert_eq!(fields[0]["name"], "Club");
+    assert_eq!(fields[0]["value"], "Kiwi Club");
+    assert_eq!(fields[1]["value"], "club picture 128×128\nclub banner 768×128");
+    assert_eq!(fields[2]["value"], "@everyone please");
+
+    assert_eq!(notify::channel_id(" 1484486206833033307 "), Some("1484486206833033307"));
+    assert_eq!(notify::channel_id(""), None);
+    assert_eq!(notify::channel_id("123/../x"), None);
+}

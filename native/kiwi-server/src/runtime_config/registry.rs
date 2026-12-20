@@ -2104,4 +2104,15 @@ pub static REGISTRY: &[Spec] = &[
         pattern: Some(r"\s*([A-Za-z]{2}\s*(,\s*[A-Za-z]{2}\s*)*)?"),
         ..Spec::BASE
     },
+    Spec {
+        key: "custom_art.discord_channel_id",
+        ty: Ty::Str,
+        category: "custom_art",
+        description: "Discord channel id where Fox Hearth posts each new custom art request, so \
+            you know one is waiting for review. Empty = off. Fox Hearth needs View Channel, \
+            Send Messages and Embed Links in that channel.",
+        default: DefaultValue::Str(""),
+        pattern: Some(r"\s*(\d{15,21})?\s*"),
+        ..Spec::BASE
+    },
 ];

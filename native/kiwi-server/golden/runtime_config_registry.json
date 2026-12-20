@@ -2274,6 +2274,19 @@
    "pattern": "\\s*([A-Za-z]{2}\\s*(,\\s*[A-Za-z]{2}\\s*)*)?",
    "default": "",
    "default_from": null
+  },
+  {
+   "key": "custom_art.discord_channel_id",
+   "type": "str",
+   "category": "custom_art",
+   "description": "Discord channel id where Fox Hearth posts each new custom art request, so you know one is waiting for review. Empty = off. Fox Hearth needs View Channel, Send Messages and Embed Links in that channel.",
+   "secret": false,
+   "min_value": null,
+   "max_value": null,
+   "choices": null,
+   "pattern": "\\s*(\\d{15,21})?\\s*",
+   "default": "",
+   "default_from": null
   }
  ],
  "custom_env": {
@@ -2461,6 +2474,7 @@
   "feeds_video_cutoff_days": 90,
   "feeds_per_channel_max": 3,
   "feeds_max_items": 10,
-  "geo_maintenance_countries": ""
+  "geo_maintenance_countries": "",
+  "custom_art.discord_channel_id": ""
  }
 }

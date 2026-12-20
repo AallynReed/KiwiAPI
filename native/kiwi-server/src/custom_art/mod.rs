@@ -7,6 +7,7 @@ pub mod builder;
 pub mod intake;
 pub mod measure;
 pub mod model;
+pub mod notify;
 
 #[cfg(test)]
 mod tests;

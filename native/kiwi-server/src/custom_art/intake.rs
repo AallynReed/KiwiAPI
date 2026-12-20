@@ -257,6 +257,8 @@ async fn submit(state: &AppState, f: &ArtForm, ip: Option<&str>) -> Result<(), R
         pystr::repr(&request.name),
         slots.join(", ")
     );
+    let state = state.clone();
+    tokio::spawn(async move { super::notify::post(&state, &request).await });
     Ok(())
 }
 

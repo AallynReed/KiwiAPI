@@ -3398,6 +3398,7 @@ const CONFIG_CATEGORY_LABELS = {
   trove_status: "Trove server status",
   community_feeds: "Community feeds",
   regional_access: "Regional access",
+  custom_art: "Custom art",
 };
 
 async function renderConfigTab() {
