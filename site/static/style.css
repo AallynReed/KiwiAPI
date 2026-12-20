@@ -2220,6 +2220,76 @@ body.ready .hero-sub { opacity: 1; transform: translateY(0); }
   .nav-mega-title { margin-top: 8px; }
   .nav-mega-group:first-child .nav-mega-title { margin-top: 2px; }
 
+  /* Phone menu as a sheet: search and the menu button sit together on the
+     right, the sheet fills the screen below the bar, the pages are listed
+     straight away (no Pages tap first) two to a row, and account, look and
+     language stay pinned at the bottom within thumb reach. */
+  .nav-search { order: 1; flex-shrink: 0; }
+  .nav-toggle { order: 2; flex-shrink: 0; }
+  .nav-search .nav-search-toggle { width: 44px; height: 44px; }
+  body:has(.navbar.open) .support-widget { visibility: hidden; }
+  .nav-links {
+    height: calc(100vh - 100%);
+    height: calc(100dvh - 100%);
+    padding: 4px 16px 0;
+    gap: 0;
+  }
+  .nav-links > * { flex-shrink: 0; }
+  .nav-dropdown-trigger, .nav-mega-search, .nav-mega-empty { display: none; }
+  .nav-dropdown-panel.nav-mega,
+  .nav-dropdown.open .nav-dropdown-panel.nav-mega {
+    display: block;
+    max-height: none;
+    overflow: visible;
+    opacity: 1;
+    pointer-events: auto;
+    padding: 0;
+    margin: 0;
+  }
+  .nav-dropdown-panel.nav-mega .nav-mega-group {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 6px;
+  }
+  .nav-dropdown-panel.nav-mega .nav-mega-title { grid-column: 1 / -1; margin: 16px 4px 4px; }
+  .nav-dropdown-panel.nav-mega .nav-mega-group:first-child .nav-mega-title { margin-top: 8px; }
+  .nav-dropdown-panel.nav-mega a {
+    min-height: 44px;
+    padding: 8px 10px;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .nav-dropdown-panel.nav-mega a i { flex: 0 0 auto; }
+  .nav-links a.nav-cta { order: 1; margin: 16px 0 12px; min-height: 44px; }
+  .nav-utility {
+    order: 2;
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: auto -16px 0;
+    padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+    background: var(--bg-deep);
+    gap: 4px;
+  }
+  .nav-utility .nav-appearance,
+  .nav-utility .nav-account-menu,
+  .nav-utility .nav-bell,
+  .nav-utility .lang-dd { position: static; }
+  .nav-utility .nav-appearance-panel,
+  .nav-utility .nav-account-panel,
+  .nav-utility .nav-bell-panel,
+  .nav-utility .lang-dd-panel {
+    position: absolute;
+    top: auto;
+    bottom: calc(100% + 8px);
+    left: 16px;
+    right: 16px;
+    width: auto;
+    min-width: 0;
+    max-height: calc(100dvh - 200px);
+    overflow-y: auto;
+  }
+
   .hero { padding-top: 60px; padding-bottom: 80px; }
   .hero-actions, .hero-pills { width: 100%; }
   .hero-actions .btn, .download-dropdown { width: 100%; }
