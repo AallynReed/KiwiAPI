@@ -216,6 +216,16 @@ body.app-shell #app { height: 100vh; display: flex; flex-direction: column; }
   /* A wide table scrolls inside its card (or the tab body) instead of zooming out the page. */
   .card { padding: 16px; overflow-x: auto; }
   #tab-body { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+  /* Configuration: one block per setting, so Edit is always in reach. */
+  .cfg-table thead { display: none; }
+  .cfg-table, .cfg-table tbody, .cfg-table tr, .cfg-table td { display: block; }
+  .cfg-table tr { padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .cfg-table tr:last-child { border-bottom: 0; }
+  .cfg-table td { border: 0; padding: 3px 0; overflow-wrap: anywhere; }
+  #config-subtab-body .cfg-table td:nth-child(2) { max-width: none; }
+  .cfg-table td[data-label]::before { content: attr(data-label); margin-right: 8px; color: var(--muted); font-size: .8rem; }
+  .cfg-table .cfg-actions { display: flex; gap: 8px; padding-top: 8px; }
+  .cfg-table .cfg-actions .btn { flex: 1 1 0; }
 }
 @media (pointer: coarse) {
   .btn { min-height: 40px; }

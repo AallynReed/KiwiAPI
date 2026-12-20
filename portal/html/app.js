@@ -3531,9 +3531,9 @@ async function renderConfigCard() {
           <code>${esc(item.key)}</code> ${stateBadge}
           <div class="muted" style="font-size:12px;margin-top:4px;max-width:560px">${esc(item.description)}</div>
         </td>
-        <td>${renderValue(item)}</td>
-        <td class="muted" style="white-space:nowrap">${item.updated_at ? fmt(item.updated_at) : "-"}</td>
-        <td style="white-space:nowrap">
+        <td data-label="Value">${renderValue(item)}</td>
+        <td class="muted" data-label="Updated" style="white-space:nowrap">${item.updated_at ? fmt(item.updated_at) : "-"}</td>
+        <td class="cfg-actions" style="white-space:nowrap">
           <button class="btn small" data-act="edit">Edit</button>
           <button class="btn small" data-act="reset"${item.is_default ? " disabled" : ""}>Reset</button>
         </td>
@@ -3561,7 +3561,7 @@ async function renderConfigCard() {
   // re-renders ONLY this region, not the whole tab.
   const activeItems = byCategory[active] || [];
   const tableHtml = `
-    <table>
+    <table class="cfg-table">
       <thead><tr><th>Setting</th><th>Value</th><th>Updated</th><th></th></tr></thead>
       <tbody>${activeItems.map(renderRow).join("")}</tbody>
     </table>`;
