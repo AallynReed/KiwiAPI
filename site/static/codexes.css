@@ -281,6 +281,7 @@ body.cdx-modal-open { overflow: hidden; }
 @media (max-width: 640px) {
   .cdx-hero { padding: var(--page-top) 0 12px; }
   .cdx-controls-top { flex-direction: column; align-items: stretch; }
+  .cdx-controls-top .cdx-search-wrap { flex: 0 0 auto; min-width: 0; }
   .cdx-branch { align-self: flex-start; }
   .cdx-controls-filters { gap: 10px; }
   .cdx-field { flex: 1 1 140px; }
