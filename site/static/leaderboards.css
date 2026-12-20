@@ -22,7 +22,7 @@
 /* ─── Hero ──────────────────────────────────────────────────────────── */
 
 .lb-hero {
-  padding: 60px 0 28px;
+  padding: var(--page-top) 0 28px;
   text-align: center;
 }
 .lb-hero-inner {
@@ -1789,7 +1789,7 @@ button.lb-cheater-board-name.lb-cheater-board-link:hover i {
      that stacked to 33px of dead gutter each side (18% of the screen) on a page
      whose whole job is dense tables. Take the full width and spend one gutter. */
   .lb-main { max-width: none; margin: 0; padding: 0 16px 60px; }
-  .lb-hero { padding: 28px 0 18px; }
+  .lb-hero { padding: var(--page-top) 0 18px; }
   .lb-title { font-size: 1.9rem; }
   .lb-subtitle { font-size: .95rem; }
 

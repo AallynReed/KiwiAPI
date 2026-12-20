@@ -8,7 +8,7 @@
      side-margins would otherwise suppress the flex stretch and shrink <main> to
      its content width. With an explicit width it fills up to max-width, centred. */
   margin: 0 auto;
-  padding: 90px 20px 80px;
+  padding: var(--page-top) 20px 80px;
 }
 
 

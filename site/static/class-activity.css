@@ -17,7 +17,7 @@
 
 /* ─── Hero ──────────────────────────────────────────────────────────── */
 .cact-hero {
-  padding: 60px 0 22px;
+  padding: var(--page-top) 0 22px;
   text-align: center;
   display: grid;
   gap: 14px;

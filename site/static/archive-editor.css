@@ -13,7 +13,7 @@
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
-.ae-hero { padding: 56px 0 22px; }
+.ae-hero { padding: var(--page-top) 0 22px; }
 .ae-title {
   margin: 0 0 10px;
   font-family: Rubik, system-ui, sans-serif;

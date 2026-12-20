@@ -215,7 +215,7 @@
 }
 
 .dash-hero {
-  padding: 50px 0 20px;
+  padding: var(--page-top) 0 20px;
   text-align: left;
   display: flex;
   align-items: center;

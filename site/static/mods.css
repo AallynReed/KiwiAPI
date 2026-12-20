@@ -19,7 +19,7 @@
 
 /* ─── Hero ──────────────────────────────────────────────────────────── */
 
-.mh-hero { padding: 60px 0 16px; text-align: center; }
+.mh-hero { padding: var(--page-top) 0 16px; text-align: center; }
 .mh-hero-inner { display: grid; gap: 14px; justify-items: center; }
 .mh-beta-pill {
   display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
@@ -291,7 +291,7 @@
    page. Trim the hero and fold the filters away so the catalogue starts near the
    top - the mods are the argument, not the controls over them. */
 @media (max-width: 720px) {
-  .mh-hero { padding: 26px 0 8px; }
+  .mh-hero { padding: var(--page-top) 0 8px; }
   .mh-subtitle { display: none; }
   .mh-controls { margin-top: 14px; padding: 12px; gap: 10px; }
   /* .mh-controls-top flips to a column here, which turns the search field's

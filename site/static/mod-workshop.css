@@ -25,7 +25,7 @@
 
 /* ─── Hero ──────────────────────────────────────────────────────────── */
 
-.mw-hero { padding: 56px 0 22px; }
+.mw-hero { padding: var(--page-top) 0 22px; }
 .mw-title {
   margin: 0 0 10px;
   font-size: clamp(2rem, 4.5vw, 2.9rem);

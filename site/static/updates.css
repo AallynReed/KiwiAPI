@@ -18,7 +18,7 @@
 /* ─── Hero ──────────────────────────────────────────────────────────── */
 
 .up-hero {
-  padding: 60px 0 24px;
+  padding: var(--page-top) 0 24px;
   text-align: center;
 }
 .up-hero-inner {
@@ -1985,7 +1985,7 @@ body.up-modal-open { overflow: hidden; }
   .up-detail-download { margin-left: auto; }
   .up-detail-title-wrap { order: 3; flex: 1 1 100%; }
   .up-detail-title { font-size: 1rem; }
-  .up-hero { padding: 40px 0 18px; }
+  .up-hero { padding: var(--page-top) 0 18px; }
   .up-versions { grid-auto-columns: 80%; }
   .up-tab { padding: 10px 12px 12px; font-size: .85rem; }
   .up-change-row { grid-template-columns: 80px 1fr; }

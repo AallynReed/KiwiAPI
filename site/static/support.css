@@ -19,7 +19,7 @@
 /* ─── Hero ──────────────────────────────────────────────────────────── */
 
 .sp-hero {
-  padding: 60px 0 28px;
+  padding: var(--page-top) 0 28px;
   text-align: center;
 }
 .sp-hero-inner {
@@ -260,7 +260,7 @@ button.sp-free-card.copied {
 
 @media (max-width: 600px) {
   .sp-main { padding: 0 16px 60px; }
-  .sp-hero { padding: 40px 0 20px; }
+  .sp-hero { padding: var(--page-top) 0 20px; }
   .sp-card {
     grid-template-columns: 50px 1fr auto;
     padding: 16px;

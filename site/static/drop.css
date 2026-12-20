@@ -10,7 +10,7 @@
 .drop-main {
   max-width: 640px;
   margin: 0 auto;
-  padding: clamp(36px, 8vw, 72px) clamp(16px, 4vw, 24px) 90px;
+  padding: var(--page-top) clamp(16px, 4vw, 24px) 90px;
 }
 
 .drop-page [hidden] { display: none !important; }

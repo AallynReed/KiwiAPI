@@ -13,7 +13,7 @@
 
 /* ─── Hero ──────────────────────────────────────────────────────────── */
 
-.ss-hero { padding: 56px 0 26px; }
+.ss-hero { padding: var(--page-top) 0 26px; }
 .ss-title {
   margin: 0 0 10px;
   font-size: clamp(2rem, 4.5vw, 2.9rem);
@@ -500,7 +500,7 @@
 
 @media (max-width: 700px) {
   .ss-main { padding: 0 16px 80px; }
-  .ss-hero { padding: 36px 0 18px; }
+  .ss-hero { padding: var(--page-top) 0 18px; }
   .ss-banks { grid-template-columns: 1fr; }
   .ss-row { grid-template-columns: 30px minmax(0, 1fr); }
   .ss-row-actions { grid-column: 1 / -1; padding-left: 40px; }

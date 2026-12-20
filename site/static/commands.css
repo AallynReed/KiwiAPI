@@ -20,7 +20,7 @@
 /* ─── Hero ───────────────────────────────────────────────────────────── */
 
 .commands-hero {
-  padding: 60px 0 40px;
+  padding: var(--page-top) 0 40px;
   text-align: center;
 }
 .commands-hero-inner {

@@ -14,7 +14,7 @@
 }
 
 /* ─── Hero ──────────────────────────────────────────────────────────── */
-.tm-hero { padding: clamp(28px, 6vw, 56px) 0 clamp(18px, 3vw, 28px); }
+.tm-hero { padding: var(--page-top) 0 clamp(18px, 3vw, 28px); }
 .tm-hero-inner {
   max-width: var(--tm-max);
   margin: 0 auto;

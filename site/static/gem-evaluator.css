@@ -8,9 +8,9 @@
   width: var(--content-width, 92vw);
   max-width: 1280px;
   margin: 0 auto;
-  padding: 24px 0 64px;
+  padding: var(--page-top) 0 64px;
 }
-.ge-hero { text-align: center; margin: 12px 0 26px; }
+.ge-hero { text-align: center; margin: 0 0 26px; }
 .ge-title { font-family: "Space Grotesk", system-ui, sans-serif; font-size: var(--type-h2, 2.6rem); font-weight: 700; line-height: 1.1; margin-bottom: 10px; }
 .ge-sub { color: var(--text-mute); font-size: var(--type-lead, 1.15rem); max-width: 760px; margin: 0 auto; line-height: 1.5; }
 

@@ -19,7 +19,7 @@
 /* ─── Hero ──────────────────────────────────────────────────────────── */
 
 .mkt-hero {
-  padding: 60px 0 24px;
+  padding: var(--page-top) 0 24px;
   text-align: center;
 }
 .mkt-hero-inner {
@@ -700,7 +700,7 @@
 
 @media (max-width: 600px) {
   .mkt-main { padding: 0 16px 60px; }
-  .mkt-hero { padding: 40px 0 18px; }
+  .mkt-hero { padding: var(--page-top) 0 18px; }
   /* Each / Fee / Seller nets, with "last seen" wrapped onto its own line.
      Stack and total drop out; fee and net stay, because the whole point of
      the columns is answering "what does this cost me" on the small screen

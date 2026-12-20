@@ -24,7 +24,7 @@
 
 /* ─── Hero ──────────────────────────────────────────────────────────── */
 
-.bpe-hero { padding: 56px 0 22px; }
+.bpe-hero { padding: var(--page-top) 0 22px; }
 .bpe-title {
   margin: 0 0 10px;
   font-size: clamp(2rem, 4.5vw, 2.9rem);
@@ -991,7 +991,7 @@ body.bpe-working .bpe-workspace { margin-top: 6px; }
 
 @media (max-width: 720px) {
   .bpe-main { padding: 0 14px 64px; }
-  .bpe-hero { padding: 30px 0 16px; }
+  .bpe-hero { padding: var(--page-top) 0 16px; }
   .bpe-title { font-size: clamp(1.6rem, 7vw, 2.1rem); }
   .bpe-subtitle { font-size: .95rem; }
 

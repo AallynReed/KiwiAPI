@@ -15,7 +15,7 @@
 
 /* ─── Hero ──────────────────────────────────────────────────────────── */
 
-.udbg-hero { padding: 56px 0 24px; }
+.udbg-hero { padding: var(--page-top) 0 24px; }
 .udbg-title {
   margin: 0 0 10px;
   font-size: 2.25rem;
@@ -216,7 +216,7 @@
 .udbg-after p { margin: 0; max-width: 62ch; color: var(--text-mute); line-height: 1.65; }
 
 @media (max-width: 560px) {
-  .udbg-hero { padding-top: 40px; }
+  .udbg-hero { padding-top: var(--page-top); }
   .udbg-title { font-size: 1.85rem; }
   .udbg-card, .udbg-warn { padding: 18px 16px; }
   .udbg-drop { padding: 30px 14px; }

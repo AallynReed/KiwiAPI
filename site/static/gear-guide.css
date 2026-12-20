@@ -5,7 +5,7 @@
 
 .gr-main { width: min(1180px, calc(100% - 32px)); margin-inline: auto; padding-bottom: 5rem; }
 
-.gr-hero { padding: clamp(2.5rem, 6vw, 4.5rem) 0 clamp(1.5rem, 3vw, 2.5rem); max-width: 70ch; }
+.gr-hero { padding: var(--page-top) 0 clamp(1.5rem, 3vw, 2.5rem); max-width: 70ch; }
 .gr-title { font-size: clamp(2.3rem, 4.5vw + 1rem, 3.8rem); line-height: 1.04; text-wrap: balance; margin-bottom: 1rem; }
 .gr-lead { color: var(--text-mute); font-size: var(--type-lead, 1.15rem); line-height: 1.55; text-wrap: pretty; }
 .gr-toc { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; margin-top: 1.6rem; font-size: .95rem; }

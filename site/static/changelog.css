@@ -4,7 +4,7 @@
 .cl-main {
     max-width: var(--content-max, 1100px);
     margin: 0 auto;
-    padding: clamp(1.5rem, 4vw, 3rem) 1.25rem 4rem;
+    padding: var(--page-top) 1.25rem 4rem;
 }
 
 /* ── Hero ──────────────────────────────────────────────────────────────── */

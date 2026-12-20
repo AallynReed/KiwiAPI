@@ -17,13 +17,9 @@
 
 /* ─── Hero ──────────────────────────────────────────────────────────── */
 
-.cdx-hero { padding: 60px 0 16px; text-align: center; }
+.cdx-hero { padding: var(--page-top) 0 16px; text-align: center; }
 .cdx-hero-inner { display: grid; gap: 14px; justify-items: center; }
-.cdx-eyebrow {
-  display: inline-flex; align-items: center; gap: 10px;
-  font-family: SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
-  font-size: .9rem; color: var(--accent-blue); letter-spacing: .04em; margin: 0;
-}
+.cdx-title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; }
 .cdx-beta-pill {
   display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
   background: linear-gradient(135deg, #f8961e, #ff5e7e); color: #1a0c0c;
@@ -283,7 +279,7 @@ body.cdx-modal-open { overflow: hidden; }
 /* ─── Responsive ────────────────────────────────────────────────────── */
 
 @media (max-width: 640px) {
-  .cdx-hero { padding: 40px 0 12px; }
+  .cdx-hero { padding: var(--page-top) 0 12px; }
   .cdx-controls-top { flex-direction: column; align-items: stretch; }
   .cdx-branch { align-self: flex-start; }
   .cdx-controls-filters { gap: 10px; }

@@ -3,7 +3,7 @@
    A list of links. No JS.
    ═══════════════════════════════════════════════════════════════════════ */
 
-.hb-main { max-width: 820px; margin: 0 auto; padding: 40px 20px 80px; }
+.hb-main { max-width: 820px; margin: 0 auto; padding: var(--page-top) 20px 80px; }
 
 .hb-hero { text-align: center; margin-bottom: 30px; }
 .hb-title { font-size: clamp(2rem, 5vw, 2.9rem); margin: 0 0 10px; }

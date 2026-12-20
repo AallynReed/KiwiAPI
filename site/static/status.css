@@ -4,7 +4,7 @@
   width: 100%;
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: 110px clamp(20px, 3vw, 48px) 80px;
+  padding: var(--page-top) clamp(20px, 3vw, 48px) 80px;
 }
 
 /* ── Hero ─────────────────────────────────────────────────────────── */
@@ -152,7 +152,7 @@
 }
 
 @media (max-width: 560px) {
-  .st-main { padding-top: 90px; }
+  .st-main { padding-top: var(--page-top); }
   .st-outage { grid-template-columns: auto 1fr; }
   .st-outage-dur { grid-column: 2; text-align: right; }
 }

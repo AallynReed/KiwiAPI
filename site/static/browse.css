@@ -5,7 +5,7 @@
 .browse-wrap {
   width: min(var(--content-max), 1100px);
   margin: 0 auto;
-  padding: clamp(2rem, 5vw, 4rem) 1.25rem clamp(3rem, 6vw, 5rem);
+  padding: var(--page-top) 1.25rem clamp(3rem, 6vw, 5rem);
 }
 .browse-head { margin-bottom: 2rem; }
 .browse-head h1 {

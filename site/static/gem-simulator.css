@@ -12,9 +12,9 @@
   width: var(--content-width, 92vw);
   max-width: 1600px;
   margin: 0 auto;
-  padding: 24px 0 64px;
+  padding: var(--page-top) 0 64px;
 }
-.gs-hero { text-align: center; margin: 12px 0 26px; }
+.gs-hero { text-align: center; margin: 0 0 26px; }
 .gs-title {
   font-family: "Space Grotesk", system-ui, sans-serif;
   font-size: var(--type-h2, 2.6rem);

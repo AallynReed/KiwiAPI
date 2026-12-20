@@ -8,7 +8,7 @@
     max-width: var(--content-max);
     width: min(1400px, 100%);
     margin: 0 auto;
-    padding: calc(var(--nav-h) + 1.5rem) 1.25rem 4rem;
+    padding: var(--page-top) 1.25rem 4rem;
 }
 
 .dr-head { margin-bottom: 1.5rem; }

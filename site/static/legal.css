@@ -13,7 +13,7 @@
 
 /* ── Hero ──────────────────────────────────────────────────────────────── */
 .legal-hero {
-  padding: 56px 0 28px;
+  padding: var(--page-top) 0 28px;
   margin-bottom: 32px;
   border-bottom: 1px solid var(--bg-line);
 }

@@ -8,9 +8,9 @@
   width: var(--content-width, 92vw);
   max-width: 1100px;
   margin: 0 auto;
-  padding: 24px 0 64px;
+  padding: var(--page-top) 0 64px;
 }
-.calc-hero { text-align: center; margin: 12px 0 26px; }
+.calc-hero { text-align: center; margin: 0 0 26px; }
 .calc-title { font-family: "Space Grotesk", system-ui, sans-serif; font-size: var(--type-h2, 2.6rem); font-weight: 700; line-height: 1.1; margin-bottom: 10px; }
 .calc-sub { color: var(--text-mute); font-size: var(--type-lead, 1.15rem); max-width: 720px; margin: 0 auto; line-height: 1.5; }
 

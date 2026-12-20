@@ -20,7 +20,7 @@
 /* ─── Hero ──────────────────────────────────────────────────────────── */
 
 .cl-hero {
-  padding: 60px 0 28px;
+  padding: var(--page-top) 0 28px;
   text-align: center;
   display: grid;
   gap: 14px;
@@ -198,6 +198,6 @@
 
 @media (max-width: 600px) {
   .cl-main { padding: 0 16px 60px; }
-  .cl-hero { padding: 40px 0 20px; }
+  .cl-hero { padding: var(--page-top) 0 20px; }
   .cl-grid { grid-template-columns: 1fr; }
 }

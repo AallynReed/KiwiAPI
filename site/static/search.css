@@ -8,7 +8,7 @@
 .srch-main {
   max-width: min(1180px, var(--content-max));
   margin: 0 auto;
-  padding: calc(var(--nav-h) + 2rem) 1.25rem 4rem;
+  padding: var(--page-top) 1.25rem 4rem;
 }
 
 .srch-head { margin-bottom: 1.75rem; }

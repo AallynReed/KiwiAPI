@@ -4,7 +4,7 @@
   width: 100%;
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: 110px clamp(20px, 3vw, 48px) 80px;
+  padding: var(--page-top) clamp(20px, 3vw, 48px) 80px;
 }
 
 .ms-hero { text-align: center; margin-bottom: 28px; }

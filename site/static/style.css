@@ -21,6 +21,8 @@
      Used to size <main> so the footer always starts below the fold on
      short/loading pages - see `body.landing > main`. */
   --nav-h: 71px;
+  /* Gap between the sticky navbar and a page's title, shared by every page. */
+  --page-top: clamp(24px, 4vw, 40px);
 
   /* Palette - deep midnight base with three accent hues used per-section
      (data-theme on spotlights re-binds --accent for that block). */
