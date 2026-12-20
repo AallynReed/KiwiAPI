@@ -46,6 +46,7 @@ pub fn event_release(u: &Urls, r: &Release) -> Value {
     m.insert("properties".into(), model::map_json(&r.tmod_properties));
     m.insert("mod_version".into(), json!(prop("modVersion")));
     m.insert("mod_author".into(), json!(prop("author")));
+    m.insert("published_by".into(), json!(r.published_by));
     m.insert("image_url".into(), json!(public_img_url(u, r.banner_sha.as_deref())));
     m.insert("created_at".into(), iso(&r.created_at));
     Value::Object(m)

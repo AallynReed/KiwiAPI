@@ -5224,6 +5224,7 @@
     },
     "mod_version": "1.0",
     "mod_author": "Parity",
+    "published_by": null,
     "image_url": "https://api.example.test/v1/mods/hub/image/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "created_at": "2026-09-01T12:00:00.250000+00:00"
    },
@@ -5281,7 +5282,8 @@
      }
     },
     "announced_at": null,
-    "silent": false
+    "silent": false,
+    "published_by": null
    }
   },
   {
@@ -5401,6 +5403,7 @@
     },
     "mod_version": null,
     "mod_author": null,
+    "published_by": null,
     "image_url": null,
     "created_at": "2026-10-01T08:30:00+00:00"
    },
@@ -5456,7 +5459,8 @@
      }
     },
     "announced_at": null,
-    "silent": false
+    "silent": false,
+    "published_by": null
    }
   },
   {
@@ -5568,6 +5572,7 @@
     "properties": {},
     "mod_version": null,
     "mod_author": null,
+    "published_by": null,
     "image_url": "https://api.example.test/v1/mods/hub/image/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
     "created_at": "2026-09-01T12:00:00.250000+00:00"
    },
@@ -5617,7 +5622,8 @@
     },
     "published_at": null,
     "announced_at": null,
-    "silent": false
+    "silent": false,
+    "published_by": null
    }
   }
  ],

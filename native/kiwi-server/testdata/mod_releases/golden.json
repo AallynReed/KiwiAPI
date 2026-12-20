@@ -63,7 +63,8 @@
      }
     },
     "announced_at": null,
-    "silent": false
+    "silent": false,
+    "published_by": null
    },
    "dto": {
     "id": "65d000000000000000000000",
@@ -2290,6 +2291,7 @@
      },
      "mod_version": "v1.2",
      "mod_author": null,
+     "published_by": null,
      "image_url": "https://api.aallyn.net/v1/mods/hub/image/abababababababababababababababababababababababababababababababab",
      "created_at": "2026-01-02T03:04:05.678000+00:00"
     },
@@ -2317,6 +2319,7 @@
      },
      "mod_version": null,
      "mod_author": null,
+     "published_by": null,
      "image_url": null,
      "created_at": "2026-01-02T03:04:05.678000+00:00"
     },
@@ -2632,6 +2635,7 @@
      },
      "mod_version": "v1.2",
      "mod_author": null,
+     "published_by": null,
      "image_url": "https://api.aallyn.net/v1/mods/hub/image/abababababababababababababababababababababababababababababababab",
      "created_at": "2026-01-02T03:04:05.678000+00:00"
     },

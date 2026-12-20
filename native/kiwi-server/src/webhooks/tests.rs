@@ -109,6 +109,19 @@ fn contexts_and_rendering_match_python() {
 }
 
 #[test]
+fn a_collaborators_release_credits_them_in_the_footer() {
+    let footer = |author: Value, by: Value| {
+        let d = json!({"project": {"title": "Neon HUD", "owner": "Ludz", "author": author}, "release": {"tag": "v2", "published_by": by}});
+        let body = embeds::render("mod_release", &d, None, asset()).expect("render").expect("body");
+        body["embeds"][0]["footer"]["text"].clone()
+    };
+    assert_eq!(footer(json!(""), json!("Kix")), json!("Mods Hub \u{b7} by Ludz \u{b7} published by Kix"));
+    assert_eq!(footer(json!(""), json!("ludz")), json!("Mods Hub \u{b7} by Ludz"));
+    assert_eq!(footer(json!("Ludz, Kix"), json!("Kix")), json!("Mods Hub \u{b7} by Ludz, Kix"));
+    assert_eq!(footer(json!(""), Value::Null), json!("Mods Hub \u{b7} by Ludz"));
+}
+
+#[test]
 fn urls_match_python() {
     let g = &golden()["urls"];
     let mut bad = Vec::new();

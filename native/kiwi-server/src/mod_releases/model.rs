@@ -157,6 +157,7 @@ pub const RELEASE: &[F] = &[
     f("published_at", K::OptDt, D::Null),
     f("announced_at", K::OptDt, D::Null),
     f("silent", K::Bool, D::Bool(false)),
+    f("published_by", K::OptStr, D::Null),
 ];
 
 fn oid_of(b: &Bson) -> Option<ObjectId> {

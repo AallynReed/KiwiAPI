@@ -492,6 +492,7 @@ pub struct Release {
     pub published_at: Option<DateTime<Utc>>,
     pub announced_at: Option<DateTime<Utc>>,
     pub silent: bool,
+    pub published_by: Option<String>,
 }
 
 impl Release {
@@ -522,6 +523,7 @@ impl Release {
             published_at: r.odt("published_at"),
             announced_at: r.odt("announced_at"),
             silent: r.b("silent", false),
+            published_by: r.os("published_by"),
         }
     }
 
@@ -551,6 +553,7 @@ impl Release {
         d.insert("published_at", opt_date(&self.published_at));
         d.insert("announced_at", opt_date(&self.announced_at));
         d.insert("silent", self.silent);
+        d.insert("published_by", opt_str(&self.published_by));
         d
     }
 }

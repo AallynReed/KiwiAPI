@@ -139,8 +139,15 @@ fn mod_release_context(d: &Value) -> anyhow::Result<Ctx> {
     c.insert("project_title".into(), title_v);
     c.insert("project_slug".into(), get_or(project, "slug", &s(""))?.clone());
     c.insert("handle".into(), get_or(project, "handle", &s(""))?.clone());
+    let publisher = get(release, "published_by")?.filter(|v| truthy(v)).map(py_str).unwrap_or_default();
+    let by = py_str(&author);
+    let same = |n: &str| n.trim().to_lowercase() == publisher.trim().to_lowercase();
+    let credited = publisher.is_empty() || same(&py_str(&owner)) || by.split(',').any(same);
+    let credit = if credited { format!("by {by}") } else { format!("by {by} \u{b7} published by {publisher}") };
     c.insert("owner".into(), owner);
     c.insert("author".into(), author);
+    c.insert("published_by".into(), s(&publisher));
+    c.insert("credit".into(), s(&credit));
     c.insert("summary".into(), s(&trunc(get_or(project, "summary", &s(""))?, 200)));
     c.insert("tags".into(), s(&join(&tags, ", ")?));
     c.insert("downloads".into(), s(&num(get(project, "download_count")?)));
@@ -184,7 +191,7 @@ fn mod_release_default() -> EmbedTemplate {
             EmbedField::new("Size", "{size_label}", true),
             EmbedField::new("Download", "[Get it]({download_url})", true),
         ],
-        footer: Some("Mods Hub \u{b7} by {author}".into()),
+        footer: Some("Mods Hub \u{b7} {credit}".into()),
         show_image: true,
         ..Default::default()
     }

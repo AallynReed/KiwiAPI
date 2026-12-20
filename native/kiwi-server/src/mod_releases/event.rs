@@ -137,6 +137,7 @@ pub fn event_release(u: &Urls, r: &Doc) -> Map<String, Value> {
     m.insert("properties".into(), r.map_json("tmod_properties"));
     m.insert("mod_version".into(), prop("modVersion").map_or(Value::Null, |v| json!(v)));
     m.insert("mod_author".into(), prop("author").map_or(Value::Null, |v| json!(v)));
+    m.insert("published_by".into(), r.opt_json("published_by"));
     m.insert("image_url".into(), img_url(u, r.opt_str("banner_sha")));
     m.insert("created_at".into(), r.iso("created_at"));
     m

@@ -72,6 +72,10 @@ fn require_publish_ok(actor: &SiteUser, status: &str) -> Result<(), ApiError> {
     Ok(())
 }
 
+fn publisher_name(actor: &SiteUser) -> String {
+    actor.display_name.clone().filter(|d| !d.is_empty()).unwrap_or_else(|| actor.username.clone())
+}
+
 /// `_clean_author(author, fallback)`.
 pub(crate) fn clean_author(author: Option<&str>, fallback: &str) -> String {
     let Some(author) = author.filter(|a| !strip(a).is_empty()) else { return fallback.to_owned() };
@@ -257,6 +261,7 @@ struct NewRelease {
     format: &'static str,
     prior: Vec<String>,
     silent: bool,
+    publisher: String,
 }
 
 /// `_insert_release(...)`.
@@ -293,6 +298,7 @@ async fn insert_release(state: &AppState, project: &mut Doc, n: NewRelease) -> R
             ("status", V::Str(n.status)),
             ("published_at", published_at.map_or(V::Null, V::Dt)),
             ("silent", V::Bool(n.silent)),
+            ("published_by", if published { V::Str(n.publisher) } else { V::Null }),
         ],
     );
     let db = state.inner.db.mongo.as_ref().ok_or_else(|| internal("no mongo"))?;
@@ -586,6 +592,7 @@ async fn create_from_commit(
         format,
         prior: Vec::new(),
         silent: req.silent,
+        publisher: publisher_name(actor),
     };
     insert_release(state, project, n).await
 }
@@ -713,6 +720,7 @@ async fn create_from_upload(
         format,
         prior: base_sha.into_iter().collect(),
         silent: f.silent,
+        publisher: publisher_name(actor),
     };
     insert_release(state, project, n).await
 }
@@ -900,6 +908,9 @@ async fn update_release(
             became_published = true;
             if release.dt("published_at").is_none() {
                 release.set("published_at", V::Dt(dt::now()));
+            }
+            if release.opt_str("published_by").is_none() {
+                release.set("published_by", V::Str(publisher_name(actor)));
             }
         }
         release.set("status", V::Str(status));
