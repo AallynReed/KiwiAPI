@@ -118,7 +118,6 @@
     entries: [],
     entriesTotal: 0,
     loadingEntries: false,
-    hotRetentionDays: 3,    // pulled from /site/leaderboards/config; subtitle reflects it
     // Master compute switches from /site/leaderboards/config. When off, the
     // corresponding tab is hidden entirely (the server skips the calculation).
     cheaterDetectionEnabled: true,
@@ -246,9 +245,6 @@
       fetchJSONAuth('/site/leaderboards/config').catch(() => null),
     ]);
     state.anchors = stamps.items || [];
-    if (config && Number.isFinite(config.hot_retention_days)) {
-      state.hotRetentionDays = config.hot_retention_days;
-    }
     // The age past which the top-5 board chart is not drawn. Fall back to the
     // 7-day hot window if the config fetch failed. (The day-tile row is always
     // the 7-day hot window - see effectivePickerDays; older days are reached via
@@ -264,8 +260,6 @@
       state.duplicatesEnabled = config.duplicates_enabled !== false;
     }
     applyAntiCheatToggles();
-    renderSubtitle();
-
     buildDays();
     renderDayPicker();
 
@@ -1555,16 +1549,6 @@
     );
   }
 
-  // Subtitle's retention number tracks the runtime config tunable
-  // leaderboards_hot_retention_days. JS owns this node entirely (no [data-i18n]),
-  // so it translates the template via t() and re-runs on language change.
-  function renderSubtitle() {
-    const el = document.getElementById('lb-subtitle');
-    if (!el) return;
-    const template = t('Top players per board, ranked. Hourly captures, {days}-day live retention.');
-    el.textContent = template.replace('{days}', String(state.hotRetentionDays));
-  }
-
   // Day picker (trove-day = real UTC - 11h).
   // A trove-day [N] starts at real UTC date N at 11:00 (trove 00:00) and
   // ends at real UTC date N+1 at 11:00. To group anchors by trove-day we
@@ -2503,12 +2487,11 @@
     // Browser Back/Forward (and manual hash edits) → re-apply the hash to state.
     window.addEventListener('hashchange', () => { reconcileFromHash(); });
 
-    // Re-render the entries pane + day picker + subtitle + cheaters
+    // Re-render the entries pane + day picker + cheaters
     // panel on language switch so JS-injected chrome picks up the new
     // dictionary. (The cheaters panel's evidence summaries come from
     // the API in English and don't re-localise.)
     document.addEventListener('btt-lang-changed', () => {
-      renderSubtitle();
       renderDayPicker();
       renderCheaters();
       renderRenamesTab();

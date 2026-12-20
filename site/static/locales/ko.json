@@ -598,7 +598,7 @@
   "Link some ranks to Discord roles above to populate the roster.": "위에서 등급을 Discord 역할에 연결하면 명단이 채워집니다.",
   "Live": "실시간",
   "Live daily &amp; weekly buff rotation": "실시간 일일 &amp; 주간 버프 로테이션",
-  "Live monitoring of Trove's login and game servers - probed directly every minute. Independent and unofficial; not affiliated with Gamigo or Trion Worlds.": "Trove의 로그인 서버와 게임 서버를 실시간으로 모니터링합니다 - 매분 직접 확인합니다. 독립적이고 비공식적인 서비스이며, Gamigo나 Trion Worlds와는 관련이 없습니다.",
+  "Independent and unofficial; not affiliated with Gamigo or Trion Worlds.": "독립적이고 비공식적인 서비스이며, Gamigo나 Trion Worlds와는 관련이 없습니다.",
   "Live prices and stacks from the in-game marketplace. The bot scrapes every hour; listings live for 7 days and disappear when they expire.": "게임 내 마켓의 실시간 가격과 수량입니다. 봇이 매시간 정보를 수집하며, 등록 항목은 7일간 유지되다가 만료되면 사라집니다.",
   "Live server clock with world clocks and a Discord-timestamp converter - paste the result straight into chat.": "월드 시계와 Discord 타임스탬프 변환기가 포함된 실시간 서버 시계 - 결과를 채팅에 바로 붙여넣으세요.",
   "Live tracking": "실시간 추적",
