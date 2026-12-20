@@ -41,7 +41,8 @@
         c.width = w * ZOOM;
         c.height = h * ZOOM;
         c.style.width = w * ZOOM + "px";
-        c.style.height = h * ZOOM + "px";
+        c.style.maxWidth = "100%";
+        c.style.height = "auto";
         host.appendChild(c);
         var ctx = c.getContext("2d");
         ctx.scale(ZOOM, ZOOM);
