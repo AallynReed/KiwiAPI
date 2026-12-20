@@ -4433,15 +4433,26 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _appearance(self) -> dict:
         """The visitor's look from the btt_design / btt_theme cookies, resolved the
-        same way the web container does (app/web/appearance.py)."""
+        same way kiwi-web does (native/kiwi-server/src/web/pages.rs `appearance`)."""
+        from datetime import datetime, timedelta, timezone
         from http.cookies import SimpleCookie
         jar = SimpleCookie()
         try:
             jar.load(self.headers.get("Cookie", ""))
         except Exception:  # noqa: BLE001 - a malformed header just means defaults
             pass
-        from app.web.appearance import resolve
-        return resolve({k: v.value for k, v in jar.items()})
+        design = jar["btt_design"].value if "btt_design" in jar else ""
+        theme = jar["btt_theme"].value if "btt_theme" in jar else ""
+        design = design if design in ("voxel", "classic") else "voxel"
+        theme = theme if theme in ("auto", "light", "dark") else "auto"
+        if theme == "light":
+            tod = "day"
+        elif theme == "dark":
+            tod = "night"
+        else:
+            hour = (datetime.now(timezone.utc) - timedelta(hours=11)).hour
+            tod = "morning" if 5 <= hour <= 8 else "day" if 9 <= hour <= 16 else "dusk" if 17 <= hour <= 19 else "night"
+        return {"design": design, "theme": theme, "vx_tod": tod}
 
     def _send_json(self, obj, status=200):
         data = json.dumps(obj).encode("utf-8")
