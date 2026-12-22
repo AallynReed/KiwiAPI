@@ -1,0 +1,62 @@
+KiwiAPI
+Copyright (C) 2026 Aallyn Reed
+
+KiwiAPI is free software: you can redistribute it and/or modify it under the terms of the
+GNU Affero General Public License, version 3 or (at your option) any later version.
+See LICENSE.
+
+That license covers KiwiAPI's own code and documentation. It does not cover the material
+below, which stays under its owners' terms.
+
+Trove game data and mods
+------------------------
+
+Trove and its game content belong to their owners. Data, images and files taken from the
+game or from player-made mods are not licensed under the AGPL, and no rights to them are
+granted here. They include:
+
+  assets/gamedata
+  assets/rigs
+  assets/locales, where the text comes from the game
+  native/*/testdata, where the files come from the game or from mods
+  site/static/class-icons
+  site/static/models
+  site/static/trove-screens
+
+KiwiAPI is not affiliated with or endorsed by Trove's developers or publishers.
+
+Bundled third-party code and fonts
+----------------------------------
+
+FreeType (native/kiwi-pil/freetype, native/kiwi-pil/csrc/freetype)
+  Used under the FreeType License. See native/kiwi-pil/freetype/LICENSE.TXT.
+  Portions of this software are copyright The FreeType Project (https://freetype.org).
+  All rights reserved.
+
+Clipper 6.4.2 (native/kiwi-core/csrc/clipper)
+  Copyright Angus Johnson 2010-2017. Boost Software License 1.0.
+
+lamejs 1.2.1 (site/static/vendor/lame.min.js)
+  LGPL. See site/static/vendor/lame.LICENSE.txt.
+
+three.js (site/static/vendor/three.min.js)
+  Copyright 2010-2021 Three.js Authors. MIT License.
+
+Font Awesome Free 6.4.0 (vendor/fontawesome, site/static/fonts)
+  Copyright 2023 Fonticons, Inc. Icons CC BY 4.0, fonts SIL OFL 1.1, code MIT License.
+
+Inter, JetBrains Mono, Rubik and Space Grotesk (site/static/fonts)
+  SIL Open Font License 1.1.
+
+DejaVu and Noto test fonts (native/kiwi-pil/testdata/fonts)
+  See DEJAVU-COPYRIGHT.txt and NOTO-LICENSE.txt beside them.
+
+aoTuV Vorbis codebooks (assets/audio/packed_codebooks_aoTuV_603.bin)
+  Third-party data, not licensed under the AGPL.
+
+Code that follows other projects
+--------------------------------
+
+Parts of native/ reimplement or port behaviour from CPython, Pillow, OpenCV, RapidOCR,
+pyclipper and Beautiful Soup. The source files that do so name the project at the top.
+Those projects' own licenses apply to anything taken from them.

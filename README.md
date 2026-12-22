@@ -20,6 +20,7 @@
 ![Redis](https://img.shields.io/badge/Redis-FF4438?style=for-the-badge&logo=redis&logoColor=white)
 
 <!-- Project meta -->
+![License](https://img.shields.io/badge/License-AGPL--3.0--or--later-8A2BE2?style=for-the-badge)
 [![Discord](https://img.shields.io/badge/Discord-Foxhearth-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/W5cP4DguEW)
 [![foxhearth.com](https://img.shields.io/badge/foxhearth.com-project_page-E8702A?style=for-the-badge)](https://foxhearth.com/projects/kiwiapi)
 [![Website](https://img.shields.io/badge/Website-trove.aallyn.net-F4B042?style=for-the-badge)](https://trove.aallyn.net)
@@ -233,3 +234,8 @@ helpers (static minify, font subsetting, i18n audit, the maintenance-page genera
 
 `scripts/backup-mongo.sh` (gzip `mongodump`) and `scripts/restore-mongo.sh` (`--drop`
 restore). Schedule the backup via cron and keep an **off-box** copy.
+
+## License
+
+[AGPL-3.0-or-later](LICENSE). If you run a modified version for other people, you must offer them its
+source. Trove game data, mod files and bundled third-party code are not covered; see [NOTICE](NOTICE).
