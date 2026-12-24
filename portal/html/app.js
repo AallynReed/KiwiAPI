@@ -493,7 +493,10 @@ function renderDashboard() {
         </nav>
       </aside>
       <main class="main">
-        <div class="crumb" id="crumb"></div>
+        <div class="main-head">
+          <div class="crumb" id="crumb"></div>
+          <button class="live-btn" id="live-btn" type="button" hidden></button>
+        </div>
         <div id="tab-body"></div>
       </main>
     </div>`;
@@ -510,6 +513,8 @@ function renderDashboard() {
       else location.hash = b.dataset.tab;
     }));
   navBtn.addEventListener("click", () => setNav(!app.classList.contains("nav-open")));
+  document.getElementById("live-btn").addEventListener("click", toggleLive);
+  if (u.is_superuser) live(app.querySelector(".sidebar"), 30, refreshPending);
   setNav(false);
   syncThemeToggles();
   // Reflect the current tab in the URL without adding a history entry on load.
@@ -562,6 +567,134 @@ function selectTab() {
   else if (state.tab === "updates") renderUpdatesAdmin();
   else if (state.tab === "botstats") renderBotStats();
   else renderTokens();
+  paintLive();
+}
+
+// --- Live pages -------------------------------------------------------------
+// live(el, seconds, load) keeps one part of a page current for as long as it is on
+// screen: load(true) asks again and repaints through paint(), which leaves the page
+// alone when nothing changed. `hold` is what must not move under the pointer: true for
+// the whole part (a queue with buttons on its rows), or a selector inside it.
+
+const LIVE_KEY = "kiwi_live";
+const Live = { on: localStorage.getItem(LIVE_KEY) !== "off", jobs: [] };
+const HOVERS = window.matchMedia("(hover: hover)");
+
+function live(el, seconds, load, hold = null) {
+  Live.jobs = Live.jobs.filter((j) => j.el !== el);
+  const every = seconds * 1000, at = Date.now();
+  Live.jobs.push({ el, every, load, hold, at, next: at + every, busy: false, failed: false });
+  paintLive();
+}
+
+function liveInUse({ el, hold }) {
+  if (document.querySelector(".modal-overlay")) return true;
+  const focus = document.activeElement, picked = window.getSelection();
+  if (el.contains(focus) && focus.matches("input, select, textarea")) return true;
+  if (picked && !picked.isCollapsed && el.contains(picked.anchorNode)) return true;
+  if (el.querySelector("details[open], .stray-pick:checked")) return true;
+  if (hold && hold !== true && el.querySelector(`${hold}:focus-visible`)) return true;
+  return !!hold && HOVERS.matches && (hold === true ? el.matches(":hover") : !!el.querySelector(`${hold}:hover`));
+}
+
+async function liveRun(job) {
+  const from = Date.now();
+  job.busy = true;
+  try { await job.load(true); job.failed = false; job.at = Date.now(); }
+  catch (_) { job.failed = true; }  // the page keeps its last values
+  job.busy = false;
+  // A slow report is asked for less often, so a page left open stays cheap.
+  job.next = Date.now() + Math.max(job.every, (Date.now() - from) * 20);
+  paintLive();
+}
+
+function liveTick() {
+  Live.jobs = Live.jobs.filter((j) => j.el.isConnected);
+  if (Live.on && !document.hidden && state.user) {
+    Live.jobs.forEach((j) => { if (!j.busy && Date.now() >= j.next && !liveInUse(j)) liveRun(j); });
+  }
+  paintLive();
+}
+setInterval(liveTick, 1000);
+document.addEventListener("visibilitychange", liveTick);
+
+const LIVE_TEXT = {
+  on: ["Live", "This page updates by itself. Press to pause."],
+  off: ["Paused", "Updates are paused. Press to resume."],
+  wait: ["Waiting", "Updates wait while you are using this part of the page. Press to pause."],
+  down: ["Can't update", "The last update failed and is being tried again. Press to pause."],
+};
+
+function paintLive() {
+  const btn = document.getElementById("live-btn"), body = document.getElementById("tab-body");
+  if (!btn || !body) return;
+  const mine = Live.jobs.filter((j) => body.contains(j.el));
+  btn.hidden = !mine.length;
+  if (btn.hidden) return;
+  const now = !Live.on ? "off" : mine.some((j) => j.failed) ? "down"
+    : mine.some((j) => !j.busy && Date.now() > j.next + 3000) ? "wait" : "on";
+  const [label, title] = LIVE_TEXT[now];
+  const html = `<span class="live-dot" aria-hidden="true"></span>${label}<span class="live-at">${new Date(Math.max(...mine.map((j) => j.at))).toLocaleTimeString()}</span>`;
+  if (btn._html === html) return;
+  btn._html = html;
+  btn.innerHTML = html;
+  btn.title = title;
+  btn.dataset.state = now;
+}
+
+function toggleLive() {
+  Live.on = !Live.on;
+  localStorage.setItem(LIVE_KEY, Live.on ? "on" : "off");
+  if (Live.on) Live.jobs.forEach((j) => { j.next = 0; });
+  liveTick();
+}
+
+// Fetches for one part of a page. The newest question wins, whatever order the answers
+// come back in; null means there is nothing to paint.
+const _asked = new WeakMap();
+async function ask(el, quiet, get, loading = "Loading…") {
+  const n = (_asked.get(el) || 0) + 1;
+  _asked.set(el, n);
+  if (quiet !== true) el.innerHTML = `<div class="loading">${loading}</div>`;
+  try {
+    const data = await get();
+    return _asked.get(el) === n ? data : null;
+  } catch (ex) {
+    if (quiet === true) throw ex;
+    if (_asked.get(el) === n) el.innerHTML = `<p class="err-text">${esc(ex.message)}</p>`;
+    return null;
+  }
+}
+
+// Says whether it repainted, so handlers are wired once.
+const _painted = new WeakMap();
+function paint(el, html, quiet) {
+  const was = _painted.get(el);
+  if (was && was.html === html && was.first === el.firstChild) return false;
+  const job = quiet === true && Live.jobs.find((j) => j.el === el);
+  if (job && liveInUse(job)) return false;
+  const focus = el.contains(document.activeElement) && document.activeElement;
+  el.innerHTML = html;
+  _painted.set(el, { html, first: el.firstChild });
+  if (focus) {  // stays on the same row's button, wherever that row went
+    const key = [...focus.attributes].filter((a) => a.name === "id" || a.name.startsWith("data-"))
+      .map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join("");
+    if (key) el.querySelector(key)?.focus({ preventScroll: true });
+  }
+  if (job && job.hold === true) {  // a tap already on its way must not land on a row that just moved
+    el.style.pointerEvents = "none";
+    setTimeout(() => { el.style.pointerEvents = ""; }, 400);
+  }
+  return true;
+}
+
+// A page drawn in one piece gets a wrapper of its own, gone when another page opens.
+function livePage(id, seconds, load, quiet) {
+  if (quiet !== true) {
+    document.getElementById("tab-body").innerHTML = `<div id="${id}"></div>`;
+    live(document.getElementById(id), seconds, load, true);
+  }
+  return document.getElementById(id);
 }
 
 // --- Review-queue badges ---------------------------------------------------
@@ -1300,30 +1433,33 @@ const adminScope = (t) => t.scopes === 0
   : (t.scope_names.length ? t.scope_names.map((s) => `<code>${esc(s)}</code>`).join(" ") : `<code>${t.scopes}</code>`);
 
 // Admin · Overview - at-a-glance KPIs for the selected window.
-async function renderOverview(days = 30) {
-  const body = document.getElementById("tab-body");
-  body.innerHTML = `<div class="loading">Loading overview…</div>`;
-  let overview;
-  try { overview = await API.call(`/admin/activity?days=${days}`); }
-  catch (ex) { body.innerHTML = `<p class="err-text">${esc(ex.message)}</p>`; return; }
-
-  body.innerHTML = `
+async function renderOverview() {
+  let days = 30;
+  document.getElementById("tab-body").innerHTML = `
     <div class="card">
       <div class="row" style="align-items:center;margin-bottom:6px">
-        <h2 style="flex:1;margin:0">Overview - last ${days} days</h2>
-        <select id="ov-days" style="max-width:140px;flex:0 0 auto">
+        <h2 style="flex:1;margin:0" id="ov-title"></h2>
+        <select id="ov-days" aria-label="Period" style="max-width:140px;flex:0 0 auto">
           <option value="1">24 hours</option><option value="7">7 days</option>
           <option value="30">30 days</option><option value="90">90 days</option>
         </select>
       </div>
-      <div class="stat-grid">
-        <div class="stat"><div class="n">${overview.total_requests}</div><div class="l">Requests</div></div>
-        <div class="stat"><div class="n">${overview.error_count}</div><div class="l">Errors</div></div>
-        <div class="stat"><div class="n">${overview.rate_limited}</div><div class="l">Rate-limit hits</div></div>
-      </div>
+      <div id="ov-stats"></div>
     </div>`;
-  const sel = document.getElementById("ov-days"); sel.value = String(days);
-  sel.addEventListener("change", () => renderOverview(Number(sel.value)));
+  const stats = document.getElementById("ov-stats"), sel = document.getElementById("ov-days");
+  const load = async (quiet) => {
+    if (quiet !== true) document.getElementById("ov-title").textContent = `Overview - last ${days} days`;
+    const o = await ask(stats, quiet, () => API.call(`/admin/activity?days=${days}`), "Loading overview…");
+    if (o) paint(stats, `<div class="stat-grid">
+        <div class="stat"><div class="n">${o.total_requests}</div><div class="l">Requests</div></div>
+        <div class="stat"><div class="n">${o.error_count}</div><div class="l">Errors</div></div>
+        <div class="stat"><div class="n">${o.rate_limited}</div><div class="l">Rate-limit hits</div></div>
+      </div>`, quiet);
+  };
+  sel.value = String(days);
+  sel.addEventListener("change", () => { days = Number(sel.value); load(); });
+  live(stats, 10, load);
+  load();
 }
 
 // --- Site analytics ---------------------------------------------------------
@@ -1332,7 +1468,7 @@ async function renderOverview(days = 30) {
 // table row narrows every figure to the visits that match it.
 
 const pvState = { days: 30, metric: "visitors", compare: true, filters: {}, engBy: "all", speedBy: "device" };
-let _pvLive = null;
+let _pvNow = null;  // the last "on the site now" answer, kept across repaints
 
 const PV_FILTER_LABEL = {
   channel: "Channel", source: "Source", device: "Device", browser: "Browser",
@@ -1596,14 +1732,16 @@ function pvTablesHTML(report) {
 }
 
 async function pvLiveTick() {
+  _pvNow = await API.call("/admin/pageviews/live");
+  pvShowNow();
+}
+
+function pvShowNow() {
   const el = document.getElementById("pv-live");
-  if (!el || state.tab !== "pageviews") { clearInterval(_pvLive); _pvLive = null; return; }
-  try {
-    const live = await API.call("/admin/pageviews/live");
-    const pages = live.pages.map((p) => `${p.path} (${p.visitors})`).join("\n");
-    el.innerHTML = `<span class="pv-live-dot" aria-hidden="true"></span>${live.visitors.toLocaleString()} on the site now`;
-    el.title = pages ? `Being read now:\n${pages}` : "Nobody right now";
-  } catch (_) { /* keep the last value */ }
+  if (!el || !_pvNow) return;
+  const pages = _pvNow.pages.map((p) => `${p.path} (${p.visitors})`).join("\n");
+  el.innerHTML = `<span class="pv-live-dot" aria-hidden="true"></span>${_pvNow.visitors.toLocaleString()} on the site now`;
+  el.title = pages ? `Being read now:\n${pages}` : "Nobody right now";
 }
 
 // --- Time on site and load speed ---------------------------------------------
@@ -1853,13 +1991,31 @@ function drawPvSpeed(report) {
     <p class="hint" style="margin:12px 0 0">Timed on each visit's first page, on the visitor's own device; later pages reuse its cached files. Visible is when the largest element was painted (the first paint in browsers that don't report it, such as Safari). Google rates a page good when 3 in 4 visits see it within 2.5 s and its layout shift stays under 0.1. Only Chromium browsers report layout shift.</p>`;
 }
 
-async function renderPageviews(days) {
+async function renderPageviews(days, quiet) {
   if (days) pvState.days = days;
-  const body = document.getElementById("tab-body");
-  if (!document.getElementById("pv-root")) body.innerHTML = `<div class="loading">Loading site analytics…</div>`;
+  let body = document.getElementById("pv-root");
+  const opened = !body;
+  if (opened) {
+    document.getElementById("tab-body").innerHTML = `<div id="pv-page">
+      <div id="pv-root"><div class="loading">Loading site analytics…</div></div>
+      <div class="card" id="pv-fb" style="margin-top:18px" hidden></div>
+    </div>`;
+    body = document.getElementById("pv-root");
+    live(body, 30, () => renderPageviews(0, true), ".pv-chart");
+    live(document.getElementById("pv-page"), 30, pvLiveTick);
+    live(document.getElementById("pv-fb"), 60, loadPvFeedback);
+  }
+  // Only an error is painted over the figures already on screen, never a loading state.
+  const n = (_asked.get(body) || 0) + 1;
+  _asked.set(body, n);
   let report;
   try { report = await API.call(`/admin/pageviews?${pvQuery()}`); }
-  catch (ex) { body.innerHTML = `<p class="err-text">${esc(ex.message)}</p>`; return; }
+  catch (ex) {
+    if (quiet === true) throw ex;
+    if (_asked.get(body) === n) body.innerHTML = `<p class="err-text">${esc(ex.message)}</p>`;
+    return;
+  }
+  if (_asked.get(body) !== n) return;
 
   const metric = PV_METRICS.find((m) => m.k === pvState.metric) || PV_METRICS[0];
   const t = report.totals;
@@ -1879,8 +2035,8 @@ async function renderPageviews(days) {
     : "No visits counted by the page script yet. They appear here within a minute of the first page view.";
   const compareNote = !report.previous ? " The previous period isn't shown because it starts before counting began." : "";
 
-  body.innerHTML = `
-    <div id="pv-root">
+  // data-n: the two cards below are drawn after the paint, so it has to notice their figures too.
+  const drawn = paint(body, `
       <div class="card">
         <div class="pv-head">
           <h2>Site analytics</h2>
@@ -1901,10 +2057,13 @@ async function renderPageviews(days) {
         </div>
         <p class="hint" style="margin-top:12px">${esc(sinceNote + compareNote)} A visit ends after 30 minutes without a page view; a bounce is a one-page visit shorter than 10 seconds. Visitors are counted once per day (cookieless hash). Add <span class="mono">?nostats=1</span> to any page to stop counting your own browser.</p>
       </div>
-      <div class="card pv-wide" id="pv-eng"></div>
-      <div class="card pv-wide" id="pv-speed"></div>
-      <div class="pv-grid" id="pv-tables">${pvTablesHTML(report)}</div>
-    </div>`;
+      <div class="card pv-wide" id="pv-eng" data-n="${report.engagement.total.n.join()}"></div>
+      <div class="card pv-wide" id="pv-speed" data-n="${(report.speed.total || {}).n || 0}"></div>
+      <div class="pv-grid" id="pv-tables">${pvTablesHTML(report)}</div>`, quiet);
+  if (opened || fbDays !== pvState.days) loadPvFeedback();
+  if (opened) pvLiveTick().catch(() => {});
+  if (!drawn) return;
+  pvShowNow();
 
   const sel = document.getElementById("pv-days");
   sel.value = String(pvState.days);
@@ -1941,22 +2100,15 @@ async function renderPageviews(days) {
     keepFocus(speed, `[data-seg][data-val="${seg.dataset.val}"]`);
   });
   wirePvTables(speed, () => drawPvSpeed(report));
+}
 
-  pvLiveTick();
-  if (!_pvLive) _pvLive = setInterval(pvLiveTick, 30000);
-
-  // Design feedback: the homepage's "Do you like the new design?" thumbs, anonymous tallies.
-  const num = (n) => Number(n || 0).toLocaleString();
-  const fbCard = document.createElement("div");
-  fbCard.className = "card";
-  fbCard.style.marginTop = "18px";
-  fbCard.innerHTML = `<div class="loading">Loading design feedback…</div>`;
-  document.getElementById("pv-root").appendChild(fbCard);
-  const fbDays = pvState.days;
-  try {
-    const fb = await API.call(`/admin/design-feedback?days=${fbDays}`);
-    fbCard.innerHTML = designFeedbackHTML(fb, fbDays, num);
-  } catch (ex) { fbCard.innerHTML = `<p class="err-text">${esc(ex.message)}</p>`; }
+// Design feedback: the homepage's "Do you like the new design?" thumbs, anonymous tallies.
+let fbDays = 0;
+async function loadPvFeedback(quiet) {
+  const card = document.getElementById("pv-fb"), days = fbDays = pvState.days;
+  card.hidden = false;
+  const fb = await ask(card, quiet, () => API.call(`/admin/design-feedback?days=${days}`), "Loading design feedback…");
+  if (fb) paint(card, designFeedbackHTML(fb, days, (n) => Number(n || 0).toLocaleString()), quiet);
 }
 
 function designFeedbackHTML(fb, days, num) {
@@ -1988,12 +2140,23 @@ function designFeedbackHTML(fb, days, num) {
 }
 
 // Admin · Users - searchable roster; click a row to drill into one account.
-async function renderUsers(days = 30) {
-  const body = document.getElementById("tab-body");
-  body.innerHTML = `<div class="loading">Loading users…</div>`;
-  let users;
-  try { users = await API.call(`/admin/users?days=${days}`); }
-  catch (ex) { body.innerHTML = `<p class="err-text">${esc(ex.message)}</p>`; return; }
+async function renderUsers() {
+  let days = 30, users = [];
+  document.getElementById("tab-body").innerHTML = `
+    <div class="card">
+      <div class="row" style="align-items:center;margin-bottom:6px">
+        <h2 style="flex:1;margin:0" id="users-title">Users</h2>
+        <input id="user-search" placeholder="Search email…" style="max-width:220px;flex:0 0 auto">
+        <select id="users-days" aria-label="Period" style="max-width:130px;flex:0 0 auto">
+          <option value="1">24 hours</option><option value="7">7 days</option>
+          <option value="30">30 days</option><option value="90">90 days</option>
+        </select>
+      </div>
+      <p class="hint">Click a user to see their tokens and activity. Request / rate-limit counts are over the selected window.</p>
+      <div id="user-list"></div>
+    </div>`;
+  const list = document.getElementById("user-list");
+  const search = document.getElementById("user-search"), sel = document.getElementById("users-days");
 
   const uRow = (u) => `
     <tr class="clickable" data-user="${u.id}">
@@ -2005,39 +2168,30 @@ async function renderUsers(days = 30) {
       <td>${u.rate_limited}</td>
       <td class="muted">${fmt(u.last_used_at)}</td>
     </tr>`;
-
-  body.innerHTML = `
-    <div class="card">
-      <div class="row" style="align-items:center;margin-bottom:6px">
-        <h2 style="flex:1;margin:0">Users (${users.length})</h2>
-        <input id="user-search" placeholder="Search email…" style="max-width:220px;flex:0 0 auto">
-        <select id="users-days" style="max-width:130px;flex:0 0 auto">
-          <option value="1">24 hours</option><option value="7">7 days</option>
-          <option value="30">30 days</option><option value="90">90 days</option>
-        </select>
-      </div>
-      <p class="hint">Click a user to see their tokens and activity. Request / rate-limit counts are over the selected window.</p>
-      <table>
+  const show = (quiet) => {
+    const q = search.value.trim().toLowerCase();
+    const found = q ? users.filter((u) => u.email.toLowerCase().includes(q)) : users;
+    paint(list, `<table>
         <thead><tr><th>User</th><th>Tokens</th><th>Requests</th><th>RL hits</th><th>Last used</th></tr></thead>
-        <tbody id="user-rows"></tbody>
-      </table>
-    </div>`;
-
-  const daysSel = document.getElementById("users-days"); daysSel.value = String(days);
-  daysSel.addEventListener("change", () => renderUsers(Number(daysSel.value)));
-
-  const userRowsEl = document.getElementById("user-rows");
-  const paintUsers = (q) => {
-    const list = q ? users.filter((u) => u.email.toLowerCase().includes(q)) : users;
-    userRowsEl.innerHTML = list.length
-      ? list.map(uRow).join("")
-      : `<tr><td colspan="5" class="muted">No matching users.</td></tr>`;
-    userRowsEl.querySelectorAll("[data-user]").forEach((r) =>
-      r.addEventListener("click", () => renderAdminUser(r.dataset.user)));
+        <tbody>${found.length ? found.map(uRow).join("") : `<tr><td colspan="5" class="muted">No matching users.</td></tr>`}</tbody>
+      </table>`, quiet);
   };
-  paintUsers("");
-  document.getElementById("user-search").addEventListener("input", (e) =>
-    paintUsers(e.target.value.trim().toLowerCase()));
+  const load = async (quiet) => {
+    const got = await ask(list, quiet, () => API.call(`/admin/users?days=${days}`), "Loading users…");
+    if (!got) return;
+    users = got;
+    document.getElementById("users-title").textContent = `Users (${users.length})`;
+    show(quiet);
+  };
+  list.addEventListener("click", (e) => {
+    const row = e.target.closest("[data-user]");
+    if (row) renderAdminUser(row.dataset.user);
+  });
+  search.addEventListener("input", () => show());
+  sel.value = String(days);
+  sel.addEventListener("change", () => { days = Number(sel.value); load(); });
+  live(list, 30, load);
+  load();
 }
 
 // Dashboard (site) users: Discord-signup accounts that own the public site,
@@ -2053,14 +2207,11 @@ async function renderSiteUsers() {
         <input id="su-search" placeholder="Search username / handle / email…" style="max-width:300px;flex:0 0 auto" autocomplete="off">
       </div>
       <p class="hint">Discord-signup accounts that own the public site — mods, modpacks and profiles. Separate from the API users above. Click a user to manage. Counts are mods / modpacks owned.</p>
-      <table>
-        <thead><tr><th>Trove username</th><th>Discord handle</th><th>Email</th><th>Mods / Packs</th><th>Joined</th></tr></thead>
-        <tbody id="su-rows"><tr><td colspan="5" class="loading">Loading…</td></tr></tbody>
-      </table>
+      <div id="su-list"></div>
       <p class="field-help" id="su-more"></p>
     </div>`;
 
-  const rowsEl = document.getElementById("su-rows");
+  const listEl = document.getElementById("su-list");
   const titleEl = document.getElementById("su-title");
   const moreEl = document.getElementById("su-more");
   const searchEl = document.getElementById("su-search");
@@ -2076,29 +2227,30 @@ async function renderSiteUsers() {
       <td class="muted">${fmt(u.created_at)}</td>
     </tr>`;
 
-  let reqSeq = 0;
-  const load = async (q) => {
-    const mine = ++reqSeq;
-    let data;
-    try { data = await API.call(`/admin/site-users?limit=100${q ? "&q=" + encodeURIComponent(q) : ""}`); }
-    catch (ex) { if (mine === reqSeq) rowsEl.innerHTML = `<tr><td colspan="5" class="err-text">${esc(ex.message)}</td></tr>`; return; }
-    if (mine !== reqSeq) return;  // a newer search superseded this one
+  const load = async (quiet) => {
+    const q = searchEl.value.trim();
+    const data = await ask(listEl, quiet, () => API.call(`/admin/site-users?limit=100${q ? "&q=" + encodeURIComponent(q) : ""}`));
+    if (!data) return;
     const users = data.items || [];
     state._siteUsers = {};
     users.forEach((u) => { state._siteUsers[u.id] = u; });
     titleEl.textContent = `Dashboard users${data.total != null ? ` (${data.total})` : ""}`;
-    rowsEl.innerHTML = users.length
-      ? users.map(row).join("")
-      : `<tr><td colspan="5" class="muted">No matching users.</td></tr>`;
-    rowsEl.querySelectorAll("[data-user]").forEach((r) =>
-      r.addEventListener("click", () => openSiteUser(state._siteUsers[r.dataset.user], () => load(searchEl.value.trim()))));
+    paint(listEl, `<table>
+        <thead><tr><th>Trove username</th><th>Discord handle</th><th>Email</th><th>Mods / Packs</th><th>Joined</th></tr></thead>
+        <tbody>${users.length ? users.map(row).join("") : `<tr><td colspan="5" class="muted">No matching users.</td></tr>`}</tbody>
+      </table>`, quiet);
     moreEl.textContent = (data.total > users.length)
       ? `Showing ${users.length} of ${data.total}. Refine your search to narrow the list.` : "";
   };
 
   let t;
-  searchEl.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => load(searchEl.value.trim()), 300); });
-  load("");
+  searchEl.addEventListener("input", () => { clearTimeout(t); t = setTimeout(load, 300); });
+  listEl.addEventListener("click", (e) => {
+    const r = e.target.closest("[data-user]");
+    if (r) openSiteUser(state._siteUsers[r.dataset.user], load);
+  });
+  live(listEl, 30, load);
+  load();
 }
 
 function openSiteUser(u, after) {
@@ -2224,17 +2376,14 @@ async function renderEvents() {
         </select>
       </div>
       <p class="hint">Audit log of recent API requests across all users. Filter by status; page with "Load more".</p>
-      <table>
-        <thead><tr><th>When</th><th>User</th><th>Method</th><th>Route</th><th>Status</th></tr></thead>
-        <tbody id="ev-rows"></tbody>
-      </table>
+      <div id="ev-list"></div>
       <button class="btn small" id="ev-more" style="margin-top:12px;display:none">Load more</button>
     </div>`;
 
-  const evRowsEl = document.getElementById("ev-rows");
+  const evList = document.getElementById("ev-list");
   const evMore = document.getElementById("ev-more");
   const evStatus = document.getElementById("ev-status");
-  let evCursor = null;
+  let rows = [], cursor = null;
   const evRow = (e) => {
     const cls = e.status_code >= 500 ? "off" : e.status_code >= 400 ? "warn" : "ok";
     return `<tr>
@@ -2245,23 +2394,49 @@ async function renderEvents() {
       <td><span class="badge ${cls}">${e.status_code}</span></td>
     </tr>`;
   };
-  const loadEvents = async (reset) => {
-    if (reset) { evCursor = null; evRowsEl.innerHTML = `<tr><td colspan="5" class="muted">Loading…</td></tr>`; }
+  const show = (quiet) => {
+    evMore.style.display = cursor ? "" : "none";
+    paint(evList, `<table>
+        <thead><tr><th>When</th><th>User</th><th>Method</th><th>Route</th><th>Status</th></tr></thead>
+        <tbody>${rows.map(evRow).join("") || `<tr><td colspan="5" class="muted">No events.</td></tr>`}</tbody>
+      </table>`, quiet);
+  };
+  const page = (from) => {
     const qs = new URLSearchParams({ limit: "20" });
     if (evStatus.value) qs.set("status_code", evStatus.value);
-    if (evCursor) qs.set("cursor", evCursor);
-    let page;
-    try { page = await API.call("/admin/events?" + qs.toString()); }
-    catch (ex) { evRowsEl.innerHTML = `<tr><td colspan="5" class="err-text">${esc(ex.message)}</td></tr>`; return; }
-    const html = page.items.map(evRow).join("");
-    if (reset) evRowsEl.innerHTML = html || `<tr><td colspan="5" class="muted">No events.</td></tr>`;
-    else evRowsEl.insertAdjacentHTML("beforeend", html);
-    evCursor = page.next_cursor;
-    evMore.style.display = page.has_more ? "" : "none";
+    if (from) qs.set("cursor", from);
+    return API.call("/admin/events?" + qs.toString());
   };
-  evMore.addEventListener("click", () => loadEvents(false));
-  evStatus.addEventListener("change", () => loadEvents(true));
-  loadEvents(true);
+  const load = async (quiet) => {
+    const got = await ask(evList, quiet, () => page(null));
+    if (!got) return;
+    const known = new Set(rows.map((e) => e.id)), fresh = got.items.filter((e) => !known.has(e.id));
+    if (quiet === true && fresh.length < got.items.length) {
+      // New rows push out as many at the bottom, so a page left open doesn't grow.
+      const keep = Math.max(rows.length, 20);
+      rows = fresh.concat(rows);
+      if (rows.length > keep) { rows.length = keep; cursor = rows[keep - 1].id; }
+    } else {
+      rows = got.items;
+      cursor = got.next_cursor;
+    }
+    show(quiet);
+  };
+  evMore.addEventListener("click", async () => {
+    const from = cursor;
+    let got;
+    evMore.disabled = true;
+    try { got = await page(from); }
+    catch (ex) { toast(ex.message, "err"); return; }
+    finally { evMore.disabled = false; }
+    const known = new Set(rows.map((e) => e.id));
+    rows = rows.concat(got.items.filter((e) => !known.has(e.id)));
+    cursor = got.next_cursor;
+    show();
+  });
+  evStatus.addEventListener("change", () => { rows = []; load(); });
+  live(evList, 5, load);
+  load();
 }
 
 // Admin · Modules · Leaderboards - reset-cadence overrides per board.
@@ -2744,11 +2919,11 @@ async function renderGiveaways() {
   else renderGiveawaysPane();
 }
 
-async function renderGiveawaysPane() {
+async function renderGiveawaysPane(quiet) {
   const pane = document.getElementById("gw-pane");
-  let items;
-  try { items = await API.call("/admin/giveaways"); }
-  catch (ex) { pane.innerHTML = `<p class="err-text">${esc(ex.message)}</p>`; return; }
+  if (quiet !== true) live(pane, 30, renderGiveawaysPane, true);
+  const items = await ask(pane, quiet, () => API.call("/admin/giveaways"));
+  if (!items) return;
 
   const row = (g) => `
     <tr>
@@ -2763,7 +2938,7 @@ async function renderGiveawaysPane() {
         <button class="btn small danger" data-cancel="${g.id}">Cancel</button>` : ""}</td>
     </tr>`;
 
-  pane.innerHTML = `
+  if (!paint(pane, `
     <div class="card">
       <div class="row" style="align-items:center;margin-bottom:6px">
         <h2 style="flex:1;margin:0">Giveaways (${items.length})</h2>
@@ -2774,7 +2949,7 @@ async function renderGiveawaysPane() {
         <thead><tr><th>Giveaway</th><th>Status</th><th>Window</th><th>Entries</th><th>Winner</th><th></th></tr></thead>
         <tbody>${items.map(row).join("")}</tbody>
       </table>` : `<p class="muted">No giveaways yet. Add a prize code to the Vault, then create one.</p>`}
-    </div>`;
+    </div>`, quiet)) return;
 
   document.getElementById("gw-new").addEventListener("click", () => openGiveawayForm(null));
   pane.querySelectorAll("[data-edit]").forEach((b) =>
@@ -2974,12 +3149,10 @@ function dropSize(bytes) {
   return `${shown} ${units[i]}`;
 }
 
-async function renderDrops() {
-  const pane = document.getElementById("tab-body");
-  pane.innerHTML = `<div class="loading">Loading…</div>`;
-  let drops;
-  try { drops = await API.call("/admin/drops"); }
-  catch (ex) { pane.innerHTML = `<p class="err-text">${esc(ex.message)}</p>`; return; }
+async function renderDrops(quiet) {
+  const pane = livePage("drops-page", 30, renderDrops, quiet);
+  const drops = await ask(pane, quiet, () => API.call("/admin/drops"));
+  if (!drops) return;
 
   const fileRow = (f) => `
     <tr>
@@ -3020,13 +3193,13 @@ async function renderDrops() {
         </table>` : `<p class="muted" style="margin:12px 0 0;font-size:.88rem">Nothing uploaded yet.</p>`}
     </div>`;
 
-  pane.innerHTML = `
+  if (!paint(pane, `
     <div class="row" style="align-items:center;margin-bottom:10px">
       <h2 style="flex:1;margin:0">File drops (${drops.length})</h2>
       <button class="btn primary small" id="drop-new">+ New drop</button>
     </div>
     <p class="hint">A drop is a link plus a PIN that someone can upload a file to - no account, nothing else on the page. It stops working when it expires or runs out of uploads, whichever comes first. What lands on it is downloadable from here and nowhere else.</p>
-    ${drops.length ? drops.map(card).join("") : `<p class="muted">No drops yet. Make one when you need a file from someone.</p>`}`;
+    ${drops.length ? drops.map(card).join("") : `<p class="muted">No drops yet. Make one when you need a file from someone.</p>`}`, quiet)) return;
 
   document.getElementById("drop-new").addEventListener("click", openDropForm);
   pane.querySelectorAll("[data-copy]").forEach((b) =>
@@ -3237,15 +3410,10 @@ function openThemeForm(data, existing) {
 
 const ART_BADGE = { pending: "warn", approved: "ok", queued: "muted", building: "muted",
                     released: "ok", failed: "warn", denied: "muted" };
-let _artRefresh = null;
-
-async function renderCustomArt() {
-  clearTimeout(_artRefresh);
-  const pane = document.getElementById("tab-body");
-  pane.innerHTML = `<div class="loading">Loading…</div>`;
-  let items;
-  try { items = (await API.call("/admin/custom-art")).items; }
-  catch (ex) { pane.innerHTML = `<p class="err-text">${esc(ex.message)}</p>`; return; }
+async function renderCustomArt(quiet) {
+  const pane = livePage("art-page", 10, renderCustomArt, quiet);
+  const items = (await ask(pane, quiet, () => API.call("/admin/custom-art")))?.items;
+  if (!items) return;
 
   const by = (...statuses) => items.filter((r) => statuses.includes(r.status));
   const pending = by("pending"), approved = by("approved"), running = by("queued", "building");
@@ -3288,7 +3456,7 @@ async function renderCustomArt() {
       <h3 style="flex:1;margin:0">${title} (${rows.length})</h3>${extra}
     </div>${rows.map(card).join("")}` : "";
 
-  pane.innerHTML = `
+  if (!paint(pane, `
     <h2 style="margin:0 0 6px">Custom art</h2>
     <p class="hint">Requests from <a href="https://trove.aallyn.net/zakros-ui-requests" target="_blank" rel="noopener">/zakros-ui-requests</a>. Approve or deny each one - a denial emails the reason. <b>Release</b> hands every approved request to the worker, which adds the pictures, rebuilds Chat (and Nameplate for banners) and publishes silently to the hub and Trovesaurus. Steam stays with you.</p>
     ${steam.length ? `
@@ -3303,7 +3471,7 @@ async function renderCustomArt() {
     ${section("Releasing", running)}
     ${section("Failed", failed)}
     ${section("Recent", finished)}
-    ${items.length ? "" : `<p class="muted">No requests yet.</p>`}`;
+    ${items.length ? "" : `<p class="muted">No requests yet.</p>`}`, quiet)) return;
 
   pane.querySelectorAll("img[data-art]").forEach((img) => loadArtImage(img));
   document.getElementById("art-release")?.addEventListener("click", () => modal(
@@ -3342,10 +3510,6 @@ async function renderCustomArt() {
       toast(`${res.queued} queued again.`, "ok"); renderCustomArt();
     } catch (ex) { toast(ex.message, "err"); }
   }));
-
-  if (running.length) {
-    _artRefresh = setTimeout(() => { if (state.tab === "customart") renderCustomArt(); }, 10000);
-  }
 }
 
 // The picture is bearer-authenticated, so it can't be a plain <img src>. It is read in as a
@@ -4074,13 +4238,13 @@ async function renderCodexes() {
     if (rb.running) rows.push(["Rebuild", "running…"]);
     else if (rb.error) rows.push(["Last rebuild", `failed: ${rb.error}`]);
     else if (rb.counts) rows.push(["Last rebuild", `indexed ${Number(rb.counts.indexed || 0).toLocaleString()} · removed ${rb.counts.removed || 0}`]);
-    statusEl.innerHTML = rows.map(([k, v]) =>
+    paint(statusEl, rows.map(([k, v]) =>
       `<div class="row" style="gap:10px;padding:5px 0;border-bottom:1px solid var(--border)">
-         <span class="muted" style="flex:0 0 130px">${esc(k)}</span><span style="flex:1">${esc(String(v))}</span></div>`).join("");
+         <span class="muted" style="flex:0 0 130px">${esc(k)}</span><span style="flex:1">${esc(String(v))}</span></div>`).join(""));
     return !!rb.running;
   }
 
-  async function loadStatus() {
+  async function loadStatus(quiet) {
     if (!document.body.contains(statusEl)) return stop();  // left the tab
     try {
       const s = await API.call(`/admin/codexes/status?branch=${encodeURIComponent(branch())}`);
@@ -4088,6 +4252,7 @@ async function renderCodexes() {
       if (running && !pollTimer) pollTimer = setInterval(loadStatus, 3000);
       if (!running) stop();
     } catch (ex) {
+      if (quiet === true) throw ex;
       statusEl.innerHTML = `<p class="err-text">${esc(ex.message)}</p>`;
       stop();
     }
@@ -4118,6 +4283,7 @@ async function renderCodexes() {
     }
   });
 
+  live(statusEl, 15, loadStatus);
   loadStatus();
 }
 
@@ -4180,23 +4346,24 @@ async function renderGameData() {
     </tr>`;
   }
 
-  function render(s) {
+  function render(s, quiet) {
     meta.innerHTML = s.enabled
       ? `<p class="muted" style="margin:0 0 10px">Branch ${esc(s.branch)} · current patch ${esc(patch({ ordinal: s.ordinal, version_tag: s.version_tag }))}${s.running ? " · <strong>rebuilding…</strong>" : ""}</p>`
       : `<p class="err-text" style="margin:0 0 10px">GAMEDATA_DIR isn't set on this server, so nothing rebuilds and the repo copies are served.</p>`;
-    table.innerHTML = `<table>
+    paint(table, `<table>
       <thead><tr><th>Decoder</th><th>Status</th><th>Last run</th><th>Last good data</th><th></th></tr></thead>
-      <tbody>${s.decoders.map(row).join("")}</tbody></table>`;
+      <tbody>${s.decoders.map(row).join("")}</tbody></table>`, quiet);
     return s.running || s.decoders.some((d) => d.state === "running");
   }
 
-  async function load() {
+  async function load(quiet) {
     if (!document.body.contains(table)) return stop();  // left the tab
     try {
-      const running = render(await API.call("/admin/gamedata"));
+      const running = render(await API.call("/admin/gamedata"), quiet);
       if (running && !pollTimer) pollTimer = setInterval(load, 3000);
       if (!running) stop();
     } catch (ex) {
+      if (quiet === true) throw ex;
       table.innerHTML = `<p class="err-text">${esc(ex.message)}</p>`;
       stop();
     }
@@ -4231,6 +4398,7 @@ async function renderGameData() {
     if (btn) run(btn, btn.dataset.run, btn.dataset.shrink === "1");
   });
 
+  live(table, 15, load, true);
   load();
 }
 
@@ -4277,13 +4445,13 @@ async function renderUpdatesAdmin() {
     else if (bf.error) rows.push(["Last backfill", `failed: ${bf.error}`]);
     else if (bf.done) rows.push(["Last backfill", `updated ${Number(bf.updated || 0).toLocaleString()} files`]);
     else rows.push(["Backfill", "not run this session"]);
-    statusEl.innerHTML = rows.map(([k, v]) =>
+    paint(statusEl, rows.map(([k, v]) =>
       `<div class="row" style="gap:10px;padding:5px 0;border-bottom:1px solid var(--border)">
-         <span class="muted" style="flex:0 0 130px">${esc(k)}</span><span style="flex:1">${esc(String(v))}</span></div>`).join("");
+         <span class="muted" style="flex:0 0 130px">${esc(k)}</span><span style="flex:1">${esc(String(v))}</span></div>`).join(""));
     return !!bf.running;
   }
 
-  async function loadStatus() {
+  async function loadStatus(quiet) {
     if (!document.body.contains(statusEl)) return stop();  // left the tab
     try {
       const s = await API.call(`/admin/updates/backfill-modified/status?branch=${encodeURIComponent(branch())}`);
@@ -4291,6 +4459,7 @@ async function renderUpdatesAdmin() {
       if (running && !pollTimer) pollTimer = setInterval(loadStatus, 3000);
       if (!running) stop();
     } catch (ex) {
+      if (quiet === true) throw ex;
       statusEl.innerHTML = `<p class="err-text">${esc(ex.message)}</p>`;
       stop();
     }
@@ -4321,6 +4490,7 @@ async function renderUpdatesAdmin() {
     }
   });
 
+  live(statusEl, 15, loadStatus);
   loadStatus();
 }
 
@@ -4351,37 +4521,34 @@ async function renderBotStats() {
   const el = document.getElementById("botstats-body");
   const fmt = (n) => (typeof n === "number" ? n.toLocaleString() : "—");
 
-  async function load() {
-    el.innerHTML = `<div class="loading">Loading…</div>`;
-    try {
-      const data = await API.call("/admin/bot/stats");
-      const when = data.updated_at ? new Date(data.updated_at).toLocaleString() : "never";
-      const rows = (data.commands || []).length
-        ? data.commands.map((c) =>
-            `<div class="row" style="align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)">
-               <code style="flex:0 0 auto">/${esc(c.name)}</code>
-               <span style="flex:1"></span>
-               <strong>${fmt(c.count)}</strong>
-             </div>`).join("")
-        : `<p class="muted" style="margin:0">No commands used yet.</p>`;
-      el.innerHTML = `
-        <div class="card">
-          <div class="row" style="gap:32px;flex-wrap:wrap">
-            ${_statBlock("Servers", fmt(data.guild_count))}
-            ${_statBlock("Users it can see", fmt(data.member_count))}
-            ${_statBlock("Commands used", fmt(data.total_commands))}
-          </div>
-          <p class="hint" style="margin:14px 0 0">Presence updated: ${esc(when)}</p>
+  async function load(quiet) {
+    const data = await ask(el, quiet, () => API.call("/admin/bot/stats"));
+    if (!data) return;
+    const when = data.updated_at ? new Date(data.updated_at).toLocaleString() : "never";
+    const rows = (data.commands || []).length
+      ? data.commands.map((c) =>
+          `<div class="row" style="align-items:baseline;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)">
+             <code style="flex:0 0 auto">/${esc(c.name)}</code>
+             <span style="flex:1"></span>
+             <strong>${fmt(c.count)}</strong>
+           </div>`).join("")
+      : `<p class="muted" style="margin:0">No commands used yet.</p>`;
+    paint(el, `
+      <div class="card">
+        <div class="row" style="gap:32px;flex-wrap:wrap">
+          ${_statBlock("Servers", fmt(data.guild_count))}
+          ${_statBlock("Users it can see", fmt(data.member_count))}
+          ${_statBlock("Commands used", fmt(data.total_commands))}
         </div>
-        <div class="card">
-          <h2 style="margin:0 0 10px">Command usage</h2>
-          ${rows}
-        </div>`;
-    } catch (ex) {
-      el.innerHTML = `<div class="card"><p class="err-text">${esc(ex.message)}</p></div>`;
-    }
+        <p class="hint" style="margin:14px 0 0">Presence updated: ${esc(when)}</p>
+      </div>
+      <div class="card">
+        <h2 style="margin:0 0 10px">Command usage</h2>
+        ${rows}
+      </div>`, quiet);
   }
   body.querySelector('[data-act="refresh"]').addEventListener("click", load);
+  live(el, 30, load);
   load();
 }
 
@@ -4943,38 +5110,31 @@ async function renderClaims() {
   const listEl = document.getElementById("claims-list");
   const showAll = document.getElementById("claims-show-all");
 
-  async function load() {
-    listEl.innerHTML = `<div class="loading">Loading…</div>`;
-    try {
-      const data = await API.call(`/admin/site-claims?pending_only=${showAll.checked ? "false" : "true"}`);
-      if (!data.count) {
-        listEl.innerHTML = `<p class="muted" style="margin:0">No ${showAll.checked ? "" : "pending "}claims.</p>`;
-        return;
-      }
-      listEl.innerHTML = data.items.map((c) => {
-        const when = c.claimed_at ? new Date(c.claimed_at).toLocaleString() : "—";
-        const status = c.claim_verified
-          ? `<span style="color:#5dd078;font-size:.74rem;font-weight:700">✓ verified</span>`
-          : `<span style="color:#f9c74f;font-size:.74rem;font-weight:700">pending</span>`;
-        const actions = c.claim_verified
-          ? `<button class="btn small" data-reject="${esc(c.user_id)}">Release</button>`
-          : `<button class="btn small primary" data-approve="${esc(c.user_id)}">Approve</button>
-             <button class="btn small" data-reject="${esc(c.user_id)}">Reject</button>`;
-        return `<div class="row" style="align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">
-            <div style="flex:1;min-width:0">
-              <div style="font-weight:600">${esc(c.claimed_trove_display || c.claimed_trove_name || "—")} &nbsp;${status}</div>
-              <div class="muted" style="font-size:.8rem">${esc(c.display_name || c.username)} · claimed ${esc(when)}</div>
-            </div>
-            ${actions}
-          </div>`;
-      }).join("");
-      listEl.querySelectorAll("[data-approve]").forEach((b) =>
-        b.addEventListener("click", () => act(b.dataset.approve, "approve")));
-      listEl.querySelectorAll("[data-reject]").forEach((b) =>
-        b.addEventListener("click", () => act(b.dataset.reject, "reject")));
-    } catch (ex) {
-      listEl.innerHTML = `<p class="err-text">${esc(ex.message)}</p>`;
-    }
+  async function load(quiet) {
+    const data = await ask(listEl, quiet, () => API.call(`/admin/site-claims?pending_only=${showAll.checked ? "false" : "true"}`));
+    if (!data) return;
+    const rows = data.items.map((c) => {
+      const when = c.claimed_at ? new Date(c.claimed_at).toLocaleString() : "—";
+      const status = c.claim_verified
+        ? `<span style="color:#5dd078;font-size:.74rem;font-weight:700">✓ verified</span>`
+        : `<span style="color:#f9c74f;font-size:.74rem;font-weight:700">pending</span>`;
+      const actions = c.claim_verified
+        ? `<button class="btn small" data-reject="${esc(c.user_id)}">Release</button>`
+        : `<button class="btn small primary" data-approve="${esc(c.user_id)}">Approve</button>
+           <button class="btn small" data-reject="${esc(c.user_id)}">Reject</button>`;
+      return `<div class="row" style="align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:600">${esc(c.claimed_trove_display || c.claimed_trove_name || "—")} &nbsp;${status}</div>
+            <div class="muted" style="font-size:.8rem">${esc(c.display_name || c.username)} · claimed ${esc(when)}</div>
+          </div>
+          ${actions}
+        </div>`;
+    }).join("");
+    if (!paint(listEl, rows || `<p class="muted" style="margin:0">No ${showAll.checked ? "" : "pending "}claims.</p>`, quiet)) return;
+    listEl.querySelectorAll("[data-approve]").forEach((b) =>
+      b.addEventListener("click", () => act(b.dataset.approve, "approve")));
+    listEl.querySelectorAll("[data-reject]").forEach((b) =>
+      b.addEventListener("click", () => act(b.dataset.reject, "reject")));
   }
 
   async function act(userId, kind) {
@@ -4989,28 +5149,26 @@ async function renderClaims() {
   }
 
   // ── Username change requests ──
-  async function loadUnames() {
+  async function loadUnames(quiet) {
     const el = document.getElementById("uname-list");
-    el.innerHTML = `<div class="loading">Loading…</div>`;
-    try {
-      const data = await API.call("/admin/username-requests?status=pending");
-      if (!data.items || !data.items.length) { el.innerHTML = `<p class="muted" style="margin:0">No pending requests.</p>`; return; }
-      el.innerHTML = data.items.map((r) => {
-        const when = r.created_at ? new Date(r.created_at).toLocaleString() : "—";
-        return `<div class="row" style="align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">
-            <div style="flex:1;min-width:0">
-              <div style="font-weight:600"><code>${esc(r.current_username)}</code> → <code>${esc(r.requested_username)}</code></div>
-              <div class="muted" style="font-size:.8rem">requested ${esc(when)}</div>
-            </div>
-            <button class="btn small primary" data-uname-approve="${esc(r.id)}">Approve</button>
-            <button class="btn small" data-uname-reject="${esc(r.id)}">Reject</button>
-          </div>`;
-      }).join("");
-      el.querySelectorAll("[data-uname-approve]").forEach((b) =>
-        b.addEventListener("click", () => unameAct(b.dataset.unameApprove, "approve")));
-      el.querySelectorAll("[data-uname-reject]").forEach((b) =>
-        b.addEventListener("click", () => unameAct(b.dataset.unameReject, "reject")));
-    } catch (ex) { el.innerHTML = `<p class="err-text">${esc(ex.message)}</p>`; }
+    const data = await ask(el, quiet, () => API.call("/admin/username-requests?status=pending"));
+    if (!data) return;
+    const rows = (data.items || []).map((r) => {
+      const when = r.created_at ? new Date(r.created_at).toLocaleString() : "—";
+      return `<div class="row" style="align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:600"><code>${esc(r.current_username)}</code> → <code>${esc(r.requested_username)}</code></div>
+            <div class="muted" style="font-size:.8rem">requested ${esc(when)}</div>
+          </div>
+          <button class="btn small primary" data-uname-approve="${esc(r.id)}">Approve</button>
+          <button class="btn small" data-uname-reject="${esc(r.id)}">Reject</button>
+        </div>`;
+    }).join("");
+    if (!paint(el, rows || `<p class="muted" style="margin:0">No pending requests.</p>`, quiet)) return;
+    el.querySelectorAll("[data-uname-approve]").forEach((b) =>
+      b.addEventListener("click", () => unameAct(b.dataset.unameApprove, "approve")));
+    el.querySelectorAll("[data-uname-reject]").forEach((b) =>
+      b.addEventListener("click", () => unameAct(b.dataset.unameReject, "reject")));
   }
   async function unameAct(id, kind) {
     let reason = "";
@@ -5029,6 +5187,8 @@ async function renderClaims() {
   document.querySelector('[data-act="refresh"]').addEventListener("click", load);
   document.querySelector('[data-act="uname-refresh"]').addEventListener("click", loadUnames);
   showAll.addEventListener("change", load);
+  live(listEl, 20, load, true);
+  live(document.getElementById("uname-list"), 20, loadUnames, true);
   load();
   loadUnames();
 }
@@ -5201,40 +5361,33 @@ async function renderModsModeration() {
   const showResolved = document.getElementById("mods-show-resolved");
   const projEl = document.getElementById("mods-projects");
 
-  async function load() {
-    listEl.innerHTML = `<div class="loading">Loading…</div>`;
-    try {
-      const data = await API.call(`/admin/mods/reports?resolved=${showResolved.checked ? "true" : "false"}`);
-      if (!data.items || !data.items.length) {
-        listEl.innerHTML = `<p class="muted" style="margin:0">No ${showResolved.checked ? "resolved " : "open "}reports.</p>`;
-        return;
-      }
-      listEl.innerHTML = data.items.map((r) => {
-        const when = r.created_at ? new Date(r.created_at).toLocaleString() : "—";
-        const label = r.target_label || r.target_url;
-        return `<div class="row" style="align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">
-            <div style="flex:1;min-width:0">
-              <div style="font-weight:600">
-                <span class="badge muted">${esc(r.target_type)}</span>
-                <a href="https://trove.aallyn.net${esc(r.target_url)}" target="_blank" rel="noopener">${esc(label)}</a>
-                ${r.resolved ? '<span style="color:#5dd078;font-size:.74rem;font-weight:700">· resolved</span>' : ''}
-              </div>
-              <div class="muted" style="font-size:.8rem">${esc(r.target_url)} · ${esc(when)}</div>
-              <div style="font-size:.86rem;margin-top:3px">${esc(r.reason)}</div>
+  async function load(quiet) {
+    const data = await ask(listEl, quiet, () => API.call(`/admin/mods/reports?resolved=${showResolved.checked ? "true" : "false"}`));
+    if (!data) return;
+    const rows = (data.items || []).map((r) => {
+      const when = r.created_at ? new Date(r.created_at).toLocaleString() : "—";
+      const label = r.target_label || r.target_url;
+      return `<div class="row" style="align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:600">
+              <span class="badge muted">${esc(r.target_type)}</span>
+              <a href="https://trove.aallyn.net${esc(r.target_url)}" target="_blank" rel="noopener">${esc(label)}</a>
+              ${r.resolved ? '<span style="color:#5dd078;font-size:.74rem;font-weight:700">· resolved</span>' : ''}
             </div>
-            <div class="row" style="gap:6px;flex:0 0 auto">
-              ${r.resolved ? "" : `<button class="btn small" data-dismiss="${esc(r.id)}" data-label="${esc(label)}">Dismiss</button>`}
-              ${r.resolved ? "" : `<button class="btn small danger" data-takedown="${esc(r.target_id)}" data-kind="${esc(r.target_type)}" data-label="${esc(label)}">Take down</button>`}
-            </div>
-          </div>`;
-      }).join("");
-      listEl.querySelectorAll("[data-takedown]").forEach((b) =>
-        b.addEventListener("click", () => takedown(b.dataset.takedown, b.dataset.label, b.dataset.kind)));
-      listEl.querySelectorAll("[data-dismiss]").forEach((b) =>
-        b.addEventListener("click", () => dismissReport(b.dataset.dismiss, b.dataset.label)));
-    } catch (ex) {
-      listEl.innerHTML = `<p class="err-text">${esc(ex.message)}</p>`;
-    }
+            <div class="muted" style="font-size:.8rem">${esc(r.target_url)} · ${esc(when)}</div>
+            <div style="font-size:.86rem;margin-top:3px">${esc(r.reason)}</div>
+          </div>
+          <div class="row" style="gap:6px;flex:0 0 auto">
+            ${r.resolved ? "" : `<button class="btn small" data-dismiss="${esc(r.id)}" data-label="${esc(label)}">Dismiss</button>`}
+            ${r.resolved ? "" : `<button class="btn small danger" data-takedown="${esc(r.target_id)}" data-kind="${esc(r.target_type)}" data-label="${esc(label)}">Take down</button>`}
+          </div>
+        </div>`;
+    }).join("");
+    if (!paint(listEl, rows || `<p class="muted" style="margin:0">No ${showResolved.checked ? "resolved " : "open "}reports.</p>`, quiet)) return;
+    listEl.querySelectorAll("[data-takedown]").forEach((b) =>
+      b.addEventListener("click", () => takedown(b.dataset.takedown, b.dataset.label, b.dataset.kind)));
+    listEl.querySelectorAll("[data-dismiss]").forEach((b) =>
+      b.addEventListener("click", () => dismissReport(b.dataset.dismiss, b.dataset.label)));
   }
 
   async function dismissReport(reportId, label = "") {
@@ -5325,7 +5478,7 @@ async function renderModsModeration() {
   }
 
   // ── Stray (imported) mods: catalog import + approval queue + claims ──
-  async function loadStrayState() {
+  async function loadStrayState(quiet) {
     const el = document.getElementById("stray-state");
     try {
       const s = await API.call("/admin/mods/stray/import");
@@ -5334,7 +5487,10 @@ async function renderModsModeration() {
       else if (s.phase === "done") el.innerHTML = `Last run: done · ${counts}`;
       else if (s.phase === "error") el.innerHTML = `<span class="err-text">Last run errored: ${esc(s.last_error || "")}</span>`;
       else el.textContent = "Idle — no import run yet.";
-    } catch (ex) { el.innerHTML = `<span class="err-text">${esc(ex.message)}</span>`; }
+    } catch (ex) {
+      if (quiet === true) throw ex;
+      el.innerHTML = `<span class="err-text">${esc(ex.message)}</span>`;
+    }
   }
   async function startImport(resync) {
     const msg = resync ? "Resync stray mods now?"
@@ -5358,51 +5514,49 @@ async function renderModsModeration() {
       loadStrayState();
     } catch (ex) { toast(ex.message, "err"); }
   }
-  async function loadPending() {
+  async function loadPending(quiet) {
     const el = document.getElementById("stray-pending");
     const statusEl = document.getElementById("stray-status");
     const status = statusEl ? statusEl.value : "approved";   // "" = all unclaimed
     const q = (document.getElementById("stray-q") || {}).value.trim();
     const label = status || "unclaimed";
-    el.innerHTML = `<div class="loading">Loading…</div>`;
-    try {
-      const params = new URLSearchParams({ status, limit: "200" });
-      if (q) params.set("q", q);
-      const data = await API.call(`/admin/mods/stray?${params.toString()}`);
-      if (!data.items || !data.items.length) {
-        el.innerHTML = `<p class="muted" style="margin:0">No ${esc(label)} stray mods${q ? " matching your search" : ""}.</p>`;
-        return;
-      }
-      el.innerHTML = `
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap">
-          <label class="chk" style="margin:0;font-size:.82rem;flex:0 0 auto"><input type="checkbox" id="stray-all"> Select all</label>
-          <span class="muted" style="font-size:.8rem;flex:1">${data.total} ${esc(label)}${data.total > data.items.length ? ` · showing ${data.items.length}` : ""}</span>
-          <button type="button" class="btn small" id="stray-bulk-assign" disabled>Assign selected…</button>
-        </div>` + data.items.map((p) => `
-        <div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">
-          <input type="checkbox" class="stray-pick" style="width:auto;flex:0 0 auto;margin:0" data-id="${esc(p.id)}" data-label="${esc(p.title)}">
-          <div style="flex:1;min-width:0">
-            <div style="font-weight:600"><a href="https://trove.aallyn.net/mods/stray/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener">${esc(p.title)}</a>
-              ${p.stray_status && p.stray_status !== status ? `<span class="badge muted" style="font-size:.7rem">${esc(p.stray_status)}</span>` : ""}</div>
-            <div class="muted" style="font-size:.8rem">by ${esc(p.author || "?")} · ${Number(p.download_count || 0)} downloads</div>
-          </div>
-          <button class="btn small" data-assign="${esc(p.id)}" data-label="${esc(p.title)}">Assign…</button>
-          ${p.stray_status === "pending" ? `<button class="btn small" data-approve="${esc(p.id)}">Approve</button>
-          <button class="btn small danger" data-reject="${esc(p.id)}">Reject</button>` : ""}
-        </div>`).join("");
-      const picks = () => Array.from(el.querySelectorAll(".stray-pick:checked")).map((c) => c.dataset.id);
-      const bulkBtn = document.getElementById("stray-bulk-assign");
-      const syncBulk = () => { const n = picks().length; bulkBtn.disabled = !n; bulkBtn.textContent = n ? `Assign ${n} selected…` : "Assign selected…"; };
-      el.querySelectorAll(".stray-pick").forEach((c) => c.addEventListener("change", syncBulk));
-      document.getElementById("stray-all").addEventListener("change", (e) => {
-        el.querySelectorAll(".stray-pick").forEach((c) => { c.checked = e.target.checked; });
-        syncBulk();
-      });
-      bulkBtn.addEventListener("click", () => { const ids = picks(); if (ids.length) assignStray(ids); });
-      el.querySelectorAll("[data-approve]").forEach((b) => b.addEventListener("click", () => strayAction(b.dataset.approve, "approve")));
-      el.querySelectorAll("[data-reject]").forEach((b) => b.addEventListener("click", () => strayAction(b.dataset.reject, "reject")));
-      el.querySelectorAll("[data-assign]").forEach((b) => b.addEventListener("click", () => assignStray([b.dataset.assign], b.dataset.label)));
-    } catch (ex) { el.innerHTML = `<p class="err-text">${esc(ex.message)}</p>`; }
+    const params = new URLSearchParams({ status, limit: "200" });
+    if (q) params.set("q", q);
+    const data = await ask(el, quiet, () => API.call(`/admin/mods/stray?${params.toString()}`));
+    if (!data) return;
+    if (!data.items || !data.items.length) {
+      paint(el, `<p class="muted" style="margin:0">No ${esc(label)} stray mods${q ? " matching your search" : ""}.</p>`, quiet);
+      return;
+    }
+    if (!paint(el, `
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap">
+        <label class="chk" style="margin:0;font-size:.82rem;flex:0 0 auto"><input type="checkbox" id="stray-all"> Select all</label>
+        <span class="muted" style="font-size:.8rem;flex:1">${data.total} ${esc(label)}${data.total > data.items.length ? ` · showing ${data.items.length}` : ""}</span>
+        <button type="button" class="btn small" id="stray-bulk-assign" disabled>Assign selected…</button>
+      </div>` + data.items.map((p) => `
+      <div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">
+        <input type="checkbox" class="stray-pick" style="width:auto;flex:0 0 auto;margin:0" data-id="${esc(p.id)}" data-label="${esc(p.title)}">
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:600"><a href="https://trove.aallyn.net/mods/stray/${encodeURIComponent(p.slug)}" target="_blank" rel="noopener">${esc(p.title)}</a>
+            ${p.stray_status && p.stray_status !== status ? `<span class="badge muted" style="font-size:.7rem">${esc(p.stray_status)}</span>` : ""}</div>
+          <div class="muted" style="font-size:.8rem">by ${esc(p.author || "?")} · ${Number(p.download_count || 0)} downloads</div>
+        </div>
+        <button class="btn small" data-assign="${esc(p.id)}" data-label="${esc(p.title)}">Assign…</button>
+        ${p.stray_status === "pending" ? `<button class="btn small" data-approve="${esc(p.id)}">Approve</button>
+        <button class="btn small danger" data-reject="${esc(p.id)}">Reject</button>` : ""}
+      </div>`).join(""), quiet)) return;
+    const picks = () => Array.from(el.querySelectorAll(".stray-pick:checked")).map((c) => c.dataset.id);
+    const bulkBtn = document.getElementById("stray-bulk-assign");
+    const syncBulk = () => { const n = picks().length; bulkBtn.disabled = !n; bulkBtn.textContent = n ? `Assign ${n} selected…` : "Assign selected…"; };
+    el.querySelectorAll(".stray-pick").forEach((c) => c.addEventListener("change", syncBulk));
+    document.getElementById("stray-all").addEventListener("change", (e) => {
+      el.querySelectorAll(".stray-pick").forEach((c) => { c.checked = e.target.checked; });
+      syncBulk();
+    });
+    bulkBtn.addEventListener("click", () => { const ids = picks(); if (ids.length) assignStray(ids); });
+    el.querySelectorAll("[data-approve]").forEach((b) => b.addEventListener("click", () => strayAction(b.dataset.approve, "approve")));
+    el.querySelectorAll("[data-reject]").forEach((b) => b.addEventListener("click", () => strayAction(b.dataset.reject, "reject")));
+    el.querySelectorAll("[data-assign]").forEach((b) => b.addEventListener("click", () => assignStray([b.dataset.assign], b.dataset.label)));
   }
   async function strayAction(id, action) {
     try {
@@ -5435,27 +5589,25 @@ async function renderModsModeration() {
       loadPending(); loadProjects();
     }, "Assign");
   }
-  async function loadClaims() {
+  async function loadClaims(quiet) {
     const el = document.getElementById("mod-claims");
-    el.innerHTML = `<div class="loading">Loading…</div>`;
-    try {
-      const data = await API.call("/admin/mods/claims?status=pending");
-      if (!data.items || !data.items.length) { el.innerHTML = `<p class="muted" style="margin:0">No pending claims.</p>`; return; }
-      el.innerHTML = data.items.map((c) => {
-        const when = c.created_at ? new Date(c.created_at).toLocaleString() : "—";
-        return `<div class="row" style="align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">
-            <div style="flex:1;min-width:0">
-              <div style="font-weight:600">${esc(c.project_title || c.project_slug)}</div>
-              <div class="muted" style="font-size:.8rem">claimed by ${esc(c.claimant_username)} · ${esc(when)}</div>
-              ${c.message ? `<div style="font-size:.85rem;margin-top:3px">${esc(c.message)}</div>` : ""}
-            </div>
-            <button class="btn small" data-claim-approve="${esc(c.id)}">Approve</button>
-            <button class="btn small danger" data-claim-reject="${esc(c.id)}">Reject</button>
-          </div>`;
-      }).join("");
-      el.querySelectorAll("[data-claim-approve]").forEach((b) => b.addEventListener("click", () => claimAction(b.dataset.claimApprove, "approve")));
-      el.querySelectorAll("[data-claim-reject]").forEach((b) => b.addEventListener("click", () => claimAction(b.dataset.claimReject, "reject")));
-    } catch (ex) { el.innerHTML = `<p class="err-text">${esc(ex.message)}</p>`; }
+    const data = await ask(el, quiet, () => API.call("/admin/mods/claims?status=pending"));
+    if (!data) return;
+    const rows = (data.items || []).map((c) => {
+      const when = c.created_at ? new Date(c.created_at).toLocaleString() : "—";
+      return `<div class="row" style="align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:600">${esc(c.project_title || c.project_slug)}</div>
+            <div class="muted" style="font-size:.8rem">claimed by ${esc(c.claimant_username)} · ${esc(when)}</div>
+            ${c.message ? `<div style="font-size:.85rem;margin-top:3px">${esc(c.message)}</div>` : ""}
+          </div>
+          <button class="btn small" data-claim-approve="${esc(c.id)}">Approve</button>
+          <button class="btn small danger" data-claim-reject="${esc(c.id)}">Reject</button>
+        </div>`;
+    }).join("");
+    if (!paint(el, rows || `<p class="muted" style="margin:0">No pending claims.</p>`, quiet)) return;
+    el.querySelectorAll("[data-claim-approve]").forEach((b) => b.addEventListener("click", () => claimAction(b.dataset.claimApprove, "approve")));
+    el.querySelectorAll("[data-claim-reject]").forEach((b) => b.addEventListener("click", () => claimAction(b.dataset.claimReject, "reject")));
   }
   async function claimAction(id, action) {
     if (action === "approve" && !window.confirm("Approve this claim and hand the mod over to the user?")) return;
@@ -5522,8 +5674,8 @@ async function renderModsModeration() {
 
   // ── Embeddable viewer: live mod previews (nothing stored) ────────────
   const embedEl = () => document.getElementById("embed-uploads");
-  async function loadEmbedUploads() {
-    embedEl().textContent = "Loading…";
+  async function loadEmbedUploads(quiet) {
+    if (quiet !== true) embedEl().textContent = "Loading…";
     try {
       const s = await API.call("/admin/embed/uploads");
       if (!s.redis) {
@@ -5536,7 +5688,7 @@ async function renderModsModeration() {
         ? `<strong>${s.live}</strong> mod${s.live === 1 ? "" : "s"} being previewed ·
            <strong>${mb} MB</strong> held`
         : `No previews open right now.`;
-    } catch (ex) { embedEl().textContent = ex.message; }
+    } catch (ex) { if (quiet === true) throw ex; embedEl().textContent = ex.message; }
   }
 
   document.querySelector('[data-act="refresh"]').addEventListener("click", load);
@@ -5554,6 +5706,11 @@ async function renderModsModeration() {
   document.querySelector('[data-act="modpacks-search"]').addEventListener("click", loadModpacks);
   document.querySelector('[data-act="embed-refresh"]').addEventListener("click", loadEmbedUploads);
   showResolved.addEventListener("change", load);
+  live(listEl, 30, load, true);
+  live(document.getElementById("stray-state"), 10, loadStrayState);
+  live(document.getElementById("stray-pending"), 60, loadPending, true);
+  live(document.getElementById("mod-claims"), 30, loadClaims, true);
+  live(embedEl(), 10, loadEmbedUploads);
   load();
   loadProjects();
   loadStrayState();
@@ -5755,6 +5912,7 @@ async function renderIngest() {
   wireMarketReset();
   document.querySelector('[data-act="refresh-ingest-log"]')
     .addEventListener("click", renderIngestLog);
+  live(document.getElementById("ingest-log-body"), 15, renderIngestLog);
   renderIngestLog();
 }
 
@@ -6109,22 +6267,16 @@ function fmtIngestSummary(endpoint, summary) {
   }
 }
 
-async function renderIngestLog() {
+async function renderIngestLog(quiet) {
   const bodyEl = document.getElementById("ingest-log-body");
   if (!bodyEl) return;
-  bodyEl.innerHTML = `<div class="loading">Loading…</div>`;
-  let rows;
-  try {
-    rows = await API.call("/admin/ingest/log?limit=20");
-  } catch (ex) {
-    bodyEl.innerHTML = `<p class="err-text">${esc(ex.message)}</p>`;
-    return;
-  }
+  const rows = await ask(bodyEl, quiet, () => API.call("/admin/ingest/log?limit=20"));
+  if (!rows) return;
   if (!rows.length) {
-    bodyEl.innerHTML = `<p class="muted">No submissions yet - try uploading a cfg above.</p>`;
+    paint(bodyEl, `<p class="muted">No submissions yet - try uploading a cfg above.</p>`, quiet);
     return;
   }
-  bodyEl.innerHTML = `
+  paint(bodyEl, `
     <table>
       <thead><tr>
         <th>When</th><th>Endpoint</th><th>By</th><th>Summary</th><th>Status</th>
@@ -6161,7 +6313,7 @@ async function renderIngestLog() {
             </tr>`;
         }).join("")}
       </tbody>
-    </table>`;
+    </table>`, quiet);
 }
 
 function wireIngestCard(card, kind) {
