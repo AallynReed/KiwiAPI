@@ -250,4 +250,39 @@ mod tests {
         assert_eq!(s, Schedule::new(false, vec![entry("bunfest", "2027-03-23", "2027-04-06")]).unwrap());
         assert!(Schedule::from_doc(&doc! {"_id": ID}).is_err());
     }
+
+    /// Point MONGO_URI / MONGO_DB at a throwaway mongo and run with `--ignored`.
+    #[tokio::test]
+    #[ignore = "writes to MONGO_URI"]
+    async fn saved_schedule_reaches_the_site() {
+        let state = AppState::new(crate::config::Settings::from_env().unwrap()).await.unwrap();
+        state.mongo().collection::<Document>(COLLECTION).delete_many(doc! {}).await.unwrap();
+        let admin: crate::auth::models::User = mongodb::bson::from_document(
+            doc! {"_id": mongodb::bson::oid::ObjectId::new(), "email": "master@example.test", "is_superuser": true},
+        )
+        .unwrap();
+        let site = async || {
+            let res = current(State(state.clone())).await.unwrap();
+            let body = axum::body::to_bytes(res.into_body(), 1000).await.unwrap();
+            serde_json::from_slice::<Value>(&body).unwrap()
+        };
+        let put = async |follow_events, days: &[(&str, NaiveDate, NaiveDate)]| {
+            let entries: Vec<Value> =
+                days.iter().map(|(t, a, b)| json!({"theme": t, "first_day": a, "last_day": b})).collect();
+            let sent = json!({"follow_events": follow_events, "entries": entries});
+            let body = crate::validation::validate::<Update>(&crate::validation::BodyInput::Json(sent)).unwrap();
+            save(State(state.clone()), DepsThenBody(Superuser(admin.clone()), body)).await
+        };
+        let today = trove_day(dt::now());
+        let (next, later) = (today + Duration::days(1), today + Duration::days(9));
+
+        assert_eq!(site().await, json!({"theme": null, "follow_events": true}));
+        let saved = put(true, &[("bunfest", next, later), ("lunar", today, today)]).await.unwrap().0;
+        assert_eq!(saved["entries"][0]["theme"], "lunar");
+        assert_eq!(site().await, json!({"theme": "lunar", "follow_events": true}));
+        assert!(put(true, &[("bunfest", today, later), ("lunar", today, today)]).await.is_err());
+        assert_eq!(read(State(state.clone()), Superuser(admin.clone())).await.unwrap().0, saved);
+        put(false, &[("bunfest", next, later)]).await.unwrap();
+        assert_eq!(site().await, json!({"theme": null, "follow_events": false}));
+    }
 }
