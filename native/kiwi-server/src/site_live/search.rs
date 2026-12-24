@@ -14,7 +14,10 @@ use super::{
     search_index::{self as index, SUBJECT_MODPACKS, SUBJECT_MODS, SUBJECT_ORDER, SUBJECT_PAGES, SUBJECT_PLAYERS},
 };
 use crate::{
-    codexes::store::{Filter, query_entries},
+    codexes::{
+        pg::{self, P},
+        store::{Filter, build_filter},
+    },
     error::ApiError,
     middleware::pyurl::quote,
     state::AppState,
@@ -105,19 +108,21 @@ async fn codex(
 ) -> anyhow::Result<(Vec<Value>, i64)> {
     let types = index::codex_types(subject);
     let Some(pool) = state.inner.db.pg.as_ref() else { return Ok((Vec::new(), 0)) };
-    let f = Filter {
-        codex_type: (types.len() == 1).then(|| types[0].to_owned()),
-        search: Some(query.to_owned()),
-        ..Filter::default()
-    };
-    let (rows, total) = query_entries(pool, branch, &f, "name", limit, offset).await?;
-    let rows: Vec<Map<String, Value>> = rows.iter().map(|r| r.to_map()).collect();
-    let rows = rows
-        .iter()
-        .filter(|r| types.len() <= 1 || r.get("codex_type").and_then(Value::as_str).is_some_and(|t| types.contains(&t)))
-        .map(codex_row)
-        .collect();
-    Ok((rows, total))
+    let (mut wh, mut args) = build_filter(branch, &Filter { search: Some(query.to_owned()), ..Filter::default() });
+    args.push(P::TextList(types.iter().map(|t| (*t).to_owned()).collect()));
+    wh.push_str(&format!(" AND codex_type = ANY(${}::text[])", args.len()));
+    let client = pool.get().await?;
+    let total = pg::fetchval(&client, &format!("SELECT count(*) FROM codex_entry WHERE {wh}"), &args).await?;
+    let n = args.len();
+    args.push(P::Int(limit));
+    args.push(P::Int(offset));
+    let sql = format!(
+        "SELECT codex_type, name, category, blueprint FROM codex_entry WHERE {wh} ORDER BY name, path LIMIT ${} OFFSET ${}",
+        n + 1,
+        n + 2
+    );
+    let rows = pg::fetch(&client, &sql, &args).await?;
+    Ok((rows.iter().map(|r| codex_row(&r.to_map())).collect(), total.int().unwrap_or(0)))
 }
 
 /// `pg_store.search_players(query, limit=limit)`: prefix matches first.
