@@ -46,19 +46,33 @@ const API = {
     localStorage.removeItem("kiwi_refresh");
   },
 
-  // Try once to swap an expired access token for a fresh one (rotates refresh).
-  async _tryRefresh() {
-    if (!this.refresh) return false;
-    try {
+  // Swap an expired access token for a fresh one. A refresh token works once, so calls
+  // and browser tabs that find the session expired together take turns: the second one
+  // to use the same token would be logged out.
+  _tryRefresh() {
+    this._renewing ||= this._renew().finally(() => { this._renewing = null; });
+    return this._renewing;
+  },
+  async _renew() {
+    const swap = async () => {
+      this.refresh = localStorage.getItem("kiwi_refresh");
+      if (!this.refresh) return false;
       const res = await fetch(API_BASE + "/auth/refresh", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refresh_token: this.refresh }),
       });
-      if (!res.ok) return false;
+      if (res.status === 429 || res.status >= 500) throw { code: "unavailable", message: "The API isn't answering right now." };
+      if (!res.ok) {
+        // Another tab may have just used this token; its new one takes a moment to show up here.
+        const stale = () => localStorage.getItem("kiwi_refresh") === this.refresh;
+        for (let i = 0; i < 20 && stale(); i++) await new Promise((done) => setTimeout(done, 50));
+        return stale() ? false : swap();
+      }
       const data = await res.json();
       this.setTokens(data.access_token, data.refresh_token);
       return true;
-    } catch (_) { return false; }
+    };
+    return navigator.locks ? navigator.locks.request("kiwi_refresh", swap) : swap();
   },
 
   call(path, opts = {}) { return this._call(path, opts, true); },
@@ -484,7 +498,7 @@ function renderDashboard() {
       </main>
     </div>`;
   document.getElementById("logout").addEventListener("click", async () => {
-    try { await API.call("/auth/logout", { method: "POST", auth: false, body: { refresh_token: API.refresh } }); } catch (_) {}
+    try { await API.call("/auth/logout", { method: "POST", auth: false, body: { refresh_token: localStorage.getItem("kiwi_refresh") } }); } catch (_) {}
     API.clear(); location.hash = ""; renderAuth("login");
   });
   // Nav clicks navigate via the URL hash, so the back button moves between tabs.
