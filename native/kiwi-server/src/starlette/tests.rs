@@ -73,7 +73,7 @@ fn latin1_bytes(s: &str) -> Vec<u8> {
     s.chars().map(|c| c as u32 as u8).collect()
 }
 
-async fn replay(app: Router, cases: &Value) {
+async fn replay(app: Router, cases: &Value, cookie: Option<&str>) {
     let mut failures = Vec::new();
     for case in cases.as_array().expect("cases") {
         let name = case["name"].as_str().expect("name");
@@ -85,6 +85,9 @@ async fn replay(app: Router, cases: &Value) {
                 HeaderName::from_bytes(k.as_bytes()).expect("name"),
                 HeaderValue::from_bytes(&latin1_bytes(v)).expect("value"),
             );
+        }
+        if let Some(c) = cookie {
+            req = req.header("cookie", c);
         }
         let peer: SocketAddr = format!("{}:50000", case["peer"].as_str().unwrap_or("10.0.0.9")).parse().expect("peer");
         let req = req.extension(ConnectInfo(peer)).body(Body::empty()).expect("request");
@@ -142,12 +145,27 @@ async fn replay(app: Router, cases: &Value) {
 
 #[tokio::test]
 async fn api_matches_python() {
-    replay(api_app(), &golden()["api"]).await;
+    replay(api_app(), &golden()["api"], None).await;
 }
 
 #[tokio::test]
 async fn web_matches_python() {
-    replay(web_app().await, &golden()["web"]).await;
+    replay(web_app().await, &golden()["web"], Some("btt_design=classic")).await;
+}
+
+#[tokio::test]
+async fn new_not_found_page_may_load_its_styles() {
+    let peer: SocketAddr = "203.0.113.9:5000".parse().expect("peer");
+    let req = Request::builder()
+        .uri("/nope")
+        .header("host", "trove.aallyn.net")
+        .header("accept", "text/html")
+        .extension(ConnectInfo(peer))
+        .body(Body::empty())
+        .expect("req");
+    let res = web_app().await.oneshot(req).await.expect("infallible");
+    assert_eq!(res.status(), 404);
+    assert_eq!(res.headers()["content-security-policy"], crate::middleware::paths::SITE_CSP);
 }
 
 /// The concrete path `coverage_tests` sends for a template.

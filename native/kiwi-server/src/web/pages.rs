@@ -158,6 +158,9 @@ pub async fn not_found_page(State(web): State<Arc<Web>>, req: Request, next: Nex
         return res;
     }
     *page.status_mut() = StatusCode::NOT_FOUND;
+    let h = page.headers_mut();
+    h.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(crate::middleware::paths::SITE_CSP));
+    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
     page
 }
 
