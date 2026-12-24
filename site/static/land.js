@@ -37,7 +37,7 @@
     amber: [["#c99e66", "#d2a970", "#bf935c"], "#b08350", "#8a6a4c", "#74573e", "#dcbf9f"],
     beach: [["#efdeb8", "#f3e4c2", "#ead7ad"], "#dcc398", "#c7ab7d", "#ae9268", "#a9d3d6"],
     stone: [["#a9b0a2", "#b3baab", "#9fa798"], "#8f978b", "#7f7d78", "#6a6865", "#c3c9cc"],
-    candy: [["#f2a8c4", "#f5b6ce", "#f7c6d8"], "#f7d5df", "#e999b8", "#d982a5", "#f3cfdd"],
+    ember: [["#6b4c50", "#745458", "#614448"], "#53383d", "#432c31", "#342226", "#b5969c"],
     vale: [["#9d92ab", "#a69cb3", "#968aa4"], "#877b98", "#766a86", "#5f5470", "#b9b0c6"],
   };
   // trees and bits: [model, weight, smallest, largest]. marks: [model, size, where
@@ -57,8 +57,8 @@
       marks: [["maple", 2.3, .7, 3], ["well", 1, .45, 4]], every: ["lantern", 22] },
     lunar: { look: "stone", fall: "petals", clump: .7, trees: [["plum", 3, .8, 1.2], ["bamboo", 2, .8, 1.1]], bits: [["rock", 3, .7, 1.1], ["bush", 1, .8, 1]],
       marks: [["gate", 1, .68, 3], ["dragon", 1, .26, 4]], string: "lanterns", every: ["redlantern", 17] },
-    hearts: { look: "candy", fall: "petals", clump: .7, trees: [["candytree", 2, .8, 1.25], ["lollipop", 2, .9, 1.3]], bits: [["gumdrop", 4, .8, 1.2], ["heckbug", 3, .9, 1.15]],
-      marks: [["heart", 1.5, .68, 3], ["heckbug", 1.5, .52, 6, 1], ["heckbug", 1.5, .44, 5]], every: ["lantern", 24] },
+    hearts: { look: "ember", fall: "hearts", lava: 1, clump: .6, trees: [["spire", 3, .8, 1.25], ["charred", 2, .85, 1.2]], gap: .85, bits: [["heckbug", 1, .62, .8], ["lavarock", 2, .8, 1.15]],
+      marks: [["burrow", 1.3, .83, 3], ["heckpair", 1.4, .48, 4, 0, .1], ["heckbug", 1.5, .2, 5, 1, .99]], every: ["heckpole", 23] },
     qubeslick: { look: "clover", clump: .6, rainbow: 1, trees: [["oakling", 1, .8, 1.25]], gap: .5, bits: [["cloverpatch", 12, 1, 1.8], ["flower", 2, .9, 1.1], ["rock", 1, .7, 1.1], ["mushroom", 1, .8, 1]],
       marks: [["stones", 1.35, .6, 4]], every: ["lantern", 25] },
     bunfest: { look: "grass", clump: .6, gap: .55, trees: [["blossom", 1, .8, 1.2], ["oakling", 2, .8, 1.2]], bits: [["egg", 6, .8, 1.2], ["tulip", 5, .9, 1.2], ["bunny", 2, .9, 1.1], ["bush", 1, .8, 1]],
@@ -77,12 +77,18 @@
   var STUFF = {
     snow: { q: .15, cap: 5, start: 2.6, pile: 13, grip: 1, cols: hx(["#f8fbfd", "#dce7ef"]), side: hex("#cbdae6"), n: .055, v: 26, size: 3 },
     leaves: { q: .12, cap: 1.4, start: 1, pile: 8, grip: .55, cols: hx(["#b8452f", "#cf6a35", "#dd9145", "#a23a30"]), n: .014, v: 21, size: 5 },
+    hearts: { q: .1, cap: 1, few: .3, start: .5, pile: 7, grip: .5, cols: hx(["#f58ac9", "#ffb5dd", "#e86bb4"]), n: .012, v: 17, size: 7 },
     petals: { q: .1, cap: 1.2, start: .8, pile: 7, grip: .5, cols: hx(["#f0b4c8", "#f8d3df", "#e59ab4"]), n: .014, v: 17, size: 4 },
   };
   // How far a lit model throws its light: [tiles, strength, colour].
-  var LIGHT = { lamp: [5.5, .85, "#ffb45e"], lantern: [5, .62, "#ffc4a0"], torch: [5, .85, "#ffa04c"], cabin: [5, .6, "#ffb45e"], bigtree: [7, .62, "#ffb87a"], mill: [4, .4, "#ffb45e"], jack: [3.4, .75, "#ff9a3c"], redlantern: [4.6, .75, "#ff6a48"], gate: [3.5, .3, "#ffb45e"], cake: [4, .4, "#ffc070"], bulb: [3.4, .42, "#ffb87a"], paper: [3, .45, "#ff6a48"] };
+  var LIGHT = { lamp: [5.5, .85, "#ffb45e"], lantern: [5, .62, "#ffc4a0"], torch: [5, .85, "#ffa04c"], cabin: [5, .6, "#ffb45e"], bigtree: [7, .62, "#ffb87a"], mill: [4, .4, "#ffb45e"], jack: [3.4, .75, "#ff9a3c"], redlantern: [4.6, .75, "#ff6a48"], gate: [3.5, .3, "#ffb45e"], cake: [4, .4, "#ffc070"], burrow: [5, .7, "#ff8a3c"], heckpole: [4.4, .75, "#ff9a48"], heckpair: [6, .95, "#ff86c8"], heckbug: [2.6, .6, "#ff9a9a"], lava: [2.4, .34, "#ff7430"], bulb: [3.4, .42, "#ffb87a"], paper: [3, .45, "#ff6a48"] };
   // Half width of a model's footprint in tiles; anything unlisted takes .5.
-  var FOOT = { cabin: 1.1, bigtree: 1.3, mill: .7, igloo: .9, boat: .95, cake: 1.25, gate: 1.7, dragon: 1.9, pies: 1.1, haystack: 1, stones: .9, sandcastle: .7, heart: .6, bigdead: .6, parasol: .5 };
+  var FOOT = { cabin: 1.1, bigtree: 1.3, mill: .7, igloo: .9, boat: .95, cake: 1.25, gate: 1.7, dragon: 1.9, pies: 1.1, haystack: 1, stones: .9, sandcastle: .7, burrow: .95, heckbug: .6, heckpair: 1.6, bigdead: .6, parasol: .5 };
+
+  // Room kept over a model for the heart that hangs there, in tiles.
+  var OVERHEAD = { heckpair: 1 };
+  var LAVA = hx(["#e8622a", "#f5953a", "#ffc65a", "#a8361a"]);
+  var HEART = [" ## ## ", "#######", "#######", " ##### ", "  ###  ", "   #   "], BADGE = [" ###   ### ", "#ooo# #ooo#", "#oooo#oooo#", "#ooooooooo#", "#ooooooooo#", " #ooooooo# ", "  #ooooo#  ", "   #ooo#   ", "    #o#    ", "     #     "];
 
   function sceneName() {
     var n = root.getAttribute("data-vx-land");
@@ -117,7 +123,7 @@
   function roof(x) { return H - strip + 7 - extra * clamp((x - zone) / 70, 0, 1); }
 
   /* ── The land ────────────────────────────────────────────────────────── */
-  var cells, props, lights, puffers, DN, FR, FC, sn, gh, cp, lk, tile, open, rnd;
+  var cells, props, lights, puffers, lovers, DN, FR, FC, sn, gh, cp, lk, tile, open, rnd;
   function cell(d, s) { return s < 0 || s >= S || d < -4 || d > DN ? null : cells[s][(d + 4 - (s & 1)) >> 1] || null; }
   function fi(ss, dd) { var j = (dd + 10 - (ss & 1)) >> 1; return ss < 0 || ss >= FR || j < 0 || j >= FC ? -1 : ss * FC + j; }
 
@@ -135,7 +141,7 @@
     function near(l, h) { return l + (h - l) * rnd(); }
     var A = W / u, za = min(zone / u, A);
     DN = Math.ceil(A) + 4;
-    cells = []; props = []; felled = []; lights = []; puffers = [];
+    cells = []; props = []; felled = []; lights = []; puffers = []; lovers = [];
 
     // Low rises under the title, one proper hill beside it.
     var hills = [], a = near(-4, 6);
@@ -160,6 +166,7 @@
           if (s > shore) { c.wet = true; c.h = 0; c.deep = s > shore + 2.2; c.foam = s < shore + 1.1; }
           else if (s < 2.4 || h) { c.t = mix(c.t, hex("#8ccf8a"), n2(d / 3, s / 2 + 3) > .34 ? 1 : 0); }
         }
+        if (scene.lava && c && !h && s > 1 && s < S - 1 && (q = n2(d / 5.5 + 60, s / 2.1 + 12)) > .7) { c.wet = true; c.tone = clamp((q - .7) * 6, 0, 1); lights.push([d, s + 1, LIGHT.lava, 1]); }
         cells[s].push(c);
       }
     }
@@ -182,7 +189,7 @@
       var hh = c.h;
       while (true) {
         box = V.model(m, 0, 0, 0, k, flip, o.r === undefined ? r : o.r);
-        y = yTop(s + 1, hh) - box.tall * zu;
+        y = yTop(s + 1, hh) - (box.tall + (OVERHEAD[m] || 0) * k) * zu;
         if (y >= min(roof((d - f) * u), roof((d + f) * u))) break;
         if (hh > 0 && big) { hh--; continue; }
         k *= .9; f *= .9;
@@ -195,6 +202,8 @@
       props[p.s].push(p);
       if (m === "snowman" && !big) c.man = p;
       if (LIGHT[m]) lights.push([d, s + 1, LIGHT[m], k]);
+      if (m === "heckbug" || m === "heckpair") lovers.push([d * u, yTop(s + 1, hh) - box.tall * zu, k]);
+      if (OVERHEAD[m]) p.heart = [d * u, y, k];
       if (m === "cabin") puffers.push([(d - .1 * k * (flip ? -1 : 1)) * u, y + 2]);
       return p;
     }
@@ -248,7 +257,7 @@
         if (!stuff || c.wet) continue;
         var w = n2(c.d / 4.2 + 11, c.s / 2.6 + 3), drift = clamp((w - .5) * 1.6 + .5, 0, 1);
         if (stuff === STUFF.snow) { cp[f] = c.busy ? 1 : round(2.6 + drift * 2.6); sn[f] = c.busy ? 1 : max(1, round(cp[f] * .58)); }
-        else { cp[f] = c.busy || drift < .5 ? 0 : stuff.cap; sn[f] = !c.busy && rnd() < (drift - .48) * 1.3 ? 1 : 0; }
+        else { cp[f] = c.busy || drift < .5 || (stuff.few && rnd() > stuff.few) ? 0 : stuff.cap; sn[f] = !c.busy && rnd() < (drift - .48) * 1.3 * (stuff.few || 1) ? 1 : 0; }
         if (!c.busy) { open.push(f); four.push(f); tile[f] = four; }
       }
     }); });
@@ -305,6 +314,11 @@
   }
   function paintCell(c, k) {
     var x = k.d * u, y = yTop(k.s, 0), l = cell(k.d - 1, k.s + 1), r = cell(k.d + 1, k.s + 1), i, f;
+    if (k.wet && scene.lava) {
+      var hot = mix(LAVA[0], LAVA[k.tone > .5 ? 2 : 1], k.tone > .5 ? k.tone - .4 : k.tone * 2);
+      if (!l) left(c, x, y, u, -T, -.35, LAVA[3]); if (!r) right(c, x, y, u, -T, -.35, LAVA[3]);
+      return top(c, x, y, u, -.35, mix(lit(hot, k.j), hot, max(.5, env.lamps)));
+    }
     if (k.wet) {
       var M = V.MAT;
       if (!l) left(c, x, y, u, -T, -.35, lit(M.waterSide, .86)); if (!r) right(c, x, y, u, -T, -.35, lit(M.waterSide, .7));
@@ -326,10 +340,10 @@
       var p = i & 1, e = i >> 1, ss = 2 * k.s + p + e, dd = 2 * k.d + p - e, X = x + (p - e) * w, Y = y + (p + e) * w / 2, z = k.h + n[i] * q, b;
       if (!snow) sd = col = stuff.cols[(F[i] * 7 + (F[i] >> 3)) % stuff.cols.length];
       f = fi(ss + 1, dd - 1); b = f < 0 || gh[f] < -1 ? k.h : max(k.h, gh[f] + round(sn[f]) * q);
-      if (b < z) left(c, X, Y, w, b, z, lit(sd, .93, k.gl));
+      if (b < z) left(c, X, Y, w, b, z, shade(sd, .93, k.gl));
       f = fi(ss + 1, dd + 1); b = f < 0 || gh[f] < -1 ? k.h : max(k.h, gh[f] + round(sn[f]) * q);
-      if (b < z) right(c, X, Y, w, b, z, lit(sd, .8, k.gl));
-      if (!same || !snow) top(c, X, Y, w, z, lit(col, snow ? k.j : 1, k.gl));
+      if (b < z) right(c, X, Y, w, b, z, shade(sd, .8, k.gl));
+      if (!same || !snow) top(c, X, Y, w, z, shade(col, snow ? k.j : 1, k.gl));
     }
     if (same && snow) top(c, x, y, u, k.h + n[0] * q, lit(col, k.j, k.gl));
   }
@@ -348,8 +362,17 @@
     quad(c, x, y - r / 2, x + r, y, x, y + r / 2, x - r, y, col);
     c.globalAlpha = 1;
   }
+  // Hearts keep most of their own colour after dark.
+  function shade(c, f, gl) { var o = lit(c, f, gl); return stuff === STUFF.hearts ? mix(o, c, env.lamps * .45) : o; }
+  function warmed(c) { return mix(lit(c, 1), c, env.lamps * .85); }
+  function pixels(c, rows, x, y, b, k) { rows.forEach(function (row, j) { for (var i = 0; i < row.length; i++) if (row[i] === (k || "#")) c.fillRect(x + (i - row.length / 2) * b, y + j * b, b, b); }); }
   function paintProp(c, p) {
     var gl = p.c.gl, i;
+    if (p.heart) {
+      var hb = max(1, round(p.heart[2] * u / 6.5)), hw = round(p.heart[0]) + (hb % 2) / 2;
+      c.fillStyle = css(warmed(hex("#f06fbd"))); pixels(c, BADGE, hw, round(p.heart[1]), hb, "o");
+      c.fillStyle = css(warmed(hex("#ffd9ee"))); pixels(c, BADGE, hw, round(p.heart[1]), hb);
+    }
     if (p.b) { for (i = 0; i < p.b.length; i++) box(c, p.b[i], gl); return; }
     c.strokeStyle = css(lit([70, 62, 66], 1)); c.beginPath();
     p.hang.forEach(function (h, i) { if (i) c.lineTo(h[0], h[1]); else c.moveTo(h[0], h[1]); });
@@ -519,14 +542,20 @@
     for (var i = min(230, round(W * stuff.n * (scene.rate || 1))); i > 0; i--) { var f = {}; aim(f, true); flakes.push(f); }
   }
   function drawFlakes(dt) {
-    var snow = stuff === STUFF.snow, cols = stuff.cols.map(function (c) { return css(lit(c, snow ? 1.12 : 1)); });
+    var snow = stuff === STUFF.snow, hearts = stuff === STUFF.hearts, cols = stuff.cols.map(function (c) { return css(hearts ? warmed(c) : lit(c, snow ? 1.12 : 1)); });
     for (var i = 0; i < flakes.length; i++) {
       var f = flakes[i];
       f.y += f.v * dt; f.p += dt * (snow ? 1.3 : 2.4);
       var up = f.end - f.y;
       if (up <= 0) { settle(f.f); aim(f); continue; }
       var x = f.x - up * f.lean + Math.sin(f.p) * min(snow ? 7 : 12, up * .3), w = snow ? f.z : f.z * (.35 + .65 * abs(Math.cos(f.p * 1.3)));
-      ac.fillStyle = cols[f.c]; ac.fillRect(x - w / 2, f.y - f.z, w, snow ? f.z : f.z * .8);
+      ac.fillStyle = cols[f.c];
+      if (hearts) {
+        // Big enough to get in the way of words, so they pass unseen behind the menu and the title.
+        if (f.y > navH && !(title && x > title.l - 10 && x < title.r + 10 && f.y > title.t - 6 && f.y < title.b + 6)) pixels(ac, HEART, round(x), round(f.y - 6), f.z > 7.6 && W > 760 ? 2 : 1);
+        continue;
+      }
+      ac.fillRect(x - w / 2, f.y - f.z, w, snow ? f.z : f.z * .8);
     }
   }
   function puff(x, y, n, s, col) {
@@ -537,7 +566,8 @@
       var b = bits[i];
       b.t -= dt; b.vy += b.g * dt; if (b.d) { b.vx *= 1 - b.d * dt; b.vy *= 1 - b.d * dt; } b.x += b.vx * dt; b.y += b.vy * dt;
       if (b.t <= 0) { bits.splice(i, 1); continue; }
-      ac.globalAlpha = min(b.a || 1, b.t * 3); ac.fillStyle = css(b.c); ac.fillRect(b.x - b.z / 2, b.y - b.z / 2, b.z, b.z);
+      ac.globalAlpha = min(b.a || 1, b.t * 3); ac.fillStyle = css(b.c);
+      if (b.love) pixels(ac, HEART, round(b.x + Math.sin(b.t * 3) * 2), round(b.y), b.z); else ac.fillRect(b.x - b.z / 2, b.y - b.z / 2, b.z, b.z);
     }
     ac.globalAlpha = 1;
   }
@@ -776,6 +806,10 @@
     drops = drops.filter(function (o) { return drop(o, dt); });
     if (cubes.length) drawCubes(dt);
     if (puffers.length && (smoke += dt) > .5) { smoke = 0; puffers.forEach(function (p) { bits.push({ x: p[0], y: p[1], vx: 4 + Math.random() * 4, vy: -11, t: 2.2, z: 3 + Math.random() * 3, g: -1, a: .3, c: lit([226, 230, 238], 1) }); }); }
+    if (lovers.length && (smoke += dt) > .7) {
+      smoke = 0; i = lovers[floor(Math.random() * lovers.length)];
+      bits.push({ x: i[0], y: i[1] - 6, vx: 0, vy: -9, t: 2.4, z: i[2] > 1 && u > 9 ? 2 : 1, g: 0, a: .95, love: 1, c: hex(Math.random() < .5 ? "#ff9fd6" : "#ffc4e4") });
+    }
     rockets(dt);
     if (stuff) {
       rise(); drawFlakes(dt);

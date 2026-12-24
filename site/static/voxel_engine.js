@@ -147,6 +147,8 @@
   }
   var EGG = [["#e58fa8", "#fbeef2"], ["#7fb7d8", "#eef6fb"], ["#f0c26c", "#fff6e0"], ["#a996dc", "#f1edfb"], ["#86c6a4", "#eefaf3"]];
   var GIFT = [["#c4433f", "#f4e7d3"], ["#3f7f9e", "#f4f7fa"], ["#f0e6d8", "#c4433f"], ["#7b5aa8", "#f3d9e6"]];
+  // Body, lit top, shade: the red ones are the common sort, pink is the Lovebug.
+  var HECK = [["#b92c20", "#cf4030", "#821c16"], ["#8a57bd", "#a272d1", "#623b90"], ["#dd6cb9", "#ec8bcd", "#ad4a96"], ["#eabb45", "#f6d165", "#c08e2c"]];
   var MODEL = {
     spruce: function (r) {
       var g = pick([["#2c584f", "#336257", "#3c6d61"], ["#34635a", "#3b6e63", "#45796d"], ["#285149", "#2f5b51", "#38665b"]], r);
@@ -200,7 +202,6 @@
     plum: function (r) { return leafy([["#c95f78", "#da7c91", "#e9a0b0"], ["#e9c7cf", "#f3dbe0", "#faedf0"], ["#d4778b", "#e294a4", "#efb5c0"]], r); },
     oakling: function (r) { return leafy([["#4f8f4a", "#5fa157", "#75b56a"], ["#5a9a52", "#6cab61", "#82be75"]], r); },
     maple: function (r) { return leafy([["#b8452f", "#cc5a38", "#dd7446"], ["#c9682c", "#dc7f38", "#ea9a4e"], ["#9c3a34", "#b34c3c", "#c96347"], ["#a8522e", "#bd6838", "#d08248"]], r); },
-    candytree: function (r) { return leafy([["#e98fb0", "#f3a9c4", "#fbc7d9"], ["#e9c9dc", "#f5dfea", "#fdf2f7"], ["#d9759f", "#e78fb3", "#f2aeca"]], r); },
     bush: function (r) { return [ct(.56, 0, .28, pick(["#5a9a52", "#4f8f4a"], r), "#74b368"), ct(.3, .28, .14, "#6cab61", "#82be75")]; },
     fallbush: function (r) { return [ct(.56, 0, .28, pick(["#b8552f", "#c07a35"], r), pick(["#cc6c3e", "#d29148"], r)), ct(.3, .28, .14, "#cc6c3e", "#dd8a52")]; },
     flower: function (r) { var c = pick([["#e07a94", "#f0a0b4"], ["#f4f1ea", "#fffdf6"], ["#8b7fd0", "#a89de2"], ["#f0b25a", "#f8c97e"]], r); return [ct(.08, 0, .28, "#4f8f4a"), ct(.3, .28, .14, c[0], c[1]), ct(.12, .42, .06, "#f6dc9a")]; },
@@ -248,10 +249,47 @@
     cloverpatch: function (r) { return [bx(-.3, -.2, 0, .24, .24, .14, "#4f9a68", "#6dbb89"), bx(.02, -.3, 0, .24, .24, .16, "#4f9a68", "#7cc596"), bx(-.12, .06, 0, .24, .24, .18, "#4f9a68", "#6dbb89")].concat(r < .4 ? [bx(.18, .1, 0, .08, .08, .26, "#4f9a68"), bx(.12, .04, .26, .2, .2, .14, "#f3eef4", "#fffafd")] : []); },
     stones: function () { return [bx(-.9, -.2, 0, .4, .4, 1.5, "#9a958f", "#b3aea6"), bx(.5, -.2, 0, .4, .4, 1.4, "#928d88", "#aaa59e"), bx(-1, -.26, 1.45, 2, .52, .36, "#a39d96", "#bcb7ae"), bx(-.9, .2, .5, .16, .01, .3, "#6dbb89"), bx(.7, .2, .8, .16, .01, .4, "#6dbb89")]; },
 
-    heart: function () { return [ct(.7, 0, .22, "#f3dfe6", "#fdf0f4"), bx(-.1, -.1, .22, .2, .2, .4, "#f8e6ec")].concat(art([" aa bb ", "aaaabbb", "aaaabbb", " aaabb ", "  aab  ", "   a   "], { a: "#d9567f", b: "#e8759a" }, .26, -.18, .36, .5)); },
-    lollipop: function (r) { var c = pick([["#e2668f", "#fbe3ec"], ["#8d78c4", "#efe8fb"], ["#6fb8b0", "#e6f6f3"]], r); return [ct(.1, 0, .9, "#fbf3ea")].concat(art([" aab ", "abbba", "abaab", "bbaba", " aab "], { a: c[0], b: c[1] }, .17, -.1, .2, .8)); },
-    gumdrop: function (r) { var c = pick([["#e98fb0", "#f6b3ca"], ["#a996dc", "#c4b6ea"], ["#82c8bd", "#a5dbd2"]], r); return [ct(.54, 0, .3, c[0], c[1]), ct(.38, .3, .18, c[0], c[1])]; },
-    heckbug: function (r) { var c = r < .5 ? ["#c94f78", "#de6f93"] : ["#8a63b8", "#a47fcd"], k = "#4a3348"; return [bx(-.42, -.3, 0, .1, .1, .14, k), bx(-.42, .1, 0, .1, .1, .14, k), bx(-.34, -.42, .12, .68, .7, .36, c[0], c[1]), bx(-.24, -.3, .48, .48, .46, .12, c[0], c[1]), bx(-.2, -.24, .6, .14, .14, .02, k), bx(.06, -.06, .6, .14, .14, .02, k), bx(-.26, .28, .1, .52, .24, .34, k), bx(-.18, .52, .24, .12, .01, .14, "#fdf6fa"), bx(.06, .52, .24, .12, .01, .14, "#fdf6fa"), bx(-.2, .36, .44, .05, .05, .26, k), bx(.15, .36, .44, .05, .05, .26, k), bx(-.27, .34, .7, .18, .1, .14, "#f08aa8"), bx(.08, .34, .7, .18, .1, .14, "#f08aa8")]; },
+    // Trove's Heckbug: a tall drop of a body, a square mouth full of teeth and bowed legs.
+    heckbug: function (r) {
+      var c = pick(HECK, r), K = "#2b0f10", W = "#fbf5ea", o = [], fire = c === HECK[0], F = "#f08a2c", G = "#ffb347", i;
+      function leg(s, y) { o.push(bx(s < 0 ? -1.06 : .92, y - .08, 0, .14, .15, .56, c[2]), bx(s < 0 ? -.98 : .82, y - .08, .52, .16, .15, .2, c[0], c[1]), bx(s < 0 ? -.86 : .5, y - .08, .66, .36, .15, .15, c[0], c[1])); }
+      [-.46, -.06, .34].forEach(function (y) { leg(-1, y); });
+      [[.9, .1, .16, 2], [1.12, .26, .18, 0], [1.2, .44, .42, 0], [1.08, .86, .2, 0], [.86, 1.06, .16, 0], [.6, 1.22, .14, 0], [.36, 1.36, .14, 0]].forEach(function (l) { o.push(bx(-l[0] / 2, .52 - l[0], l[1], l[0], l[0], l[2], c[l[3]], l[0] > .9 ? c[0] : c[1])); });
+      o.push(bx(-.1, .1, 1.5, .24, .2, .16, c[0], c[1]), bx(.02, .08, 1.66, .2, .16, .12, c[1]),
+        bx(-.46, .52, .22, .92, .02, .72, K), bx(-.28, .54, .42, .56, .01, .3, F, null, G));
+      for (i = 0; i < 4; i++) o.push(bx(-.46 + i * .25, .54, .7, .17, .1, .24, W, null, "#e2d6d2"));
+      for (i = 0; i < 3; i++) o.push(bx(-.35 + i * .25, .54, .2, .17, .1, .22, W, null, "#e2d6d2"));
+      if (fire) o.push(bx(.6, -.5, .52, .01, .22, .24, F, null, G), bx(.6, -.16, .6, .01, .2, .2, "#ffb04a", null, G), bx(.54, -.36, .9, .01, .24, .13, F, null, G));
+      [-.46, -.06, .34].forEach(function (y) { leg(1, y); });
+      return o;
+    },
+    // Two of them turned towards each other.
+    heckpair: function (r) {
+      return shift(MODEL.heckbug(r < .5 ? .1 : .4), 1.05, -1.15, 0).concat(shift(turn(MODEL.heckbug(r < .5 ? .6 : .9)), -1.15, 1.05, 0));
+    },
+    // A Heckbug burrow: a spiked egg on a base with lava behind its slits.
+    burrow: function () {
+      var R = "#8c211b", R2 = "#9c2a21", P = "#a4512f", P2 = "#b55f39", D = "#661815", N = "#f0e2cc", F = "#f08a2c", G = "#ffb347", o = [ct(1.6, 0, .9, R, D)], i, w;
+      for (i = 0; i < 4; i++) { w = i % 2; o.push(bx(-.62 + i * .34, .8, w ? .3 : .12, .2, .02, w ? .46 : .62, F, null, G), bx(.8, -.62 + i * .34, w ? .3 : .12, .02, .2, w ? .46 : .62, F, null, G)); }
+      o.push(ct(1.74, .86, .8, R, R2), ct(1.5, 1.66, .4, R, R2), ct(1.14, 2.06, .3, R, R2), ct(.74, 2.36, .16, D, F, null));
+      o.push(ct(.5, 2.5, .04, F, G, G));
+      for (i = 0; i < 4; i++) { w = i % 2 ? .62 : .9; o.push(bx(-.8 + i * .42, .87, .9, .26, .08, w, P, P2), bx(.87, -.8 + i * .42, .9, .08, .26, w, P, P2)); }
+      for (i = 0; i < 3; i++) o.push(bx(-.62 + i * .46, .75, 1.7, .26, .07, .34, P, P2), bx(.75, -.62 + i * .46, 1.7, .07, .26, .34, P, P2));
+      for (i = 0; i < 3; i++) o.push(bx(-.5 + i * .42, .9, 1.62 + i % 2 * .2, .13, .2, .13, N), bx(.9, -.5 + i * .42, 1.62 + i % 2 * .2, .2, .13, .13, N));
+      return o.concat([bx(-.4, -.4, 2.5, .15, .15, .34, N), bx(.25, -.4, 2.5, .15, .15, .34, N), bx(-.4, .25, 2.5, .15, .15, .34, N), bx(.25, .25, 2.5, .15, .15, .34, N)]);
+    },
+    // The standard H.E.C.K. plants: a pole with a small lava-winged bug on it.
+    heckpole: function () {
+      var R = "#8c211b", R2 = "#a62f24", F = "#f08a2c", G = "#ffb347";
+      return [ct(.2, 0, .14, "#5f1614", R2), ct(.1, .14, 1.62, "#5f1614"), ct(.2, 1.5, .12, "#eedfc9"), bx(-.44, -.12, 1.96, .22, .1, .5, F, "#ffc25e", G), bx(-.3, -.12, 1.8, .14, .1, .2, R, R2), bx(-.2, -.24, 1.76, .4, .48, .34, R, R2), bx(-.13, .24, 1.84, .26, .02, .16, "#ffdf9e", null, "#ffd27a"), bx(.16, -.12, 1.8, .14, .1, .2, R, R2), bx(.22, -.12, 1.96, .22, .1, .5, F, "#ffc25e", G)];
+    },
+    spire: function (r) {
+      var k = "#3a2a30", t = "#4f3a40", o = [ct(.62, 0, .5, k, t), ct(.46, .5, .55 + r * .4, k, t), ct(.28, 1.05 + r * .4, .5, k, t), ct(.14, 1.55 + r * .4, .3, k, t)];
+      if (r > .4) o.push(bx(.31, -.06, .08, .01, .1, .3, "#f08a2c", null, "#ff9a3c"));
+      return r > .6 ? o.concat([bx(.2, .1, 0, .34, .34, .6, k, t), bx(.29, .19, .6, .16, .16, .3, k, t)]) : o;
+    },
+    charred: function () { return prop("deadTree")(0).map(function (b) { b[6] = "#36272c"; return b; }); },
+    lavarock: function (r) { var o = [bx(-.32, -.26, 0, .64, .54, .3, "#4a363c", "#604850"), bx(-.12, -.14, .3, .34, .3, .18, "#4a363c", "#604850")]; return r < .5 ? o : o.concat([bx(-.16, .28, .08, .08, .01, .16, "#f08a2c", null, "#ff9a3c"), bx(.32, -.1, .06, .01, .08, .2, "#f08a2c", null, "#ff9a3c")]); },
 
     redlantern: function () { return [ct(.12, 0, 1.9, "#4b3a3c"), bx(-.06, -.06, 1.8, .06, .7, .1, "#4b3a3c"), bx(-.02, .5, 1.62, .04, .04, .2, "#c9a25a"), bx(-.12, .4, 1.54, .24, .24, .08, "#c9a25a"), bx(-.23, .29, 1.08, .46, .46, .46, "#c03a36", "#d24d44", "#ff7a52"), bx(-.12, .4, 1, .24, .24, .08, "#c9a25a"), bx(-.02, .5, .78, .04, .04, .22, "#d24d44")]; },
     gate: function () {
@@ -293,6 +331,7 @@
   };
   function ct2(x, w, z, h, c) { return bx(x - w / 2, -w / 2, z, w, w, h, c); }
   function shift(l, x, y, z) { return l.map(function (b) { b = b.slice(); b[0] += x; b[1] += y; b[2] += z; return b; }); }
+  function turn(l) { return l.map(function (b) { return [b[1], b[0], b[2], b[4], b[3], b[5], b[6], b[7], b[8]]; }); }
   function model(name, x, y, z, k, flip, r) {
     var top = 0, R = function (c) { return !c ? null : typeof c === "string" ? hex(c) : c; };
     var out = MODEL[name](r || 0).map(function (b) {
