@@ -163,6 +163,22 @@ def _respace_math_plus(css: str) -> str:
     return "".join(out) + css[i:]
 
 
+# Inside @media it also strips the space in front of a pseudo-class, so
+# `html :is(.a, .b)` (a descendant) came out as `html:is(.a,.b)` (html itself).
+_DESCENDANT_PSEUDO = re.compile(r"(?<=[\w\])*])\s+(::?)(?=[\w-][^;{}]*\{)")
+
+
+def minify_css(src: str) -> str:
+    marks = {":": "__btt_colon1__", "::": "__btt_colon2__"}
+    if "__btt_colon" in src:
+        raise ValueError("placeholder collides with the source")
+    masked = _DESCENDANT_PSEUDO.sub(lambda m: " " + marks[m.group(1)], src)
+    mini = csscompressor.compress(masked)
+    for colon, mark in marks.items():
+        mini = mini.replace(mark, colon)
+    return _respace_math_plus(mini)
+
+
 def discover_pairs() -> list[tuple[Path, Path]]:
     """Every top-level source `*.css` / `*.js` -> its `*.min.*` sibling.
 
@@ -190,7 +206,7 @@ def main() -> None:
     for src, dst in pairs:
         raw = src.read_text(encoding="utf-8")
         if src.suffix == ".css":
-            mini = _respace_math_plus(csscompressor.compress(raw))
+            mini = minify_css(raw)
         else:
             # A file the scanner can't follow ships as-is rather than risk it.
             try:
