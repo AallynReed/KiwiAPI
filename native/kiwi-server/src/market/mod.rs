@@ -53,6 +53,7 @@ pub fn router() -> Router<AppState> {
         .route("/site/market/analytics/liquidity", get(reads::site_liquidity))
         .route("/site/market/analytics/volume", get(reads::site_volume))
         .route("/site/tomes", get(tomes::site_tomes))
+        .route("/admin/market/item-images", get(reads::admin_item_images))
         .route(
             "/admin/market/interest-items",
             get(admin::list_interest)

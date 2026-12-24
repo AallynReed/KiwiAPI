@@ -558,3 +558,26 @@ fn numeric_wire_format() {
     assert_eq!(enc(1, -1, 0, 4, &[1]), "0.0001");
     assert_eq!(enc(1, -2, 0, 8, &[50]), "0.00000050");
 }
+
+#[tokio::test]
+async fn admin_item_images_cover_tracked_and_categorised_names() {
+    let store = &golden()["store"];
+    let mut names: BTreeSet<String> = strings(&store["interest"]).into_iter().collect();
+    let tracked = names.first().unwrap().clone();
+    for c in store["categories"].as_array().unwrap() {
+        names.extend(strings(&c["items"]));
+    }
+    let reply = json!([{"lname": tracked.to_lowercase(), "blueprint": "a_model", "path": "item/a"}]);
+    let fx = Arc::new(Fixture {
+        replies: Mutex::new(VecDeque::from([reply])),
+        calls: Mutex::new(vec![]),
+        pg: true,
+        store: true,
+    });
+    let got = reads::admin_item_images_core(&fx).await;
+    assert_eq!(got["images"], json!({ tracked: "a_model" }));
+    let calls = fx.calls.lock().unwrap();
+    assert_eq!(calls.len(), 1, "one codex lookup, no listing scan");
+    let lowered: BTreeSet<String> = names.iter().map(|n| n.to_lowercase()).collect();
+    assert_eq!(calls[0]["args"][1], json!(lowered));
+}

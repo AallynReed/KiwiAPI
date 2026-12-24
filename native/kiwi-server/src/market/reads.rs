@@ -19,7 +19,7 @@ use super::{
     store::{self, Direction, ListingFilter, Live, Store, internal},
 };
 use crate::{
-    auth::{MasterIngest, RequireScope, pyutil::bson_int, scopes::MARKET_READ},
+    auth::{MasterIngest, RequireScope, Superuser, pyutil::bson_int, scopes::MARKET_READ},
     dt,
     error::{ApiError, ApiResult},
     features::{Market, RequireFeature},
@@ -222,11 +222,26 @@ pub async fn site_items(State(state): State<AppState>, _: SiteFeature<Market>) -
     site(items_core(&Live(&state)).await, 60)
 }
 
-/// `/site/market/item-images`: any failure is an empty map.
+/// `/site/market/item-images`: the names with listings.
 pub async fn item_images_core<S: Store>(s: &S) -> Value {
+    image_map(s, store::distinct_items(s).await).await
+}
+
+/// `/admin/market/item-images`: the names the admin lists show, listed or not.
+pub async fn admin_item_images_core<S: Store>(s: &S) -> Value {
+    let names = async {
+        let mut names = s.interest().await?;
+        names.extend(s.categories().await?.into_iter().flat_map(|c| c.items));
+        ApiResult::Ok(names.into_iter().collect())
+    };
+    image_map(s, names.await).await
+}
+
+/// Item name to codex model; any failure is an empty map.
+async fn image_map<S: Store>(s: &S, names: ApiResult<Vec<String>>) -> Value {
     let mut images = Map::new();
     let resolved = async {
-        let names = store::distinct_items(s).await?;
+        let names = names?;
         let resolved = if names.is_empty() {
             Default::default()
         } else {
@@ -250,6 +265,10 @@ pub async fn item_images_core<S: Store>(s: &S) -> Value {
 
 pub async fn site_item_images(State(state): State<AppState>, _: SiteFeature<Market>) -> Response {
     site(Ok(item_images_core(&Live(&state)).await), 300)
+}
+
+pub async fn admin_item_images(State(state): State<AppState>, _: Superuser) -> PydanticJson {
+    PydanticJson(admin_item_images_core(&Live(&state)).await)
 }
 
 // --- price history ------------------------------------------------------------------

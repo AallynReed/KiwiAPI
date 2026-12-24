@@ -68,6 +68,7 @@
 ["/admin/pageviews",["GET"]],
 ["/admin/pageviews/live",["GET"]],
 ["/admin/market/interest-items",["GET"]],
+["/admin/market/item-images",["GET"]],
 ["/admin/market/interest-items",["POST"]],
 ["/admin/market/interest-items/{name}",["DELETE"]],
 ["/admin/market/interest-items",["PUT"]],

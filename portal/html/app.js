@@ -4796,7 +4796,7 @@ async function renderMarketItems() {
       result.textContent = `Added ${name}.`;
       input.value = "";
       toast(`Added ${name}`, "ok");
-      load();
+      load().then(loadImages);
     } catch (ex) {
       result.className = "ingest-result err";
       result.textContent = ex.message;
@@ -4829,7 +4829,7 @@ async function renderMarketItems() {
       bulkResult.className = "ingest-result ok";
       bulkResult.textContent = `Replaced: ${r.removed.toLocaleString()} removed, ${r.added.toLocaleString()} now stored.`;
       toast("Allow-list replaced", "ok");
-      load();
+      load().then(loadImages);
     } catch (ex) {
       bulkResult.className = "ingest-result err";
       bulkResult.textContent = ex.message;
@@ -4941,7 +4941,7 @@ async function renderMarketItems() {
   // leaves the lists image-less.
   async function loadImages() {
     try {
-      const data = await API.call("/site/market/item-images");
+      const data = await API.call("/admin/market/item-images");
       itemImages = data.images || {};
       if (data.branch) imageBranch = data.branch;
       draw();
