@@ -3447,7 +3447,7 @@
   "Design feedback": "设计反馈",
   "If you answer the homepage's \"Do you like the new design?\" question, we add your thumbs up or down to a daily tally, together with the design and theme you were using. Nothing about you is stored with it - no account, IP address or identifier.": "如果你回答首页的“你喜欢新设计吗？”问题，我们会把你的赞或踩计入每日统计，并一同记录你当时使用的设计和主题。不会随之存储任何关于你的信息 - 没有账户、IP 地址或标识符。",
   "Last updated: October 17, 2026": "最后更新：2026年10月17日",
-  "The website sets two preference cookies of its own, and only when you pick a look in the navbar's Appearance menu: <strong>btt_design</strong> (the new or the classic design) and <strong>btt_theme</strong> (the light or dark theme). They hold nothing but that choice, and our server reads them so each page arrives in the look you picked.": "本网站仅在你通过导航栏的“外观”菜单选择样式时，才会设置两个自有的偏好 Cookie：<strong>btt_design</strong>（新设计或经典设计）和 <strong>btt_theme</strong>（浅色或深色主题）。它们只保存这一选择，我们的服务器会读取它们，让每个页面都以你选择的样式呈现。",
+  "The website sets three preference cookies of its own, and only when you pick a look in the navbar's Appearance menu: <strong>btt_design</strong> (the new or the classic design), <strong>btt_theme</strong> (the light or dark theme) and <strong>btt_land</strong> (the season or event theme). They hold nothing but that choice, and our server reads them so each page arrives in the look you picked.": "本网站仅在你通过导航栏的“外观”菜单选择样式时，才会设置三个自有的偏好 Cookie：<strong>btt_design</strong>（新设计或经典设计）、<strong>btt_theme</strong>（浅色或深色主题）和 <strong>btt_land</strong>（季节或活动主题）。它们只保存这一选择，我们的服务器会读取它们，让每个页面都以你选择的样式呈现。",
   "To keep you signed in we store session and refresh tokens in your browser's <strong>local storage</strong> (not cookies), and we use local storage for preferences like language, and to remember that you have already answered the design feedback question. We don't use advertising or cross-site tracking cookies or storage. The only other cookie is the developer portal's bot-protection widget, which may set a strictly-necessary cookie during sign-in to tell humans from bots.": "为使你保持登录状态，我们将会话令牌和刷新令牌存储在你浏览器的<strong>本地存储</strong>（而非 Cookie）中，并使用本地存储保存语言等偏好，以及记住你已回答过设计反馈问题。我们不使用广告或跨站跟踪的 Cookie 或存储。唯一的其他 Cookie 来自开发者门户的机器人防护小工具，它可能在登录时设置一个严格必要的 Cookie，以区分真人和机器人。",
   "Light mode": "浅色模式",
   "Dark mode": "深色模式",
@@ -3698,5 +3698,11 @@
   "No, not really": "不太喜欢",
   "Bonus days this week": "本周加成日",
   "News and videos": "新闻与视频",
-  "A voxel island made of the Trove biomes in rotation right now, lit for the current Trove server time. The same information is in Who's in town below.": "由当前轮换中的 Trove 生物群系组成的体素岛屿，光照随 Trove 服务器当前时间变化。相同的信息也在下方的“现在谁在场”中。"
+  "A voxel island made of the Trove biomes in rotation right now, lit for the current Trove server time. The same information is in Who's in town below.": "由当前轮换中的 Trove 生物群系组成的体素岛屿，光照随 Trove 服务器当前时间变化。相同的信息也在下方的“现在谁在场”中。",
+  "Automatic": "自动",
+  "Brightness": "亮度",
+  "Winter": "冬季",
+  "Spring": "春季",
+  "Summer": "夏季",
+  "Autumn": "秋季"
 }

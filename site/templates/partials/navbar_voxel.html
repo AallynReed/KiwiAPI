@@ -81,8 +81,16 @@
                         <i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i>
                     </button>
                     <div class="nav-appearance-panel" id="nav-appearance-panel" hidden>
+                        <div class="nav-appearance-group">
+                            <label class="nav-land-label" for="nav-land" data-i18n>Theme</label>
+                            <select class="nav-land" id="nav-land" data-btt-land data-no-dropdown>
+                                <option value="auto" data-land="{{ auto_land }}" data-i18n{{ '' if picked_land else ' selected' }}>Automatic</option>
+                                {% for key, label in lands %}<option value="{{ key }}" data-i18n{{ ' selected' if key == picked_land else '' }}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
                         <fieldset class="nav-appearance-group">
-                            <legend data-i18n>Theme</legend>
+                            <legend data-i18n>Brightness</legend>
                             <div class="nav-seg">
                                 <input type="radio" name="nav-theme" id="nav-theme-auto" value="auto" data-btt-theme {{ 'checked' if theme not in ('light', 'dark') else '' }}><label for="nav-theme-auto" data-i18n>Trove time</label>
                                 <input type="radio" name="nav-theme" id="nav-theme-light" value="light" data-btt-theme {{ 'checked' if theme == 'light' else '' }}><label for="nav-theme-light" data-i18n>Light mode</label>

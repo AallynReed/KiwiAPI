@@ -65,6 +65,7 @@ pub mod routes;
 pub mod runtime_config;
 pub mod site_auth;
 pub mod site_live;
+pub mod site_theme;
 pub mod starlette;
 pub mod startup;
 pub mod state;

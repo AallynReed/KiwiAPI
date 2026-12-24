@@ -3447,7 +3447,7 @@
   "Design feedback": "デザインへのフィードバック",
   "If you answer the homepage's \"Do you like the new design?\" question, we add your thumbs up or down to a daily tally, together with the design and theme you were using. Nothing about you is stored with it - no account, IP address or identifier.": "トップページの「新しいデザインは気に入りましたか？」という質問に回答すると、当方はあなたの高評価または低評価を、そのとき使用していたデザインとテーマとともに日ごとの集計に加えます。あなたに関する情報は一切一緒に保存されません（アカウント、IPアドレス、識別子のいずれも保存しません）。",
   "Last updated: October 17, 2026": "最終更新：2026年10月17日",
-  "The website sets two preference cookies of its own, and only when you pick a look in the navbar's Appearance menu: <strong>btt_design</strong> (the new or the classic design) and <strong>btt_theme</strong> (the light or dark theme). They hold nothing but that choice, and our server reads them so each page arrives in the look you picked.": "このウェブサイトは、ナビゲーションバーの「外観」メニューで見た目を選んだ場合に限り、独自の設定用 Cookie を 2 つ設定します：<strong>btt_design</strong>（新しいデザインかクラシックデザインか）と <strong>btt_theme</strong>（ライトまたはダークのテーマ）です。これらにはその選択以外何も含まれず、当方のサーバーはそれを読み取って、各ページを選んだ見た目で表示します。",
+  "The website sets three preference cookies of its own, and only when you pick a look in the navbar's Appearance menu: <strong>btt_design</strong> (the new or the classic design), <strong>btt_theme</strong> (the light or dark theme) and <strong>btt_land</strong> (the season or event theme). They hold nothing but that choice, and our server reads them so each page arrives in the look you picked.": "このウェブサイトは、ナビゲーションバーの「外観」メニューで見た目を選んだ場合に限り、独自の設定用 Cookie を 3 つ設定します：<strong>btt_design</strong>（新しいデザインかクラシックデザインか）、<strong>btt_theme</strong>（ライトまたはダークのテーマ）、<strong>btt_land</strong>（季節またはイベントのテーマ）です。これらにはその選択以外何も含まれず、当方のサーバーはそれを読み取って、各ページを選んだ見た目で表示します。",
   "To keep you signed in we store session and refresh tokens in your browser's <strong>local storage</strong> (not cookies), and we use local storage for preferences like language, and to remember that you have already answered the design feedback question. We don't use advertising or cross-site tracking cookies or storage. The only other cookie is the developer portal's bot-protection widget, which may set a strictly-necessary cookie during sign-in to tell humans from bots.": "ログイン状態を維持するために、セッショントークンとリフレッシュトークンをブラウザの <strong>ローカルストレージ</strong>（Cookie ではありません）に保存し、言語などの設定や、デザインに関する質問にすでに回答したことを記憶するためにもローカルストレージを使用します。広告目的やサイト横断的なトラッキングの Cookie・ストレージは使用しません。それ以外の Cookie は開発者ポータルのボット対策ウィジェットのものだけで、サインイン時に人間とボットを区別するために必要不可欠な Cookie を設定する場合があります。",
   "Light mode": "ライトモード",
   "Dark mode": "ダークモード",
@@ -3697,5 +3697,11 @@
   "All streams and videos": "すべての配信と動画",
   "Bonus days this week": "今週のボーナスデー",
   "News and videos": "ニュースと動画",
-  "A voxel island made of the Trove biomes in rotation right now, lit for the current Trove server time. The same information is in Who's in town below.": "現在ローテーション中の Trove のバイオームでできたボクセルの島です。Trove の現在のサーバー時刻に合わせて明るさが変わります。同じ情報は下の「いま来ているのは」にもあります。"
+  "A voxel island made of the Trove biomes in rotation right now, lit for the current Trove server time. The same information is in Who's in town below.": "現在ローテーション中の Trove のバイオームでできたボクセルの島です。Trove の現在のサーバー時刻に合わせて明るさが変わります。同じ情報は下の「いま来ているのは」にもあります。",
+  "Automatic": "自動",
+  "Brightness": "明るさ",
+  "Winter": "冬",
+  "Spring": "春",
+  "Summer": "夏",
+  "Autumn": "秋"
 }

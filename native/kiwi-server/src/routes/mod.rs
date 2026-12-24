@@ -75,6 +75,7 @@ fn router() -> Router<AppState> {
         .merge(crate::workshop::router())
         .merge(crate::rigs::router())
         .merge(crate::site_live::router())
+        .merge(crate::site_theme::router())
         .merge(crate::creature::router())
         .merge(crate::openapi::router())
         .merge(crate::discord::router())

@@ -275,7 +275,6 @@
 
   /* ── Winter: a light snowfall over the hero sky, behind the text ────── */
   function snowfall(hero, after) {
-    if (["winter", "renewus", "snowfest"].indexOf(root.dataset.vxLand) < 0) return;
     var cv = document.createElement("canvas"), ctx = cv.getContext("2d");
     if (!ctx) return;
     cv.className = "vx-snow";
@@ -286,7 +285,9 @@
       var near = Math.random();
       return { x: Math.random() * W, y: y, s: near > .8 ? 4 : near > .4 ? 3 : 2, v: 14 + near * 26, sway: 6 + Math.random() * 16, t: Math.random() * 7, a: .45 + near * .45 };
     }
+    function snowy() { return ["winter", "renewus", "snowfest"].indexOf(root.dataset.vxLand) > -1; }
     function size() {
+      cv.hidden = !snowy();
       W = cv.clientWidth; H = cv.clientHeight;
       cv.width = W; cv.height = H;
       var n = Math.round(Math.min(90, Math.max(26, W * H / 11000)));
@@ -309,7 +310,7 @@
       ctx.globalAlpha = 1;
     }
     function sync() {
-      var run = onScreen && !document.hidden && !reduce.matches;
+      var run = snowy() && onScreen && !document.hidden && !reduce.matches;
       cancelAnimationFrame(raf);
       if (run) { last = performance.now(); raf = requestAnimationFrame(frame); }
       else if (reduce.matches) ctx.clearRect(0, 0, W, H);
@@ -319,6 +320,7 @@
     if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { onScreen = es[es.length - 1].isIntersecting; sync(); }).observe(hero);
     document.addEventListener("visibilitychange", sync);
     if (reduce.addEventListener) reduce.addEventListener("change", sync);
+    document.addEventListener("btt-land-changed", function () { size(); sync(); });
     sync();
   }
 

@@ -3447,7 +3447,7 @@
   "Design feedback": "디자인 피드백",
   "If you answer the homepage's \"Do you like the new design?\" question, we add your thumbs up or down to a daily tally, together with the design and theme you were using. Nothing about you is stored with it - no account, IP address or identifier.": "홈페이지의 “새 디자인이 마음에 드시나요?” 질문에 답하면, 당사는 귀하의 좋아요 또는 싫어요를 당시 사용 중이던 디자인 및 테마와 함께 일별 집계에 더합니다. 귀하에 관한 정보는 함께 저장되지 않습니다 - 계정, IP 주소, 식별자 모두 저장하지 않습니다.",
   "Last updated: October 17, 2026": "최종 업데이트: 2026년 10월 17일",
-  "The website sets two preference cookies of its own, and only when you pick a look in the navbar's Appearance menu: <strong>btt_design</strong> (the new or the classic design) and <strong>btt_theme</strong> (the light or dark theme). They hold nothing but that choice, and our server reads them so each page arrives in the look you picked.": "이 웹사이트는 내비게이션 바의 ‘외관’ 메뉴에서 모양을 선택할 때에만 자체 환경설정 쿠키 두 개를 설정합니다: <strong>btt_design</strong>(새 디자인 또는 클래식 디자인)과 <strong>btt_theme</strong>(라이트 또는 다크 테마). 이 쿠키에는 그 선택 외에는 아무것도 담기지 않으며, 당사 서버는 각 페이지가 귀하가 선택한 모양으로 표시되도록 이를 읽습니다.",
+  "The website sets three preference cookies of its own, and only when you pick a look in the navbar's Appearance menu: <strong>btt_design</strong> (the new or the classic design), <strong>btt_theme</strong> (the light or dark theme) and <strong>btt_land</strong> (the season or event theme). They hold nothing but that choice, and our server reads them so each page arrives in the look you picked.": "이 웹사이트는 내비게이션 바의 ‘외관’ 메뉴에서 모양을 선택할 때에만 자체 환경설정 쿠키 세 개를 설정합니다: <strong>btt_design</strong>(새 디자인 또는 클래식 디자인), <strong>btt_theme</strong>(라이트 또는 다크 테마), <strong>btt_land</strong>(계절 또는 이벤트 테마). 이 쿠키에는 그 선택 외에는 아무것도 담기지 않으며, 당사 서버는 각 페이지가 귀하가 선택한 모양으로 표시되도록 이를 읽습니다.",
   "To keep you signed in we store session and refresh tokens in your browser's <strong>local storage</strong> (not cookies), and we use local storage for preferences like language, and to remember that you have already answered the design feedback question. We don't use advertising or cross-site tracking cookies or storage. The only other cookie is the developer portal's bot-protection widget, which may set a strictly-necessary cookie during sign-in to tell humans from bots.": "로그인 상태를 유지하기 위해 세션 및 갱신 토큰을 브라우저의 <strong>로컬 스토리지</strong>(쿠키가 아님)에 저장하며, 언어 같은 환경설정과 디자인 피드백 질문에 이미 답했다는 사실을 기억하는 데에도 로컬 스토리지를 사용합니다. 광고용이나 사이트 간 추적용 쿠키나 저장소는 사용하지 않습니다. 그 밖의 유일한 쿠키는 개발자 포털의 봇 방지 위젯이 사용하는 것으로, 로그인 시 사람과 봇을 구별하기 위해 반드시 필요한 쿠키를 설정할 수 있습니다.",
   "Light mode": "라이트 모드",
   "Dark mode": "다크 모드",
@@ -3697,5 +3697,11 @@
   "All streams and videos": "모든 방송과 영상",
   "Bonus days this week": "이번 주 보너스 요일",
   "News and videos": "소식과 영상",
-  "A voxel island made of the Trove biomes in rotation right now, lit for the current Trove server time. The same information is in Who's in town below.": "현재 로테이션 중인 Trove 바이옴으로 만든 복셀 섬으로, 현재 Trove 서버 시간에 맞춰 밝기가 바뀝니다. 같은 정보는 아래 '지금 방문 중'에도 있습니다."
+  "A voxel island made of the Trove biomes in rotation right now, lit for the current Trove server time. The same information is in Who's in town below.": "현재 로테이션 중인 Trove 바이옴으로 만든 복셀 섬으로, 현재 Trove 서버 시간에 맞춰 밝기가 바뀝니다. 같은 정보는 아래 '지금 방문 중'에도 있습니다.",
+  "Automatic": "자동",
+  "Brightness": "밝기",
+  "Winter": "겨울",
+  "Spring": "봄",
+  "Summer": "여름",
+  "Autumn": "가을"
 }

@@ -120,12 +120,18 @@ pub fn render(
     m.insert("nav_section".to_owned(), Value::from(nav::nav_section(&path)));
     let now = chrono::Utc::now();
     let (design, theme, tod) = appearance(headers, now);
-    let land = flags.0.get(scene::KEY).and_then(Json::as_str).unwrap_or_else(|| scene::season(now));
+    let auto_land = flags.0.get(scene::KEY).and_then(Json::as_str).unwrap_or_else(|| scene::season(now));
+    let picked =
+        crate::auth::site::parse_cookies(headers).get(scene::COOKIE).and_then(|c| scene::known(c)).unwrap_or("");
+    let land = if picked.is_empty() { auto_land } else { picked };
     let look = (design != "classic")
         .then(|| format!(r#"<html lang="en" data-vx-tod="{tod}" data-vx-theme="{theme}" data-vx-land="{land}""#));
     m.insert("design".to_owned(), Value::from(design));
     m.insert("theme".to_owned(), Value::from(theme));
     m.insert("vx_tod".to_owned(), Value::from(tod));
+    m.insert("lands".to_owned(), Value::from_serialize(scene::SCENES));
+    m.insert("auto_land".to_owned(), Value::from(auto_land));
+    m.insert("picked_land".to_owned(), Value::from(picked));
     match web.templates.render(template, Value::from_iter(m)) {
         Ok(html) => {
             let mut res = html_response(match look {

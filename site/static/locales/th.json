@@ -3279,7 +3279,7 @@
   "Design feedback": "ความคิดเห็นเกี่ยวกับดีไซน์",
   "If you answer the homepage's \"Do you like the new design?\" question, we add your thumbs up or down to a daily tally, together with the design and theme you were using. Nothing about you is stored with it - no account, IP address or identifier.": "หากคุณตอบคำถาม “คุณชอบดีไซน์ใหม่ไหม?” บนหน้าแรก เราจะนับการกดถูกใจหรือไม่ถูกใจของคุณรวมไว้ในยอดรายวัน พร้อมกับดีไซน์และธีมที่คุณใช้อยู่ตอนนั้น ไม่มีข้อมูลใดเกี่ยวกับตัวคุณถูกเก็บไว้ด้วย - ไม่มีบัญชี ไม่มีที่อยู่ IP และไม่มีตัวระบุ",
   "Last updated: October 17, 2026": "อัปเดตล่าสุด: 17 ตุลาคม 2026",
-  "The website sets two preference cookies of its own, and only when you pick a look in the navbar's Appearance menu: <strong>btt_design</strong> (the new or the classic design) and <strong>btt_theme</strong> (the light or dark theme). They hold nothing but that choice, and our server reads them so each page arrives in the look you picked.": "เว็บไซต์นี้ตั้งคุกกี้การตั้งค่าของตัวเองสองตัว และจะตั้งก็ต่อเมื่อคุณเลือกรูปแบบในเมนูรูปลักษณ์บนแถบนำทางเท่านั้น: <strong>btt_design</strong> (ดีไซน์ใหม่หรือดีไซน์คลาสสิก) และ <strong>btt_theme</strong> (ธีมสว่างหรือมืด) คุกกี้เหล่านี้เก็บเพียงตัวเลือกนั้น และเซิร์ฟเวอร์ของเราจะอ่านมันเพื่อให้ทุกหน้าแสดงในรูปแบบที่คุณเลือกไว้",
+  "The website sets three preference cookies of its own, and only when you pick a look in the navbar's Appearance menu: <strong>btt_design</strong> (the new or the classic design), <strong>btt_theme</strong> (the light or dark theme) and <strong>btt_land</strong> (the season or event theme). They hold nothing but that choice, and our server reads them so each page arrives in the look you picked.": "เว็บไซต์นี้ตั้งคุกกี้การตั้งค่าของตัวเองสามตัว และจะตั้งก็ต่อเมื่อคุณเลือกรูปแบบในเมนูรูปลักษณ์บนแถบนำทางเท่านั้น: <strong>btt_design</strong> (ดีไซน์ใหม่หรือดีไซน์คลาสสิก), <strong>btt_theme</strong> (ธีมสว่างหรือมืด) และ <strong>btt_land</strong> (ธีมตามฤดูกาลหรืออีเวนต์) คุกกี้เหล่านี้เก็บเพียงตัวเลือกนั้น และเซิร์ฟเวอร์ของเราจะอ่านมันเพื่อให้ทุกหน้าแสดงในรูปแบบที่คุณเลือกไว้",
   "To keep you signed in we store session and refresh tokens in your browser's <strong>local storage</strong> (not cookies), and we use local storage for preferences like language, and to remember that you have already answered the design feedback question. We don't use advertising or cross-site tracking cookies or storage. The only other cookie is the developer portal's bot-protection widget, which may set a strictly-necessary cookie during sign-in to tell humans from bots.": "เพื่อให้คุณยังอยู่ในระบบ เราเก็บ session และ refresh token ไว้ใน <strong>local storage</strong> ของเบราว์เซอร์คุณ (ไม่ใช่คุกกี้) และเราใช้ local storage สำหรับการตั้งค่าอย่างภาษา รวมถึงเพื่อจำว่าคุณตอบคำถามเกี่ยวกับดีไซน์ไปแล้ว เราไม่ใช้คุกกี้หรือที่จัดเก็บข้อมูลเพื่อโฆษณาหรือติดตามข้ามเว็บไซต์ คุกกี้อื่นเพียงตัวเดียวคือของวิดเจ็ตป้องกันบอทของ developer portal ซึ่งอาจตั้งคุกกี้ที่จำเป็นอย่างยิ่งระหว่างเข้าสู่ระบบเพื่อแยกมนุษย์ออกจากบอท",
   "Light mode": "โหมดสว่าง",
   "Dark mode": "โหมดมืด",
@@ -3540,5 +3540,11 @@
   "Search pages": "ค้นหาหน้าเว็บ",
   "Search Trove": "ค้นหาใน Trove",
   "Close search": "ปิดการค้นหา",
-  "Search the site": "ค้นหาในเว็บไซต์"
+  "Search the site": "ค้นหาในเว็บไซต์",
+  "Automatic": "อัตโนมัติ",
+  "Brightness": "ความสว่าง",
+  "Winter": "ฤดูหนาว",
+  "Spring": "ฤดูใบไม้ผลิ",
+  "Summer": "ฤดูร้อน",
+  "Autumn": "ฤดูใบไม้ร่วง"
 }

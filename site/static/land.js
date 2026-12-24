@@ -818,9 +818,11 @@
       done();
     })();
   }
+  var after = null;
   function calm() { ball = null; cubes = []; bits = []; drops = []; }
   function show() {
     band.classList.add("is-ready"); alive = !reduce.matches;
+    if (after) { after(); after = null; }
     if (alive) wake(); else if (scene.rockets && env.stars > .2 && W - zone > 170) { bits = []; ac.clearRect(0, 0, W, H + OVER); burst(zone + (W - zone) * .4, navH + 44, 1); bits.forEach(function (b) { b.t = 1; }); drawBits(.42); bits = []; }
   }
   var key = "";
@@ -844,10 +846,9 @@
     ];
     paintAll(show);
   }
-  // The old picture stays on top and fades while the new light goes on beneath it.
-  function relight() {
-    if (!key) return;
-    if (!alive && !reduce.matches) { setLight(); return paintAll(show); }
+  // The old picture stays on top and fades while the new one goes on beneath it.
+  function keep() {
+    if (after) after();
     var was = document.createElement("canvas"), c = was.getContext("2d"), old = env, g;
     size(was, H, R);
     g = c.createLinearGradient(0, 0, 0, H);
@@ -855,12 +856,21 @@
     c.fillStyle = g; c.fillRect(0, 0, W, H);
     [glow, sky, ground].forEach(function (k) { c.drawImage(k, 0, 0, W, H); });
     was.className = "vx-land-was"; band.insertBefore(was, air);
-    sleep(); alive = false; setLight();
-    paintAll(function () {
-      show();
+    after = function () {
       requestAnimationFrame(function () { was.classList.add("is-gone"); });
       setTimeout(function () { was.remove(); }, 700);
-    });
+    };
+  }
+  function relight() {
+    if (!key) return;
+    if (alive || reduce.matches) keep();
+    sleep(); alive = false; setLight();
+    paintAll(show);
+  }
+  function rescene() {
+    if (!key || sceneName() === name) return;
+    if (alive || reduce.matches) keep();
+    layout();
   }
 
   var wait = 0;
@@ -875,6 +885,7 @@
   ["touchend", "touchcancel", "blur"].forEach(function (n) { window.addEventListener(n, function () { hand.on = false; hand.seen = 0; hold(false); }, { passive: true }); });
   document.addEventListener("visibilitychange", function () { if (document.hidden) sleep(); else wake(); });
   document.addEventListener("btt-tod-changed", relight);
+  document.addEventListener("btt-land-changed", rescene);
   if (window.IntersectionObserver) new IntersectionObserver(function (l) { seen = l[l.length - 1].isIntersecting; if (seen) wake(); else sleep(); }).observe(band);
   if (reduce.addEventListener) reduce.addEventListener("change", function () { sleep(); calm(); ac.clearRect(0, 0, W, H + OVER); if (key) show(); });
 

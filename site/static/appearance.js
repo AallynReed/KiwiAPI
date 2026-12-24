@@ -1,13 +1,15 @@
 /* ===========================================================================
    appearance.js - the navbar's Appearance menu, on every page.
 
-   Two choices, each kept in a first-party cookie the server reads for the first
+   Three choices, each kept in a first-party cookie the server reads for the first
    paint (native/kiwi-server/src/web/pages.rs), so the right look arrives
    without a flash:
      btt_design  voxel | classic         (switching reloads the page)
      btt_theme   auto | light | dark     (new design; applied live)
+     btt_land    a season or event       (new design; no cookie = automatic)
    On auto the palette follows Trove time. Whenever html[data-vx-tod] changes,
-   "btt-tod-changed" fires on document.
+   "btt-tod-changed" fires on document, and "btt-land-changed" does the same
+   for html[data-vx-land].
    Nothing is sent anywhere. window.BTTAppearance lets the homepage's own theme
    control and the design-feedback prompt share the same setters.
    ========================================================================== */
@@ -33,8 +35,15 @@
     return getCookie("btt_design") === "classic" ? "classic" : "voxel";
   }
 
+  function landOption(v) {
+    var o = null;
+    document.querySelectorAll("select[data-btt-land] option").forEach(function (i) { if (i.value === v) o = i; });
+    return o;
+  }
+
   function sync() {
-    var t = theme(), d = design();
+    var t = theme(), d = design(), l = getCookie("btt_land");
+    document.querySelectorAll("select[data-btt-land]").forEach(function (s) { s.value = landOption(l) ? l : "auto"; });
     document.querySelectorAll("input[data-btt-theme]").forEach(function (i) { i.checked = i.value === t; });
     document.querySelectorAll("input[data-btt-design]").forEach(function (i) { i.checked = i.value === d; });
   }
@@ -63,6 +72,16 @@
     tintBrowser();
     document.dispatchEvent(new CustomEvent("btt-tod-changed", { detail: { tod: tod } }));
   }
+  function setLand(v) {
+    var o = landOption(v), root = document.documentElement;
+    if (!o) return;
+    if (v === "auto") document.cookie = "btt_land=; Path=/; Max-Age=0; SameSite=Lax";
+    else setCookie("btt_land", v);
+    var land = o.getAttribute("data-land") || v;
+    if (root.dataset.vxLand === land) return;
+    root.dataset.vxLand = land;
+    document.dispatchEvent(new CustomEvent("btt-land-changed"));
+  }
   function setDesign(d) {
     if (d !== "voxel" && d !== "classic") return;
     setCookie("btt_design", d);
@@ -74,6 +93,7 @@
   function init() {
     document.addEventListener("change", function (e) {
       var i = e.target;
+      if (i && i.matches && i.matches("select[data-btt-land]")) return setLand(i.value);
       if (!i || i.type !== "radio" || !i.checked) return;
       if (i.hasAttribute("data-btt-theme")) setTheme(i.value);
       else if (i.hasAttribute("data-btt-design")) setDesign(i.value);
@@ -89,7 +109,7 @@
       panel.hidden = !open;
       trigger.setAttribute("aria-expanded", open ? "true" : "false");
       if (open) {
-        var first = panel.querySelector("input:checked") || panel.querySelector("input");
+        var first = panel.querySelector("select, input:checked") || panel.querySelector("input");
         if (first) first.focus();
       } else if (refocus) {
         trigger.focus();

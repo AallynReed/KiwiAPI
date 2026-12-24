@@ -338,8 +338,8 @@ function renderForgot() {
 
 // --- Dashboard -------------------------------------------------------------
 
-const TABS = ["tokens", "creators", "activity", "account", "overview", "pageviews", "events", "users", "siteusers", "config", "leaderboards", "ingest", "marketitems", "giveaways", "drops", "customart", "discord", "supporters", "claims", "mods", "codexes", "gamedata", "updates", "botstats"];
-const MASTER_TABS = new Set(["overview", "pageviews", "events", "users", "siteusers", "config", "leaderboards", "ingest", "marketitems", "giveaways", "drops", "customart", "discord", "supporters", "claims", "mods", "codexes", "gamedata", "updates", "botstats"]);
+const TABS = ["tokens", "creators", "activity", "account", "overview", "pageviews", "events", "users", "siteusers", "config", "leaderboards", "ingest", "marketitems", "giveaways", "drops", "customart", "sitetheme", "discord", "supporters", "claims", "mods", "codexes", "gamedata", "updates", "botstats"];
+const MASTER_TABS = new Set(["overview", "pageviews", "events", "users", "siteusers", "config", "leaderboards", "ingest", "marketitems", "giveaways", "drops", "customart", "sitetheme", "discord", "supporters", "claims", "mods", "codexes", "gamedata", "updates", "botstats"]);
 
 // Inline SVG icons (the portal ships no icon font). 16px, currentColor stroke.
 const ICONS = {
@@ -357,6 +357,7 @@ const ICONS = {
   ingest:       '<path d="M12 3v11m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
   drops:        '<path d="M12 3v9m0 0 3.5-3.5M12 12 8.5 8.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
   customart:    '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+  sitetheme:    '<path d="M3 5h18M3 5v15h18V5M8 3v4M16 3v4"/><path d="m7 17 3.5-5 2.5 3.5 1.5-2L17 17"/>',
   giveaways:    '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13"/><path d="M12 8S11 4 8.5 4a2 2 0 1 0 0 4H12zM12 8s1-4 3.5-4a2 2 0 1 1 0 4H12z"/>',
   discord:      '<path d="M4 6h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H9l-4 4v-4H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z"/><circle cx="9.5" cy="11.5" r="1"/><circle cx="14.5" cy="11.5" r="1"/>',
   supporters:   '<path d="M12 20.3 4.6 12.9a4.4 4.4 0 0 1 6.2-6.2l1.2 1.2 1.2-1.2a4.4 4.4 0 0 1 6.2 6.2L12 20.3Z"/>',
@@ -393,6 +394,7 @@ const TAB_META = {
   giveaways:    { group: "Admin panel · Modules", label: "Giveaways" },
   drops:        { group: "Admin panel · Modules", label: "File drops" },
   customart:    { group: "Admin panel · Modules", label: "Custom art" },
+  sitetheme:    { group: "Admin panel · Modules", label: "Site theme" },
   discord:      { group: "Admin panel · Modules", label: "Discord" },
   supporters:   { group: "Admin panel · Modules", label: "Supporters" },
   claims:       { group: "Admin panel · Modules", label: "Trove claims" },
@@ -444,6 +446,7 @@ function renderDashboard() {
           ${navItem("giveaways", true)}
           ${navItem("drops", true)}
           ${navItem("customart", true)}
+          ${navItem("sitetheme", true)}
           ${navItem("discord", true)}
           ${navItem("supporters", true)}
           ${navItem("claims", true)}
@@ -535,6 +538,7 @@ function selectTab() {
   else if (state.tab === "giveaways") renderGiveaways();
   else if (state.tab === "drops") renderDrops();
   else if (state.tab === "customart") renderCustomArt();
+  else if (state.tab === "sitetheme") renderSiteTheme();
   else if (state.tab === "discord") renderDiscord();
   else if (state.tab === "supporters") renderSupporters();
   else if (state.tab === "claims") renderClaims();
@@ -3127,6 +3131,95 @@ function openDropExtend(dropId) {
 // or deny each one (a denial emails its reason), then Release hands every approved
 // request to the worker on the server, which builds and publishes silently. Steam
 // is pushed by hand, so released requests stay listed until marked done.
+
+// The website's theme schedule (/admin/site-theme). Days are Trove days, so a
+// theme turns at the server reset. Every change re-reads the list and saves it whole.
+const themeDay = (d) => new Date(d + "T00:00:00Z").toLocaleDateString(undefined,
+  { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric" });
+
+async function saveSiteTheme(change) {
+  const { follow_events, entries } = await API.call("/admin/site-theme");
+  const body = { follow_events, entries };
+  change(body);
+  await API.call("/admin/site-theme", { method: "PUT", body });
+}
+
+async function renderSiteTheme() {
+  const pane = document.getElementById("tab-body");
+  pane.innerHTML = `<div class="loading">Loading…</div>`;
+  let data;
+  try { data = await API.call("/admin/site-theme"); }
+  catch (ex) { pane.innerHTML = `<p class="err-text">${esc(ex.message)}</p>`; return; }
+  const name = (key) => (data.themes.find((t) => t.key === key) || { label: key }).label;
+  const status = (e) => e.last_day < data.today ? '<span class="badge muted">ended</span>'
+    : e.first_day > data.today ? '<span class="badge warn">scheduled</span>' : '<span class="badge ok">showing</span>';
+
+  pane.innerHTML = `
+    <div class="card">
+      <div class="row" style="align-items:center;margin-bottom:6px">
+        <h2 style="flex:1;margin:0">Site theme</h2>
+        <button class="btn primary small" id="st-new">+ Schedule a theme</button>
+      </div>
+      <p class="hint">A theme shows from the server reset on its first day until the reset after its last day. Trove is on ${esc(themeDay(data.today))}.</p>
+      <label class="chk"><input type="checkbox" id="st-events"${data.follow_events ? " checked" : ""}> <span>Follow Trove events automatically <span class="muted">(off: only the season shows on days with nothing scheduled)</span></span></label>
+      ${data.entries.length ? `<div style="overflow-x:auto;margin-top:12px"><table>
+        <thead><tr><th>Theme</th><th>First day</th><th>Last day</th><th>Status</th><th></th></tr></thead>
+        <tbody>${data.entries.map((e) => `
+          <tr>
+            <td>${esc(name(e.theme))}</td>
+            <td>${esc(themeDay(e.first_day))}</td>
+            <td>${esc(themeDay(e.last_day))}</td>
+            <td>${status(e)}</td>
+            <td style="white-space:nowrap">
+              <button class="btn small" data-edit="${esc(e.first_day)}">Edit</button>
+              <button class="btn small danger" data-remove="${esc(e.first_day)}">Remove</button></td>
+          </tr>`).join("")}</tbody>
+      </table></div>` : `<p class="muted" style="margin-top:12px">Nothing scheduled.</p>`}
+    </div>`;
+
+  const at = (day) => data.entries.find((e) => e.first_day === day);
+  document.getElementById("st-new").addEventListener("click", () => openThemeForm(data, null));
+  document.getElementById("st-events").addEventListener("change", async (ev) => {
+    const on = ev.target.checked;
+    try { await saveSiteTheme((b) => { b.follow_events = on; }); toast("Saved.", "ok"); }
+    catch (ex) { toast(ex.message, "err"); }
+    renderSiteTheme();
+  });
+  pane.querySelectorAll("[data-edit]").forEach((b) =>
+    b.addEventListener("click", () => openThemeForm(data, at(b.dataset.edit))));
+  pane.querySelectorAll("[data-remove]").forEach((b) => b.addEventListener("click", () => {
+    const e = at(b.dataset.remove);
+    modal("Remove this theme?", `<p>${esc(name(e.theme))}, ${esc(themeDay(e.first_day))} to ${esc(themeDay(e.last_day))}.</p>`,
+      async () => {
+        await saveSiteTheme((body) => { body.entries = body.entries.filter((x) => x.first_day !== e.first_day); });
+        toast("Removed.", "ok"); renderSiteTheme();
+      }, "Remove");
+  }));
+}
+
+function openThemeForm(data, existing) {
+  modal(existing ? "Edit theme" : "Schedule a theme", `
+    <label for="st-theme">Theme</label>
+    <select id="st-theme">${data.themes.map((t) =>
+      `<option value="${esc(t.key)}"${existing && existing.theme === t.key ? " selected" : ""}>${esc(t.label)}</option>`).join("")}</select>
+    <div class="row" style="gap:12px">
+      <div style="flex:1"><label for="st-first">First day</label><input type="date" id="st-first" style="width:100%" value="${esc(existing ? existing.first_day : data.today)}"></div>
+      <div style="flex:1"><label for="st-last">Last day</label><input type="date" id="st-last" style="width:100%" value="${esc(existing ? existing.last_day : "")}"></div>
+    </div>`,
+    async () => {
+      const entry = {
+        theme: document.getElementById("st-theme").value,
+        first_day: document.getElementById("st-first").value,
+        last_day: document.getElementById("st-last").value,
+      };
+      if (!entry.first_day || !entry.last_day) throw new Error("Pick a first and a last day.");
+      await saveSiteTheme((b) => {
+        if (existing) b.entries = b.entries.filter((x) => x.first_day !== existing.first_day);
+        b.entries.push(entry);
+      });
+      toast("Saved.", "ok"); renderSiteTheme();
+    }, "Save");
+}
 
 const ART_BADGE = { pending: "warn", approved: "ok", queued: "muted", building: "muted",
                     released: "ok", failed: "warn", denied: "muted" };
