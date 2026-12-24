@@ -161,7 +161,7 @@
       const v = prOf(c);
       const pct = v != null && top > 0 ? Math.max(2, (v / top) * 100) : 0;
       const art = c.icon
-        ? `<img src="${esc(c.icon)}" alt="" width="64" height="64" loading="lazy" decoding="async" onerror="this.remove()">`
+        ? `<img src="${esc(c.icon)}" alt="" width="64" height="64" loading="lazy" decoding="async" data-img-drop>`
         : '';
       const rank = pr
         ? `${window.BTTUtil.crownHtml(pr.latest_rank)}<span class="sr-only">${esc(tr('Rank'))} </span>#${num(pr.latest_rank)}`

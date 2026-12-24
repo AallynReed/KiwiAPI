@@ -213,7 +213,7 @@
             '" role="option" aria-selected="' + (selected ? "true" : "false") +
             '" data-key="' + esc(opt.key) + '" data-name="' + esc(opt.name) + '">' +
             '<span class="dr-optimg"><img src="' + esc(img) + '" alt="" loading="lazy" ' +
-            'decoding="async" onerror="this.remove()"></span>' +
+            'decoding="async" data-img-drop></span>' +
             '<span class="dr-optname">' + esc(opt.name) + "</span>" +
             (opt.family ? '<span class="dr-optfam">' + esc(opt.family) + "</span>" : "") +
             (opt.credit ? '<span class="dr-optfam">by ' + esc(opt.credit) + "</span>" : "") +

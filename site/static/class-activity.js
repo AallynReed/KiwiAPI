@@ -421,7 +421,7 @@
       chip.className = 'cact-legend-chip' + (off ? ' off' : '');
       chip.setAttribute('aria-pressed', String(!off));
       const badge = cls.icon
-        ? `<img class="cact-legend-icon" src="${esc(cls.icon)}" alt="" loading="lazy" style="border-color:${color(cls.class_index)}" onerror="this.remove()">`
+        ? `<img class="cact-legend-icon" src="${esc(cls.icon)}" alt="" loading="lazy" style="border-color:${color(cls.class_index)}" data-img-drop>`
         : `<span class="cact-legend-sw" style="background:${color(cls.class_index)}"></span>`;
       chip.innerHTML = badge + esc(cls.name);
       chip.addEventListener('click', () => {
@@ -497,7 +497,7 @@
     if (legend) {
       legend.innerHTML = classes.map((cls) => {
         const badge = cls.icon
-          ? `<img class="cact-share-icon" src="${esc(cls.icon)}" alt="" loading="lazy" style="border-color:${color(cls.class_index)}" onerror="this.remove()">`
+          ? `<img class="cact-share-icon" src="${esc(cls.icon)}" alt="" loading="lazy" style="border-color:${color(cls.class_index)}" data-img-drop>`
           : `<span class="cact-share-sw" style="background:${color(cls.class_index)}"></span>`;
         const eff = viewEffort(cls);
         const delta = (eff == null) ? ''

@@ -10,6 +10,18 @@
     // where they matter most, since there is no hover to fall back on.
     document.addEventListener("touchstart", function () {}, { passive: true });
 
+    // ── Images that fail to load ──────────────────────────────────────────────
+    // `<img data-img-drop>` removes itself; with a selector as the value it
+    // removes the closest match. The CSP blocks inline onerror handlers, and an
+    // image's error event doesn't bubble, hence the capture phase.
+    document.addEventListener("error", function (e) {
+        const img = e.target;
+        if (!(img instanceof HTMLImageElement) || !img.hasAttribute("data-img-drop")) return;
+        const sel = img.getAttribute("data-img-drop");
+        const el = sel ? img.closest(sel) : img;
+        if (el) el.remove();
+    }, true);
+
     // ── Cross-origin data base (window.API_BASE) ──────────────────────────────
     // The website is served from its own origin (trove.aallyn.net) but the data
     // plane - every /site/* + /v1/* + /git/* endpoint - lives on the API origin
@@ -319,10 +331,10 @@
     // (decorative - the board name sits right beside it).
     function boardIconImg(uuid, cls) {
         const name = boardIconName(uuid);
-        // onerror hides the element if the archive somehow lacks this icon, so a
+        // data-img-drop removes the element if the archive somehow lacks this icon, so a
         // broken-image glyph never shows on a tile.
         return name
-            ? `<img class="${cls || "lb-board-icon"}" src="${apiUrl("/site/leaderboards/board-icon/" + name)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`
+            ? `<img class="${cls || "lb-board-icon"}" src="${apiUrl("/site/leaderboards/board-icon/" + name)}" alt="" loading="lazy" decoding="async" data-img-drop>`
             : "";
     }
 

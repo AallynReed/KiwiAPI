@@ -311,14 +311,14 @@
   const RIGGED_TYPES = { mount: 1, dragon: 1 };
 
   // Blueprint render thumbnail (lazy so only on-screen cards trigger a render);
-  // a missing/unrenderable blueprint 404s and onerror drops the image cleanly.
+  // a missing/unrenderable blueprint 404s and data-img-drop drops the image cleanly.
   function thumbHTML(e, size) {
     if (!e.blueprint) return '';
     const src = apiUrl('/site/codexes/render?blueprint=' + enc(e.blueprint)
       + '&branch=' + enc(state.branch) + (size ? '&dim=' + size : '')
       + (RIGGED_TYPES[e.codex_type] && e.path ? '&prefab=' + enc(e.path) : ''));
     return `<span class="cdx-card-img"><img loading="lazy" decoding="async" alt=""
-      src="${esc(src)}" onerror="this.closest('.cdx-card-img').remove()"></span>`;
+      src="${esc(src)}" data-img-drop=".cdx-card-img"></span>`;
   }
 
   function badge(kind, label, value, icon) {

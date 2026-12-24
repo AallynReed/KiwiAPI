@@ -117,14 +117,14 @@
   // Thumbnail for an item, reusing the codex blueprint→PNG renderer. Only items
   // we could pin to a codex model have an entry in state.images; the rest render
   // without a thumb. A stale/unrenderable blueprint 404s and the <img> removes
-  // its own wrapper via onerror, so the layout never keeps an empty box.
+  // its own wrapper via data-img-drop, so the layout never keeps an empty box.
   function thumbHTML(name, size, cls) {
     const bp = state.images[name];
     if (!bp) return '';
     const src = apiUrl('/site/codexes/render?blueprint=' + encodeURIComponent(bp)
       + '&branch=' + encodeURIComponent(state.imageBranch) + '&dim=' + size);
     return `<span class="${cls}"><img loading="lazy" decoding="async" alt=""
-      src="${esc(src)}" onerror="this.closest('.${cls}').remove()"></span>`;
+      src="${esc(src)}" data-img-drop=".${cls}"></span>`;
   }
 
   // ─── Items sidebar ─────────────────────────────────────────────────
@@ -311,7 +311,9 @@
         const src = apiUrl('/site/codexes/render?blueprint=' + encodeURIComponent(bp)
           + '&branch=' + encodeURIComponent(state.imageBranch) + '&dim=96');
         $detailThumb.innerHTML = `<img loading="lazy" decoding="async" alt=""
-          src="${esc(src)}" onerror="this.closest('#mkt-detail-thumb').hidden = true">`;
+          src="${esc(src)}">`;
+        const img = $detailThumb.querySelector('img');
+        img.onerror = () => { if (img.isConnected) $detailThumb.hidden = true; };
         $detailThumb.hidden = false;
       } else {
         $detailThumb.innerHTML = '';
