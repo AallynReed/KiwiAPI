@@ -171,8 +171,8 @@
     });
     const defs = svgEl('defs', {});
     const grad = svgEl('linearGradient', { id: 'act-grad', x1: '0', y1: '0', x2: '0', y2: '1' });
-    grad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#3fb950', 'stop-opacity': '0.32' }));
-    grad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#3fb950', 'stop-opacity': '0' }));
+    grad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': 'var(--act-fill, #3fb950)', 'stop-opacity': '0.32' }));
+    grad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': 'var(--act-fill, #3fb950)', 'stop-opacity': '0' }));
     defs.appendChild(grad);
     svg.appendChild(defs);
 

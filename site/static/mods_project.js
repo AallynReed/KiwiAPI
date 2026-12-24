@@ -1485,11 +1485,12 @@
       const onDoc = (e) => {
         if (e.target !== dlToggle && !dlToggle.contains(e.target) && !menu.contains(e.target)) close();
       };
+      const onScroll = (e) => { if (e.target !== menu) close(); };
       const close = () => {
         menu.hidden = true;
         dlToggle.setAttribute('aria-expanded', 'false');
         document.removeEventListener('click', onDoc);
-        window.removeEventListener('scroll', close, true);
+        window.removeEventListener('scroll', onScroll, true);
         window.removeEventListener('resize', close);
       };
       dlToggle.addEventListener('click', (e) => {
@@ -1500,7 +1501,7 @@
         dlToggle.setAttribute('aria-expanded', 'true');
         setTimeout(() => {
           document.addEventListener('click', onDoc);
-          window.addEventListener('scroll', close, true);
+          window.addEventListener('scroll', onScroll, true);
           window.addEventListener('resize', close);
         }, 0);
       });

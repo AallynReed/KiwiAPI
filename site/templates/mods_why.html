@@ -114,6 +114,37 @@
         /* Respect the `hidden` attribute on the auth-toggled CTA buttons - the
            global `.btn { display: ... }` rule would otherwise keep them shown. */
         .wmh-cta-actions .btn[hidden] { display: none; }
+
+        /* New design */
+        html[data-vx-tod] .wmh-main { position: relative; padding-bottom: 72px; }
+        html[data-vx-tod] .wmh-hero { padding-bottom: 0; }
+        html[data-vx-tod] .wmh-back {
+            position: absolute; top: 6px; min-height: 28px; margin: 0;
+            color: var(--vx-hero-ink-2); font-size: 1rem; font-weight: 600;
+        }
+        html[data-vx-tod] .wmh-back:hover { color: var(--vx-hero-ink); text-decoration: underline; text-underline-offset: .2em; }
+        html[data-vx-tod] .wmh-title-accent { color: inherit; }
+        html[data-vx-tod] .wmh-section { padding: 0 0 48px; }
+        html[data-vx-tod] .wmh-section-head { margin-bottom: 20px; }
+        html[data-vx-tod] .wmh-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 28px 40px; }
+        html[data-vx-tod] .wmh-card { padding: 0; border: 0; border-radius: 0; background: none; }
+        html[data-vx-tod] .wmh-card:hover { transform: none; background: none; }
+        html[data-vx-tod] .wmh-card-icon { width: auto; height: auto; margin-bottom: 8px; background: none; font-size: 1.25rem; }
+        html[data-vx-tod] .wmh-card-lead { display: block; grid-column: auto; }
+        html[data-vx-tod] .wmh-card-lead .wmh-card-icon { width: auto; height: auto; font-size: 1.25rem; }
+        html[data-vx-tod] .wmh-card h3 { font-size: 1.125rem; }
+        html[data-vx-tod] .wmh-card-lead h3 { margin-bottom: 7px; }
+        html[data-vx-tod] .wmh-card p { max-width: 62ch; color: var(--text); font-size: 1rem; }
+        html[data-vx-tod] .wmh-callout { margin-top: 0; padding: 22px; border-radius: var(--radius); background: var(--bg-card); }
+        html[data-vx-tod] .wmh-callout p { color: var(--text); }
+        html[data-vx-tod] .wmh-cta { margin-top: 48px; text-align: left; }
+        html[data-vx-tod] .wmh-cta-actions { justify-content: flex-start; }
+        html[data-vx-tod] .wmh-cta .btn { border-radius: var(--radius-sm); box-shadow: none; }
+        html[data-vx-tod] .wmh-cta .btn-primary { background: var(--accent); color: var(--vx-accent-ink); }
+        html[data-vx-tod] .wmh-cta .btn-primary:hover { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
+        @media (max-width: 760px) {
+            html[data-vx-tod] .wmh-back { position: static; min-height: 40px; margin-top: calc(-1 * var(--page-top)); }
+        }
     </style>
 </head>
 <body class="landing why-mods-page">

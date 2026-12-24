@@ -51,7 +51,10 @@
 
   function renderHistory(history) {
     if (history.length < 2) return;
-    const W = 800, H = 220, L = 64, R = 12, T = 12, B = 28;
+    const box = document.getElementById('ms-chart');
+    document.getElementById('ms-history').hidden = false;
+    const W = document.documentElement.dataset.vxTod ? Math.max(300, box.clientWidth) : 800;
+    const H = 220, L = 64, R = 12, T = 12, B = 28;
     const values = history.map((d) => d.hub_top_release + d.steam_subscriptions);
     const lo = Math.min(...values), hi = Math.max(...values);
     const span = hi - lo || 1;
@@ -69,8 +72,7 @@
         <polyline class="ms-line" points="${points}"></polyline>
         <circle class="ms-dot" cx="${x(last)}" cy="${y(values[last])}" r="3.5"></circle>
       </svg>`;
-    document.getElementById('ms-chart').innerHTML = svg;
-    document.getElementById('ms-history').hidden = false;
+    box.innerHTML = svg;
   }
 
   function cell(col, m) {

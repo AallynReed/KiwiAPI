@@ -46,19 +46,23 @@
   function onLang(fn) { RERENDER.push(fn); }
   doc.addEventListener("btt-lang-changed", function () { RERENDER.forEach(function (f) { try { f(); } catch (e) {} }); });
 
+  // The new design reads its palette; Classic keeps its own colours.
+  var VX = !!doc.documentElement.dataset.vxTod;
+  function vx(token, old) { return VX ? "var(" + token + ")" : old; }
+
   /* ── reference data ─────────────────────────────────────────────────── */
   var LIQUIDS = [
-    { key: "water", name: tr("Water"), color: "#58a6ff", icon: "fa-droplet" },
-    { key: "lava", name: tr("Lava"), color: "#ff7a45", icon: "fa-fire" },
-    { key: "choc", name: tr("Chocolate"), color: "#d08c5a", icon: "fa-mug-hot" },
-    { key: "plasma", name: tr("Plasma"), color: "#2fd4e6", icon: "fa-bolt" }
+    { key: "water", name: tr("Water"), color: vx("--el-water", "#58a6ff"), icon: "fa-droplet" },
+    { key: "lava", name: tr("Lava"), color: vx("--el-fire", "#ff7a45"), icon: "fa-fire" },
+    { key: "choc", name: tr("Chocolate"), color: vx("--tier-bronze", "#d08c5a"), icon: "fa-mug-hot" },
+    { key: "plasma", name: tr("Plasma"), color: vx("--fg-cyan", "#2fd4e6"), icon: "fa-bolt" }
   ];
   // Rarity is the codex's, and its colour is the one the game rings a fish
   // with: grey, green, blue.
   var RARITY = [
-    { name: tr("Common"), color: "#c6cfdb", mastery: 5 },
-    { name: tr("Uncommon"), color: "#3fb950", mastery: 10 },
-    { name: tr("Rare"), color: "#58a6ff", mastery: 25 }
+    { name: tr("Common"), color: vx("--tier-silver", "#c6cfdb"), mastery: 5 },
+    { name: tr("Uncommon"), color: vx("--accent-green", "#3fb950"), mastery: 10 },
+    { name: tr("Rare"), color: vx("--el-water", "#58a6ff"), mastery: 25 }
   ];
   // Index 0 is "no special rod" - the value a fish row stores.
   var RODS = [
@@ -386,17 +390,17 @@
     if (!types || !grades || !detail) return;
 
     var TYPES = [
-      { id: 0, name: tr("Quick Lure"), icon: "fa-gauge-high", color: "#ff8a3d",
+      { id: 0, name: tr("Quick Lure"), icon: "fa-gauge-high", color: vx("--accent-orange", "#ff8a3d"),
         effect: tr("Bites come in faster, so the same session gets you through more casts.") },
-      { id: 1, name: tr("Depth Lure"), icon: "fa-ruler-vertical", color: "#a371f7",
+      { id: 1, name: tr("Depth Lure"), icon: "fa-ruler-vertical", color: vx("--el-cosmic", "#a371f7"),
         effect: tr("More of what you land comes up at trophy size.") },
-      { id: 2, name: tr("Seeker Lure"), icon: "fa-magnifying-glass", color: "#f778ba",
+      { id: 2, name: tr("Seeker Lure"), icon: "fa-magnifying-glass", color: vx("--fg-pink", "#f778ba"),
         effect: tr("Better odds of an uncommon or a rare instead of a common.") }
     ];
     var GRADES = [
-      { id: 0, name: tr("Blue"), color: "#58a6ff", from: tr("Fishing skill tree"), note: tr("The plain version, and perfectly usable.") },
-      { id: 1, name: tr("Green"), color: "#3fb950", from: tr("Fishing skill tree"), note: tr("A step up from blue, from further along the tree.") },
-      { id: 2, name: tr("Yellow"), color: "#ffd166", from: tr("The turtle merchant"), note: tr("The best grade, sold by the NPC the blue tree line unlocks.") }
+      { id: 0, name: tr("Blue"), color: vx("--el-water", "#58a6ff"), from: tr("Fishing skill tree"), note: tr("The plain version, and perfectly usable.") },
+      { id: 1, name: tr("Green"), color: vx("--accent-green", "#3fb950"), from: tr("Fishing skill tree"), note: tr("A step up from blue, from further along the tree.") },
+      { id: 2, name: tr("Yellow"), color: vx("--el-air", "#ffd166"), from: tr("The turtle merchant"), note: tr("The best grade, sold by the NPC the blue tree line unlocks.") }
     ];
     var t = 2, g = 2;
 
@@ -449,13 +453,13 @@
     var NS = "http://www.w3.org/2000/svg";
 
     var KINDS = [
-      { key: "blue", color: "#58a6ff", label: tr("The blue line"),
+      { key: "blue", color: vx("--el-water", "#58a6ff"), label: tr("The blue line"),
         body: tr("Unlocks the Turtle Trawler rod and the merchant that sells the yellow lures.") },
-      { key: "pink", color: "#f778ba", label: tr("Three pink nodes"),
+      { key: "pink", color: vx("--fg-pink", "#f778ba"), label: tr("Three pink nodes"),
         body: tr("Caprian dragon fragments, one per node, spread across the branches.") },
-      { key: "orange", color: "#ff8a3d", label: tr("Three orange nodes"),
+      { key: "orange", color: vx("--accent-orange", "#ff8a3d"), label: tr("Three orange nodes"),
         body: tr("An ally, one node at a time.") },
-      { key: "white", color: "#eaf1fa", label: tr("One white node"),
+      { key: "white", color: vx("--text", "#eaf1fa"), label: tr("One white node"),
         body: tr("Raises the daily quest cap from three to six.") }
     ];
     // Branch = a chain of points out of the hub; `reward` marks which of them
@@ -536,9 +540,9 @@
     if (!randHost || !specHost || !totalOut || !node) return;
 
     var TIERS = [
-      { name: tr("Bronze"), color: "#d08c5a", ask: tr("50 commons"), marks: 175 },
-      { name: tr("Silver"), color: "#c6cfdb", ask: tr("15 uncommons"), marks: 225 },
-      { name: tr("Gold"), color: "#ffd166", ask: tr("2 rares"), marks: 275 }
+      { name: tr("Bronze"), color: vx("--tier-bronze", "#d08c5a"), ask: tr("50 commons"), marks: 175 },
+      { name: tr("Silver"), color: vx("--tier-silver", "#c6cfdb"), ask: tr("15 uncommons"), marks: 225 },
+      { name: tr("Gold"), color: vx("--tier-gold", "#ffd166"), ask: tr("2 rares"), marks: 275 }
     ];
     var picks = [0, 1, 2, 0, 1, 2];   // slots 0-2 random, 3-5 liquid-specific
     var slots = [];
@@ -895,7 +899,8 @@
       try {
         var u = new URL(location.href);
         u.searchParams.set("view", v);
-        if (v === "wiki" && tab) u.hash = tab;
+        // The first write happens while the page loads; adding a hash then would scroll past the title.
+        if (v === "wiki" && tab && (!VX || u.hash || doc.readyState === "complete")) u.hash = tab;
         history.replaceState(null, "", u.pathname + u.search + u.hash);
       } catch (e) {}
     }

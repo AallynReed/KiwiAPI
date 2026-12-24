@@ -380,6 +380,7 @@
         var ro = new ResizeObserver(drawWave);
         ro.observe(ui.seek);
       }
+      document.addEventListener('btt-tod-changed', drawWave);
     }
 
     // ── boot ───────────────────────────────────────────────────────────────
@@ -420,6 +421,7 @@
       dispose: function () {
         alive = false;
         peakToken++;
+        document.removeEventListener('btt-tod-changed', drawWave);
         try { el.pause(); } catch (e) { /* already gone */ }
         el.removeAttribute('src');
         el.load();

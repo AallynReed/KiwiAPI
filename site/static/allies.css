@@ -62,3 +62,42 @@
   .al-search { flex: 0 0 auto; }
   .al-ability { max-width: none; }
 }
+
+/* New design */
+html[data-vx-tod] .al-main { width: 100%; }
+html[data-vx-tod] .al-search { min-height: 46px; padding-block: 0; border-radius: 8px; }
+html[data-vx-tod] .al-search input { align-self: stretch; min-height: 44px; }
+html[data-vx-tod] .al-search:focus-within { box-shadow: 0 0 0 1px var(--accent); }
+html[data-vx-tod] .al-sort,
+html[data-vx-tod] .al-count { font-size: 1rem; }
+html[data-vx-tod] .al-sort select,
+html[data-vx-tod] .al-sort .btt-dd-trigger { min-height: 46px; border-radius: 8px; font-size: 1rem; }
+html[data-vx-tod] .al-wrap { overflow: visible; border-radius: 12px; }
+html[data-vx-tod] .al-table { font-size: 1rem; }
+html[data-vx-tod] .al-table thead th { top: var(--nav-h); font-size: .9375rem; letter-spacing: 0; }
+html[data-vx-tod] .al-table thead th:first-child { border-top-left-radius: 11px; }
+html[data-vx-tod] .al-table thead th:last-child { border-top-right-radius: 11px; }
+html[data-vx-tod] .al-table tbody tr:last-child { border-bottom-left-radius: 11px; border-bottom-right-radius: 11px; }
+html[data-vx-tod] .al-stats { gap: 2px 18px; }
+html[data-vx-tod] .al-stat { padding: 0; border: 0; border-radius: 0; background: none; }
+html[data-vx-tod] .al-stat-n,
+html[data-vx-tod] .al-stat-v { font-size: 1rem; }
+html[data-vx-tod] .al-name { min-width: 220px; white-space: normal; }
+html[data-vx-tod] .al-empty { text-align: left; padding: 16px 0; }
+html[data-vx-tod] .al-note { margin-inline: 0; text-align: left; font-size: 1rem; }
+@media (max-width: 760px) {
+  html[data-vx-tod] .al-main { padding-inline: 16px; }
+  html[data-vx-tod] .al-sort > span { flex: none; }
+  html[data-vx-tod] .al-sort .btt-dd-trigger { flex: 1; }
+  html[data-vx-tod] .al-table,
+  html[data-vx-tod] .al-table tbody { display: block; }
+  html[data-vx-tod] .al-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  html[data-vx-tod] .al-row:not([hidden]) { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 14px; }
+  html[data-vx-tod] .al-row:first-child { border-top: 0; }
+  html[data-vx-tod] .al-row > * { padding: 0; }
+  html[data-vx-tod] .al-name { min-width: 0; }
+  html[data-vx-tod] .al-sorted { grid-row: 1; grid-column: 2; }
+  html[data-vx-tod] .al-stats,
+  html[data-vx-tod] .al-ability { grid-column: 1 / -1; }
+  html[data-vx-tod] .al-ability:empty { display: none; }
+}

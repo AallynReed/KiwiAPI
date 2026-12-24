@@ -186,10 +186,15 @@
   padding: .55rem .7rem; border-radius: 8px; background: var(--bg-deep, #0d1117);
   border: 1px solid var(--bg-line); color: var(--text); font-size: .76rem; font-weight: 400;
   line-height: 1.45; letter-spacing: 0; text-transform: none; text-align: left; white-space: normal;
-  box-shadow: 0 10px 26px -10px rgba(0, 0, 0, .7); opacity: 0; visibility: hidden;
-  transition: opacity .14s ease; z-index: 40; pointer-events: none;
+  box-shadow: 0 10px 26px -10px rgba(0, 0, 0, .7); display: none;
+  z-index: 40; pointer-events: none;
 }
-.gb-help:hover .gb-help-tip, .gb-help:focus-within .gb-help-tip { opacity: 1; visibility: visible; }
+.gb-help:hover .gb-help-tip, .gb-help:focus-within .gb-help-tip { display: block; animation: gb-tip-in .14s ease; }
+@keyframes gb-tip-in { from { opacity: 0; } }
+@media (pointer: coarse) {
+  .gb-help::before { content: ""; position: absolute; inset: -14px; }
+  .gb-help-tip { font-size: .875rem; }
+}
 .gb-bonus-extra { color: var(--accent-blue); }
 .gb-best-tag { color: var(--accent-blue); font-weight: 700; }
 .gb-diff { color: var(--accent-red); }
@@ -261,3 +266,7 @@
 .gb-sc-modal .sc-layout { justify-content: center; }
 .gb-sc-modal .sc-chart-wrapper { flex: 0 1 auto; min-height: 0; height: auto; max-height: none; }
 .gb-sc-modal #sc-svg { width: min(1000px, calc((88vh - 160px) * 1.25)); max-width: 100%; }
+
+/* New design */
+html[data-vx-tod] .gb-table :is(th, td) { font-size: .9375rem; }
+html[data-vx-tod] :is(.gb-field-label, .gb-toggle span, .gb-chip, .gb-page-label, .gb-slider-val, .gb-state, .gb-btn-icon, .gb-page-note) { font-size: .9375rem; }

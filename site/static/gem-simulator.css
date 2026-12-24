@@ -603,3 +603,98 @@
 .gem-sim .karma-fill { height: 100%; background: #e3b341; transition: width 300ms ease-out; }
 .gem-sim .karma-fill.full { background: var(--accent-green, #3fb950); }
 @media (prefers-reduced-motion: reduce) { .gem-sim .karma-fill { transition: none; } }
+
+/* New design */
+html[data-vx-tod] .gem-sim { gap: 16px; --gs-off: color-mix(in srgb, var(--text-mute) 75%, var(--bg-card)); }
+html[data-vx-tod] .gem-sim-column { border-radius: 12px; }
+html[data-vx-tod] .gem-sim .column-header { padding: 16px 16px 0; border: 0; background: none; color: var(--text); font-size: 1.25rem; font-weight: 800; letter-spacing: -.01em; text-align: left; }
+html[data-vx-tod] .gem-sim .column-scroll-area { padding: 14px 16px 16px; }
+html[data-vx-tod] .gem-sim .panel-divider { border-top-style: solid; }
+html[data-vx-tod] .gem-sim .placeholder-text { margin-top: 20px; font-size: 1rem; font-style: normal; }
+html[data-vx-tod] .gem-sim .equipped-row-label { margin: 6px 0; font-size: 1.0625rem; text-align: left; text-shadow: none; }
+html[data-vx-tod] .gem-sim .equipped-row { gap: 24px; padding: 12px; border-style: solid !important; border-radius: 8px; }
+html[data-vx-tod] .gem-sim .slot-vertical-separator { margin: 0 -13px; border-left-style: solid; border-left-width: 1px; }
+html[data-vx-tod] .gem-sim .slot[data-has-item="true"] { border-color: var(--bg-line); }
+html[data-vx-tod] .gem-sim .equipped-slot-placeholder { opacity: .45; }
+html[data-vx-tod] .gem-sim .right-slots { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); grid-auto-rows: 60px; gap: 12px 8px; }
+html[data-vx-tod] .gem-sim .slot { width: 56px; height: 56px; }
+html[data-vx-tod] .gem-sim .item,
+html[data-vx-tod] .gem-sim .item-img-holder { width: 52px; height: 52px; }
+html[data-vx-tod] .gem-sim .equipped-row .slot { width: 64px; height: 64px; }
+html[data-vx-tod] .gem-sim .equipped-row .item,
+html[data-vx-tod] .gem-sim .equipped-row .item-img-holder { width: 60px; height: 60px; }
+html[data-vx-tod] .gem-sim .item-lv,
+html[data-vx-tod] .gem-sim .item-power { background: rgba(8, 12, 24, .88); color: #fff; font-size: 14px; line-height: 1.15; padding: 1px 4px; }
+html[data-vx-tod] .gem-sim .item-lv { top: -5px; }
+html[data-vx-tod] .gem-sim .item-power { bottom: -5px; }
+html[data-vx-tod] .gem-sim .big-slot-lv,
+html[data-vx-tod] .gem-sim .big-slot-power { background: rgba(8, 12, 24, .88); color: #fff; font-size: 14px; }
+html[data-vx-tod] .gem-sim .gem-form-row label,
+html[data-vx-tod] .gem-sim .augment-toggle-inline,
+html[data-vx-tod] .gem-sim .primordial-toggle-label,
+html[data-vx-tod] .gem-sim .totals-grid,
+html[data-vx-tod] .gem-sim .level-panel,
+html[data-vx-tod] .gem-sim .selected-stats-square { font-size: 1rem; }
+html[data-vx-tod] .gem-sim .augment-toggle-inline { min-height: 32px; gap: 10px; white-space: normal; }
+html[data-vx-tod] .gem-sim .augment-toggle-inline input[type="checkbox"] { flex: none; width: 18px; height: 18px; }
+html[data-vx-tod] .gem-sim .augment-field.disabled { opacity: 1; }
+html[data-vx-tod] .gem-sim .augment-field.disabled .slider-input { opacity: .5; }
+html[data-vx-tod] .gem-sim .augment-field.disabled .slider-value { color: var(--text-mute); }
+html[data-vx-tod] .gem-sim .slider-value { width: 40px; font-size: 1rem; }
+html[data-vx-tod] .gem-sim select,
+html[data-vx-tod] .gem-sim .btt-dd-trigger { min-height: 44px; padding: 8px 12px; border-radius: 8px; background: var(--bg-deep); font-size: 1rem; }
+html[data-vx-tod] .gem-sim .primary-btn,
+html[data-vx-tod] .gem-sim .gem-action-btn,
+html[data-vx-tod] .gem-sim .save-gem-btn { min-height: 44px; border-radius: 8px; background: transparent; font-size: 1rem; font-weight: 700; }
+html[data-vx-tod] .gem-sim .creator-generate-btn { background: var(--accent); color: var(--vx-accent-ink); }
+html[data-vx-tod] .gem-sim .primary-btn:hover:not(:disabled),
+html[data-vx-tod] .gem-sim .gem-action-btn:hover:not(:disabled),
+html[data-vx-tod] .gem-sim .save-gem-btn:hover:not(:disabled) { background: var(--accent); color: var(--vx-accent-ink); }
+html[data-vx-tod] .gem-sim .creator-generate-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 86%, var(--text)); }
+html[data-vx-tod] .gem-sim .gem-action-btn:disabled,
+html[data-vx-tod] .gem-sim .primary-btn:disabled { opacity: 1; border-color: var(--bg-line); background: var(--bg-deep); color: var(--text-mute); }
+html[data-vx-tod] .gem-sim .primordial-toggles-row { gap: 4px 12px; margin: 16px 0; padding: 0; border: 0; background: none; }
+html[data-vx-tod] .gem-sim .primordial-toggle-label { min-height: 40px; font-weight: 600; }
+html[data-vx-tod] .gem-sim .primordial-toggle-slider:after { background: var(--bg-card); }
+html[data-vx-tod] .gem-sim #gs-totals { padding: 16px 0 0; border: 0; border-top: 1px solid var(--bg-line); border-radius: 0; background: none; }
+html[data-vx-tod] .gem-sim .totals-pr { margin-bottom: 8px; color: var(--text); font-size: 1.125rem; text-align: left; }
+html[data-vx-tod] .gem-sim .totals-hr { display: none; }
+html[data-vx-tod] .gem-sim .selected-name { font-size: 1.25rem; }
+html[data-vx-tod] .gem-sim .selected-container > .selected-stats-square { padding: 0; border: 0; background: none; }
+html[data-vx-tod] .gem-sim .stat-vert-square.selected { background: color-mix(in srgb, var(--accent) 10%, var(--bg-card)) !important; }
+html[data-vx-tod] .gem-sim .stat-label span,
+html[data-vx-tod] .gem-sim .stat-augment-pct,
+html[data-vx-tod] .gem-sim .container-chip-val { font-size: 1rem; }
+html[data-vx-tod] .gem-sim .stat-label .stat-retired { font-size: .875rem; letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .gem-sim .container-chip-bar-wrap { height: 8px; border-radius: 4px; background: var(--bg-line); }
+html[data-vx-tod] .gem-sim .button-row .action-group { flex-wrap: wrap; justify-content: center; gap: 6px; }
+html[data-vx-tod] .gem-sim .action-square { width: 48px; height: 48px; background: var(--bg-deep); }
+html[data-vx-tod] .gem-sim .action-square.selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--bg-card)); box-shadow: 0 0 0 1px var(--accent); }
+html[data-vx-tod] .gem-sim .level-result.double { color: var(--accent-yellow); }
+html[data-vx-tod] .gem-sim .level-result.failed { color: var(--accent-red); }
+html[data-vx-tod] .gem-sim .level-attempt-fill.double,
+html[data-vx-tod] .gem-sim .karma-fill { background: var(--accent-yellow); }
+html[data-vx-tod] .gem-sim .karma-fill.full { background: var(--accent-green); }
+html[data-vx-tod] .gem-sim .trash-label { font-size: .9375rem; }
+html[data-vx-tod] .gem-tooltip { width: 264px; border-radius: 8px; font-size: 1rem; }
+html[data-vx-tod] .gem-tooltip-title { color: var(--text); text-align: left; }
+html[data-vx-tod] .gem-modal-overlay { background: rgba(8, 12, 24, .6); backdrop-filter: none; }
+html[data-vx-tod] .gem-modal-content { width: 380px; border-radius: 12px; text-align: left; }
+html[data-vx-tod] .gem-modal-content h3 { color: var(--text); font-size: 1.25rem; }
+html[data-vx-tod] .gem-modal-content p { font-size: 1rem; }
+html[data-vx-tod] .gem-modal-actions { justify-content: flex-end; }
+html[data-vx-tod] .gem-modal-actions button { min-height: 44px; border-radius: 8px; font-size: 1rem; }
+html[data-vx-tod] .gem-modal-actions .danger-btn { background: #b02c37; }
+html[data-vx-tod] .gem-toast-host { bottom: calc(26px + var(--vx-bar, 0px)); }
+html[data-vx-tod] .gem-toast { font-size: 1rem; }
+@media (min-width: 1081px) and (max-width: 1320px) {
+  html[data-vx-tod] .gem-sim .left-column { flex-basis: 320px; }
+  html[data-vx-tod] .gem-sim .right-column { min-width: 300px; }
+}
+@media (max-width: 1099.98px) {
+  html[data-vx-tod] .gem-sim .augment-toggle-inline,
+  html[data-vx-tod] .gem-sim .primordial-toggle-label { min-height: 44px; }
+  html[data-vx-tod] .gem-sim .slider-input { height: 44px; }
+}
+html[data-vx-tod] .gem-sim .stat-label b { margin-right: .3em; }
+html[data-vx-tod] .btt-dd-trigger:disabled { border-style: dashed; background: none; color: var(--text-mute); opacity: 1; }

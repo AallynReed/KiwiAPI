@@ -228,3 +228,49 @@
   .cs-site, .cs-shot img, .cs-visit i { transition: none; }
   .cs-site:hover .cs-shot img, .cs-site:hover .cs-visit i { transform: none; }
 }
+
+/* New design */
+html[data-vx-tod] {
+  --nd-fill-2: color-mix(in srgb, var(--text) 9%, transparent);
+}
+html[data-vx-tod] :is(.cs-shot-bar, .cs-lang, .cs-lang-note),
+html[data-vx-tod] .cs-tags li { font-size: .875rem; }
+
+html[data-vx-tod] .cs-main { max-width: var(--content-max); padding-inline: clamp(20px, 3vw, 48px); }
+html[data-vx-tod] .cs-hero { padding-bottom: 0; }
+html[data-vx-tod] .cs-list { gap: 20px; }
+html[data-vx-tod] .cs-site {
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 12px;
+}
+html[data-vx-tod] .cs-site:nth-child(even) .cs-shot { order: 0; }
+html[data-vx-tod] .cs-site:is(:hover, :focus-within) { border-color: var(--accent); box-shadow: none; }
+html[data-vx-tod] .cs-link::after { border-radius: 12px; outline-offset: -3px; }
+html[data-vx-tod] .cs-shot { border: 0; border-radius: 0; }
+html[data-vx-tod] .cs-shot-bar { display: none; }
+html[data-vx-tod] .cs-shot img { height: 100%; object-position: top; transition: none; }
+html[data-vx-tod] .cs-site:hover .cs-shot img { transform: none; }
+html[data-vx-tod] .cs-body { justify-content: center; padding: 24px 32px; }
+html[data-vx-tod] .cs-name { font-size: 1.5rem; }
+html[data-vx-tod] .cs-langs { gap: 4px 16px; margin: -6px 0 0; }
+html[data-vx-tod] .cs-lang { padding: 0; border: 0; border-radius: 0; background: none; }
+html[data-vx-tod] .cs-desc { max-width: 65ch; color: var(--text); }
+html[data-vx-tod] .cs-tags li { border: 0; background: var(--nd-fill-2); }
+html[data-vx-tod] .cs-visit { font-size: 1rem; }
+html[data-vx-tod] .cs-site:hover .cs-visit i { transform: none; }
+html[data-vx-tod] .cs-join { padding: 24px 0; border: 0; border-top: 1px solid var(--bg-line); border-radius: 0; }
+html[data-vx-tod] .cs-join-icon { display: none; }
+html[data-vx-tod] .cs-join-btn { min-height: 44px; }
+
+@media (max-width: 820px) {
+  html[data-vx-tod] .cs-site { grid-template-columns: 1fr; }
+  html[data-vx-tod] .cs-shot img { height: auto; }
+  html[data-vx-tod] .cs-body { padding: 18px 20px 20px; }
+}
+@media (max-width: 760px) {
+  html[data-vx-tod] .cs-main { max-width: none; padding-inline: 16px; }
+}

@@ -23,7 +23,7 @@
     <p class="cls-note">No gear, gems or subclass.</p>
 </section>
 {% endif %}
-{% macro level_table(t, view, hidden) %}<div class="cls-growth-scroll" data-view="{{ view }}"{{ ' hidden' if hidden else '' }}><table class="cls-growth-table"><thead><tr><th scope="col">Level</th>{% for n in t.cols %}<th scope="col">{{ n }}</th>{% endfor %}</tr></thead><tbody>{% for r in t.rows %}<tr data-level="{{ r.level }}"><th scope="row">{{ r.level }}</th>{% for v in r.cells %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% endmacro %}
+{% macro level_table(t, view, hidden) %}<div class="cls-growth-scroll" data-view="{{ view }}" tabindex="0" role="region" aria-label="Level scaling"{{ ' hidden' if hidden else '' }}><table class="cls-growth-table"><thead><tr><th scope="col">Level</th>{% for n in t.cols %}<th scope="col">{{ n }}</th>{% endfor %}</tr></thead><tbody>{% for r in t.rows %}<tr data-level="{{ r.level }}"><th scope="row">{{ r.level }}</th>{% for v in r.cells %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% endmacro %}
 {% if d.growth %}
 <section class="cls-section cls-growth">
     <div class="cls-section-head">

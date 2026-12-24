@@ -457,7 +457,7 @@
         <ul>${itemsHtml}</ul>
       </div>` : "";
 
-    let html = `<div style="margin-bottom:12px;color:var(--text-mute);font-size:12px;">${fmt("{count} of {limit} nodes active", { count: selected.size, limit: maxNodes() })}</div>`;
+    let html = `<div class="sc-count" style="margin-bottom:12px;color:var(--text-mute);font-size:12px;">${fmt("{count} of {limit} nodes active", { count: selected.size, limit: maxNodes() })}</div>`;
     html += section("stats", "Aggregated stats",
       stats.map((s) => `<li><strong>${esc(t(s.name))}:</strong> +${s.value}${s.percentage ? "%" : ""}</li>`).join(""));
     html += section("abilities", "Active abilities",

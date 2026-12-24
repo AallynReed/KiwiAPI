@@ -120,3 +120,24 @@
   .ms-total { border-right: 0; border-bottom: 1px solid var(--bg-line); }
   .ms-total:last-child { border-bottom: 0; }
 }
+
+/* New design */
+html[data-vx-tod] .ms-hero { margin-bottom: 20px; }
+html[data-vx-tod] .ms-updated { margin: 0; font-size: 1rem; }
+html[data-vx-tod] .ms-total-label { font: 600 .9375rem/1.4 'Inter', system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .ms-h2 { font-size: 1.25rem; }
+html[data-vx-tod] .ms-table { font-size: 1rem; }
+html[data-vx-tod] .ms-group { font: 600 .9375rem/1.4 'Inter', system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .ms-sort { min-height: 32px; font-size: .9375rem; }
+html[data-vx-tod] .ms-sort i { font-size: .8125rem; }
+html[data-vx-tod] .ms-chart .ms-tick { font: 14px 'Inter', system-ui, sans-serif; }
+html[data-vx-tod] :is(.ms-loading, .ms-note) { font-size: 1rem; }
+html[data-vx-tod] .ms-table td a { text-decoration: underline; text-decoration-color: var(--bg-line); text-underline-offset: .2em; }
+@media (max-width: 1099.98px) {
+  html[data-vx-tod] .ms-sort { min-height: 44px; }
+}
+@media (max-width: 760px) {
+  html[data-vx-tod] .ms-table :is(tbody td, thead tr:last-child th):first-child { position: sticky; left: 0; background: var(--bg-card); min-width: 40vw; max-width: 44vw; white-space: normal; }
+  html[data-vx-tod] .ms-table tbody tr:hover td:first-child { background: var(--bg-card-hi); }
+}
+@media (max-width: 760px) { html[data-vx-tod] .ms-main { padding-inline: 0; } }

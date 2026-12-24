@@ -33,11 +33,17 @@
   const LILYPAD = { Light: 1.155 };
   const isAlly = (item) => String(item && item.name).trim() === "Ally";
 
+  // The new design reads its palette; Classic keeps its own colours.
+  const VX = !!document.documentElement.dataset.vxTod;
+  const YELLOW = VX ? "var(--accent-yellow)" : "#fbc02d";
+  const ORANGE = VX ? "var(--accent-orange)" : "#ff9800";
+  const CYAN = VX ? "var(--el-water)" : "#00bcd4";
+  const fill = (range, pct) => { if (VX) range.style.setProperty("--val-pct", pct); };
   const TABS = [
-    { key: "pr", label: "Power Rank", icon: "fa-star", color: "#fbc02d" },
-    { key: "mastery", label: "Mastery", icon: "fa-crown", color: "#ff9800" },
+    { key: "pr", label: "Power Rank", icon: "fa-star", color: YELLOW },
+    { key: "mastery", label: "Mastery", icon: "fa-crown", color: ORANGE },
     { key: "mf", label: "Magic Find", icon: "fa-gem", color: "var(--accent-blue)" },
-    { key: "light", label: "Light", icon: "fa-sun", color: "#00bcd4" },
+    { key: "light", label: "Light", icon: "fa-sun", color: CYAN },
     { key: "pvp", label: "PvP", icon: "fa-khanda", color: "var(--accent-red)" },
   ];
 
@@ -309,6 +315,7 @@
     } else {
       const lo = cfg.min, hi = cfg.sliderMax;
       const range = h("input", { class: "calc-slider", type: "range", min: lo, max: hi, step: cfg.step || 1, value: item.currentValue, "aria-label": name, style: { "--val-pct": sliderFill(item.currentValue, lo, hi) } });
+      fill(range, sliderFill(item.currentValue, lo, hi));
       const number = h("input", { class: "calc-number", type: "number", min: lo, max: cfg.numberMax, step: cfg.step || 1, value: item.currentValue, "aria-label": name });
       const sync = (v, fromNumber) => {
         item.currentValue = v;
@@ -373,7 +380,7 @@
 
   function renderPr() {
     const strip = () => [h("span", { class: "calc-chip" }, h("b", {}, t("Mastery PR") + " "), num(prBreakdownMasteryPR()))];
-    elBody.appendChild(header("Total Power Rank", () => num(totalPR()), "#fbc02d", strip));
+    elBody.appendChild(header("Total Power Rank", () => num(totalPR()), YELLOW, strip));
     const grid = h("div", { class: "calc-grid" });
     prData.forEach((item) => {
       const isMastery = String(item.type).includes("mastery");
@@ -399,13 +406,13 @@
     const strip = () => h("div", { class: "calc-mastery-strip" },
       masteryBox("+" + (Math.min(troveMastery || 0, 500) * 0.2).toFixed(1) + "%", "fa-burst", "Damage"),
       masteryBox("+" + (Math.min(troveMastery || 0, 500) * 0.6).toFixed(1) + "%", "fa-heart", "Health"),
-      masteryBox("+" + num(Math.min(geodeMastery || 0, 100) * 10), "fa-sun", "Light", "#00bcd4"),
+      masteryBox("+" + num(Math.min(geodeMastery || 0, 100) * 10), "fa-sun", "Light", CYAN),
       masteryBox("+" + Math.max(0, Math.min(troveMastery || 0, 1000) - 500), "fa-gem", "Magic Find"));
-    elBody.appendChild(header("Total Mastery Power Rank", () => num(masteryPR()), "#ff9800", strip));
+    elBody.appendChild(header("Total Mastery Power Rank", () => num(masteryPR()), ORANGE, strip));
 
     const grid = h("div", { class: "calc-grid" });
-    grid.appendChild(masterySlider("Trove Mastery", "fa-crown", "#fbc02d", "Soft cap 1000", troveMastery, Math.max(1100, troveMastery), 2000, (v) => { troveMastery = clampN(v, 0, 2000); refresh(); }));
-    grid.appendChild(masterySlider("Geode Mastery", "fa-gem", "#00bcd4", "Soft cap 100", geodeMastery, Math.max(150, geodeMastery), 200, (v) => { geodeMastery = clampN(v, 0, 200); refresh(); }));
+    grid.appendChild(masterySlider("Trove Mastery", "fa-crown", YELLOW, "Soft cap 1000", troveMastery, Math.max(1100, troveMastery), 2000, (v) => { troveMastery = clampN(v, 0, 2000); refresh(); }));
+    grid.appendChild(masterySlider("Geode Mastery", "fa-gem", CYAN, "Soft cap 100", geodeMastery, Math.max(150, geodeMastery), 200, (v) => { geodeMastery = clampN(v, 0, 200); refresh(); }));
     elBody.appendChild(grid);
   }
   function masteryBox(val, icon, label, color) {
@@ -415,6 +422,7 @@
   }
   function masterySlider(label, icon, color, badge, value, sliderMax, numberMax, onInput) {
     const range = h("input", { class: "calc-slider", type: "range", min: 0, max: sliderMax, value, "aria-label": t(label), style: { "--val-pct": sliderFill(value, 0, sliderMax) } });
+    fill(range, sliderFill(value, 0, sliderMax));
     const number = h("input", { class: "calc-number", type: "number", min: 0, max: numberMax, value, "aria-label": t(label) });
     // The track used to stretch past its start value only because a re-render
     // recomputed max from the new value. Nothing re-renders now, so grow it here
@@ -490,9 +498,9 @@
     };
     paintBreakdown();
     liveUpdaters.push(paintBreakdown);
-    return h("div", { class: "calc-item accent", style: { "--calc-accent": "#ff9800" } },
+    return h("div", { class: "calc-item accent", style: { "--calc-accent": ORANGE } },
       h("div", { class: "calc-item-header" },
-        h("span", {}, h("i", { class: "fa-solid fa-chart-network", "aria-hidden": "true", style: { color: "#ff9800" } }), " " + t("Star Chart")),
+        h("span", {}, h("i", { class: "fa-solid fa-chart-network", "aria-hidden": "true", style: { color: ORANGE } }), " " + t("Star Chart")),
         h("span", { class: "calc-badge" }, t("MF only"))),
       h("div", { class: "calc-sc-controls" }, input),
       bd);
@@ -505,7 +513,7 @@
       if (s.bonusPct > 0) chips.push(h("span", { class: "calc-chip" }, h("b", {}, t("Bonus") + " "), "+" + s.bonusPct.toFixed(0) + "%"));
       return chips;
     };
-    elBody.appendChild(header("Total Light", () => num(lightStats().total), "#00bcd4", strip));
+    elBody.appendChild(header("Total Light", () => num(lightStats().total), CYAN, strip));
 
     const grid = h("div", { class: "calc-grid" });
     lightData.forEach((item) => {

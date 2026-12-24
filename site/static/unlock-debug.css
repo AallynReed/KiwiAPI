@@ -221,3 +221,23 @@
   .udbg-card, .udbg-warn { padding: 18px 16px; }
   .udbg-drop { padding: 30px 14px; }
 }
+
+/* New design */
+html[data-vx-tod] .udbg-main { --mp-pad: clamp(16px, 4vw, 24px); --page-w: 1180px; width: 100%; max-width: none; }
+html[data-vx-tod] .udbg-main > :not(.udbg-hero) { max-width: 760px; }
+html[data-vx-tod] .udbg-hero { padding-bottom: 0; }
+html[data-vx-tod] .udbg-warn { border-color: var(--bg-line); background: var(--bg-card); }
+html[data-vx-tod] .udbg-warn h2 { font-size: 1.1875rem; }
+html[data-vx-tod] .udbg-warn li { color: var(--text); }
+html[data-vx-tod] .udbg-card-title { font-size: 1.1875rem; }
+html[data-vx-tod] .udbg-drop { border-color: var(--text-mute); }
+html[data-vx-tod] .udbg-drop.has-file { border-color: var(--accent); }
+html[data-vx-tod] :is(.udbg-drop-hint, .udbg-clear, .udbg-status, .udbg-privacy) { font-size: 1rem; }
+html[data-vx-tod] .udbg-clear { min-height: 44px; margin-top: 4px; }
+html[data-vx-tod] .udbg-privacy { text-align: left; }
+html[data-vx-tod] .udbg-go { min-height: 48px; border-radius: var(--radius-sm); box-shadow: none; color: var(--vx-accent-ink); }
+html[data-vx-tod] .udbg-go:hover:not(:disabled) { box-shadow: none; background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
+html[data-vx-tod] .udbg-status.is-good { background: var(--bg-deep); border-color: currentcolor; }
+html[data-vx-tod] .udbg-status.is-bad { background: var(--bg-deep); border-color: currentcolor; }
+html[data-vx-tod] .udbg-after h2 { font-size: 1.1875rem; }
+html[data-vx-tod] .udbg-go:disabled { opacity: 1; background: var(--bg-deep); color: var(--text-mute); }

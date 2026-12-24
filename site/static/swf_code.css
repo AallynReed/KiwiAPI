@@ -305,3 +305,19 @@
   .swfc-close { min-width: 44px; }
   .swfc-act { padding: 8px 12px; }
 }
+
+/* New design */
+html[data-vx-tod] .swfc-modal { border-radius: var(--radius); box-shadow: var(--shadow-soft); }
+html[data-vx-tod] .swfc-title { font-size: 1.1875rem; }
+html[data-vx-tod] .swfc-meta { font-size: .9375rem; }
+html[data-vx-tod] .swfc-search input { font-size: 1rem; }
+html[data-vx-tod] :is(.swfc-none, .swfc-pkg > summary, .swfc-file, .swfc-act, .swfc-trunc) { font-size: .9375rem; }
+html[data-vx-tod] :is(.swfc-hits, .swfc-path, .swfc-code, .swfc-gutter, .swfc-src) { font-size: .875rem; }
+html[data-vx-tod] .swfc-close { min-width: 44px; min-height: 44px; }
+html[data-vx-tod] .swfc-hits { border-radius: 6px; }
+html[data-vx-tod] .swfc-c { color: var(--text-mute); }
+html[data-vx-tod] .swfc-file.is-on { background: var(--accent); color: var(--vx-accent-ink); }
+html[data-vx-tod] .swfc-file.is-on i { color: inherit; }
+@media (max-width: 1099.98px) {
+  html[data-vx-tod] :is(.swfc-act, .swfc-file, .swfc-pkg > summary) { min-height: 44px; }
+}

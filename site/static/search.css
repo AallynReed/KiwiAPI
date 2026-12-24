@@ -122,3 +122,12 @@
   position: relative; width: 100%; height: 100%;
   object-fit: contain; image-rendering: pixelated;
 }
+
+/* New design */
+html[data-vx-tod] .srch-main { width: 100%; max-width: 1240px; padding-inline: 28px; }
+html[data-vx-tod] .srch-form { width: min(720px, 100%); box-shadow: none; }
+html[data-vx-tod] .srch-submit { min-height: 44px; min-width: 52px; color: var(--vx-accent-ink); }
+html[data-vx-tod] .srch-side-title { font-size: 1rem; letter-spacing: 0; color: var(--text); }
+html[data-vx-tod] .srch-subject-count { font-size: .875rem; }
+html[data-vx-tod] .srch-summary { font-size: 1rem; }
+@media (max-width: 760px) { html[data-vx-tod] .srch-main { padding-inline: 20px; } }

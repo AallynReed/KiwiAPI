@@ -13,7 +13,7 @@ use std::sync::Arc;
 use axum::{
     Router,
     extract::State,
-    http::{HeaderMap, HeaderValue, Uri, header},
+    http::{HeaderMap, Uri},
     response::Response,
     routing::get,
 };
@@ -50,9 +50,7 @@ async fn home(Gate(flags): Gate, State(web): State<Arc<Web>>, uri: Uri, headers:
     let model = ssr::home_view(&web.api, &flags).await;
     let install = web.settings.discord_install_link().map_or(Value::from(()), Value::from);
     let ctx = vec![("discord_install_url", install), ssr(&model)];
-    let mut res = render(&web, &flags, &uri, &headers, template, ctx);
-    res.headers_mut().insert(header::VARY, HeaderValue::from_static("Cookie"));
-    res
+    render(&web, &flags, &uri, &headers, template, ctx)
 }
 
 macro_rules! ssr_page {

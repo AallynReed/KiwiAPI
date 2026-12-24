@@ -66,10 +66,10 @@
 .ab-el { font-size: .7rem; font-weight: 600; letter-spacing: .03em; text-transform: uppercase;
   padding: 3px 9px; border-radius: 999px; border: 1px solid var(--bg-line); color: var(--text-mute); }
 /* Element tints track the gem colours the game itself uses. */
-.ab-el-water { color: #7cc4ff; border-color: color-mix(in oklab, #7cc4ff 40%, transparent); }
-.ab-el-fire { color: #ff8f6b; border-color: color-mix(in oklab, #ff8f6b 40%, transparent); }
-.ab-el-air { color: #ffd166; border-color: color-mix(in oklab, #ffd166 40%, transparent); }
-.ab-el-cosmic { color: #c9a7ff; border-color: color-mix(in oklab, #c9a7ff 40%, transparent); }
+.ab-el-water { color: var(--el-water, #7cc4ff); border-color: color-mix(in oklab, #7cc4ff 40%, transparent); }
+.ab-el-fire { color: var(--el-fire, #ff8f6b); border-color: color-mix(in oklab, #ff8f6b 40%, transparent); }
+.ab-el-air { color: var(--el-air, #ffd166); border-color: color-mix(in oklab, #ffd166 40%, transparent); }
+.ab-el-cosmic { color: var(--el-cosmic, #c9a7ff); border-color: color-mix(in oklab, #c9a7ff 40%, transparent); }
 .ab-el-prismatic { color: #8ef0c8; border-color: color-mix(in oklab, #8ef0c8 40%, transparent); }
 .ab-el-who { background: var(--bg-deep); }
 .ab-el-kind { background: var(--bg-deep); color: var(--text-mute); }
@@ -103,3 +103,40 @@
   .ab-search { flex: 0 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) { .ab-chip { transition: none; } }
+
+/* New design */
+html[data-vx-tod] .ab-main { width: 100%; }
+html[data-vx-tod] .ab-tab { min-height: 44px; font-size: 1rem; white-space: nowrap; flex: 0 0 auto; }
+html[data-vx-tod] .ab-tab-n { font-size: .875rem; font-weight: 500; padding: 0; border: 0; background: none; }
+html[data-vx-tod] .ab-tab.is-on .ab-tab-n { color: var(--text-mute); }
+html[data-vx-tod] .ab-search { min-height: 46px; padding-block: 0; border-radius: 8px; }
+html[data-vx-tod] .ab-search input { align-self: stretch; min-height: 44px; }
+html[data-vx-tod] .ab-search:focus-within { box-shadow: 0 0 0 1px var(--accent); }
+html[data-vx-tod] .ab-filters { margin-bottom: 16px; gap: 8px; }
+html[data-vx-tod] .ab-chip { min-height: 40px; font-size: 1rem; border-radius: 8px; }
+html[data-vx-tod] .ab-chip.is-on { background: var(--accent); border-color: var(--accent); color: var(--vx-accent-ink); font-weight: 600; }
+html[data-vx-tod] .ab-count { font-size: 1rem; }
+html[data-vx-tod] .ab-card { border-radius: 12px; }
+html[data-vx-tod] .ab-name { font-size: 1.125rem; line-height: 1.25; }
+html[data-vx-tod] .ab-badge,
+html[data-vx-tod] .ab-badge.is-legacy { font-size: .875rem; }
+html[data-vx-tod] .ab-badge.is-legacy { padding: 0; border: 0; color: var(--accent-orange); }
+html[data-vx-tod] .ab-meta { gap: 4px 14px; }
+html[data-vx-tod] .ab-el { font-size: .9375rem; letter-spacing: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+html[data-vx-tod] .ab-el-prismatic { color: var(--accent-green); }
+html[data-vx-tod] .ab-desc { font-size: 1rem; }
+html[data-vx-tod] .ab-effects { gap: 6px; }
+html[data-vx-tod] .ab-effect { font-size: 1rem; line-height: 1.4; }
+html[data-vx-tod] .ab-phase { margin-top: 8px; font-size: .9375rem; letter-spacing: 0; color: var(--text); }
+html[data-vx-tod] .ab-phase:first-child { margin-top: 0; }
+html[data-vx-tod] .ab-empty { text-align: left; padding: 16px 0; }
+html[data-vx-tod] .ab-note { margin-inline: 0; text-align: left; font-size: 1rem; }
+@media (max-width: 1099.98px) {
+  html[data-vx-tod] .ab-chip { min-height: 44px; }
+}
+@media (max-width: 760px) {
+  html[data-vx-tod] .ab-main { padding-inline: 16px; }
+  html[data-vx-tod] .ab-tabs { flex-wrap: nowrap; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  html[data-vx-tod] .ab-tab { padding-inline: 10px; margin-bottom: 0; }
+  html[data-vx-tod] .ab-tab:first-child { padding-left: 0; }
+}

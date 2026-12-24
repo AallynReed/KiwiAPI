@@ -44,3 +44,15 @@
   .hb-card, .hb-go { transition: none; }
   .hb-card:hover .hb-go { transform: none; }
 }
+
+/* New design */
+html[data-vx-tod] .hb-card { min-height: 88px; border-radius: 12px; }
+html[data-vx-tod] .hb-icon { border: 0; border-radius: 8px; font-size: 1.125rem; }
+html[data-vx-tod] .hb-body { gap: 6px; }
+html[data-vx-tod] .hb-name { font-size: 1.125rem; font-weight: 700; }
+html[data-vx-tod] .hb-kind { font-size: .875rem; letter-spacing: 0; text-transform: none; border: 0; border-radius: 8px; }
+html[data-vx-tod] .hb-blurb { font-size: 1rem; }
+html[data-vx-tod] .hb-card:hover .hb-kind,
+html[data-vx-tod] .hb-card:hover .hb-icon { background: var(--bg-card); }
+html[data-vx-tod] .hb-go { font-size: 1rem; }
+html[data-vx-tod] .hb-empty { text-align: left; padding: 0; }

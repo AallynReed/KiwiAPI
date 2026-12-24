@@ -177,3 +177,53 @@
   .craft-node-unit { display: none; }
   .craft-row { align-items: flex-start; }
 }
+
+/* New design */
+html[data-vx-tod] .cdx-crafting-page { --craft-green: var(--accent-green); --craft-blue: var(--accent); --craft-grey: var(--text-mute); }
+html[data-vx-tod] .craft-suggest { box-shadow: 0 8px 22px color-mix(in srgb, var(--text) 14%, transparent); }
+html:is([data-vx-tod="dusk"], [data-vx-tod="night"]) .craft-suggest { box-shadow: 0 8px 22px rgba(0,0,0,.4); }
+html[data-vx-tod] .craft-suggest-item { min-height: 44px; font-size: 1rem; }
+html[data-vx-tod] .craft-suggest-amt { font-size: .9375rem; }
+html[data-vx-tod] .craft-suggest-cat { padding: 0; background: none; font-size: .9375rem; }
+html[data-vx-tod] .craft-suggest-empty { font-size: 1rem; }
+html[data-vx-tod] .craft-result { max-width: none; margin-top: 20px; padding: 0; }
+html[data-vx-tod] .craft-empty { justify-items: start; padding: 8px 0; text-align: left; }
+html[data-vx-tod] .craft-empty i { display: none; }
+html[data-vx-tod] .craft-empty p { max-width: 60ch; }
+html[data-vx-tod] .craft-panel { gap: 16px; }
+html[data-vx-tod] :is(.craft-summary, .craft-tree-wrap) { border-radius: 12px; padding: clamp(16px, 2vw, 22px); }
+html[data-vx-tod] .craft-summary-eyebrow { font-size: 1rem; letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .craft-summary-title { font-family: inherit; font-weight: 800; letter-spacing: 0; }
+html[data-vx-tod] .craft-total-num { font-family: inherit; font-size: clamp(2rem, 4vw, 2.5rem); font-weight: 800; font-variant-numeric: tabular-nums; }
+html[data-vx-tod] .craft-verdict-chip,
+html[data-vx-tod] .craft-node-tag { padding: 0; background: none; font-family: inherit; font-size: .9375rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .craft-verdict-chip { font-size: 1.0625rem; }
+html[data-vx-tod] .craft-verdict { font-size: 1rem; }
+html[data-vx-tod] .craft-costlines { gap: 0; }
+html[data-vx-tod] .craft-costline,
+html[data-vx-tod] .craft-costline.is-best { padding: 11px 0; border: 0; border-top: 1px solid var(--bg-line); border-radius: 0; background: none; }
+html[data-vx-tod] .craft-costline-label { font-size: 1rem; }
+html[data-vx-tod] .craft-costline.is-best .craft-costline-label { color: var(--text); font-weight: 600; }
+html[data-vx-tod] :is(.craft-costline-value, .craft-qty, .craft-node-cost) { font-family: inherit; font-size: 1rem; font-variant-numeric: tabular-nums; }
+html[data-vx-tod] .craft-costline-value [data-i18n] { font-size: .9375rem; }
+html[data-vx-tod] .craft-warnings li { font-size: 1rem; }
+html[data-vx-tod] .craft-tree-head h3 { font-size: 1.25rem; font-weight: 800; }
+html[data-vx-tod] :is(.craft-expand-all, .craft-collapse-all) { min-height: 40px; padding-inline: 14px; border-radius: 8px; color: var(--text); font-size: 1rem; }
+html[data-vx-tod] .craft-tree { font-size: 1rem; }
+html[data-vx-tod] .craft-row-icon { font-size: 1rem; width: 18px; }
+html[data-vx-tod] .craft-toggle { width: 28px; height: 28px; font-size: .875rem; }
+html[data-vx-tod] .craft-toggle-spacer { width: 28px; }
+html[data-vx-tod] .craft-node-unit { font-size: .9375rem; }
+html[data-vx-tod] .craft-node-cost.is-na { font-size: .9375rem; }
+@media (max-width: 1099.98px) {
+  html[data-vx-tod] :is(.craft-expand-all, .craft-collapse-all) { min-height: 44px; }
+  html[data-vx-tod] .craft-toggle { width: 44px; height: 44px; margin: -8px -6px; }
+  html[data-vx-tod] .craft-row { min-height: 44px; align-items: center; }
+}
+@media (max-width: 620px) {
+  html[data-vx-tod] .craft-row { flex-wrap: wrap; gap: 2px 12px; }
+  html[data-vx-tod] .craft-row-main { flex: 1 1 100%; }
+  html[data-vx-tod] .craft-node-name { white-space: normal; }
+  html[data-vx-tod] .craft-row-side { margin-left: auto; }
+  html[data-vx-tod] .craft-children { margin-left: 4px; padding-left: 8px; }
+}

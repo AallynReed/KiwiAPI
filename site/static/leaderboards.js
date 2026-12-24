@@ -159,7 +159,7 @@
   const CHART_COLORS = [
     '#4cc9f0', '#f72585', '#43aa8b', '#f8961e', '#b5179e',
     '#4361ee', '#f9c74f', '#7209b7', '#d62828', '#90be6d',
-  ];
+  ].map((hex, i) => `var(--chart-${i + 1}, ${hex})`);
 
   // Board icons + rank crowns: shared with the /player profile page via BTTUtil.
   // See _site_util.js for the icon-mapping rationale.

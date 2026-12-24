@@ -290,3 +290,76 @@ body.cdx-modal-open { overflow: hidden; }
   .cdx-modal-card { padding: 20px; }
   .cdx-modal-title { font-size: 1.3rem; }
 }
+
+/* New design */
+html[data-vx-tod] .cdx-main { padding-inline: clamp(16px, 3vw, 40px); }
+html[data-vx-tod] .cdx-hero { padding-bottom: 0; text-align: left; }
+html[data-vx-tod] .cdx-hero-inner { justify-items: start; gap: 0; }
+html[data-vx-tod] .cdx-title-row { flex-wrap: nowrap; align-items: flex-start; justify-content: flex-start; }
+html[data-vx-tod] .cdx-beta-pill { flex: none; margin-top: clamp(8px, 1.1vw, 16px); padding: 3px 10px; border: 1px solid var(--bg-line); border-radius: 8px; background: var(--bg-card); color: var(--text); font-family: inherit; font-size: .875rem; font-weight: 600; line-height: 1.3; letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .cdx-hero-cta { margin: 0 0 16px; }
+html[data-vx-tod] .cdx-hero-link { min-height: 44px; border-color: var(--bg-line); border-radius: 8px; background: var(--bg-card); font-size: 1rem; }
+html[data-vx-tod] .cdx-hero-link:hover { border-color: var(--accent); background: var(--bg-card); transform: none; }
+html[data-vx-tod] .cdx-controls { margin: 0; padding: 16px; border-radius: 12px; }
+html[data-vx-tod] .cdx-search-icon { font-size: 1rem; }
+html[data-vx-tod] .cdx-search-input { min-height: 44px; border-radius: 8px; font-family: inherit; font-size: 1rem; }
+html[data-vx-tod] .cdx-search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+html[data-vx-tod] .cdx-branch { gap: 6px; padding: 0; border: 0; border-radius: 0; background: none; }
+html[data-vx-tod] :is(.cdx-branch-btn, .cdx-tab) { min-height: 40px; border: 1px solid var(--bg-line); border-radius: 8px; background: var(--bg-deep); color: var(--text); font-family: inherit; font-size: 1rem; }
+html[data-vx-tod] .cdx-branch-btn { min-height: 44px; }
+html[data-vx-tod] :is(.cdx-branch-btn, .cdx-tab):hover { border-color: var(--accent); }
+html[data-vx-tod] :is(.cdx-branch-btn, .cdx-tab).active { border-color: var(--accent); background: var(--accent); color: var(--vx-accent-ink); }
+html[data-vx-tod] .cdx-tab-count { padding: 0; background: none; font-size: .9375rem; }
+html[data-vx-tod] .cdx-tab.active .cdx-tab-count { background: none; color: inherit; }
+html[data-vx-tod] .cdx-field-label { font-family: inherit; font-size: .9375rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .cdx-select { min-height: 44px; border-radius: 8px; font-family: inherit; font-size: 1rem; }
+html[data-vx-tod] .cdx-results-meta { font-size: 1rem; }
+html[data-vx-tod] .cdx-card { border-radius: 12px; font-family: inherit; }
+html[data-vx-tod] .cdx-card:hover { border-color: var(--accent); background: var(--bg-card); transform: none; }
+html[data-vx-tod] .cdx-card-img { border: 0; }
+html[data-vx-tod] .cdx-card-name { font-family: inherit; font-size: 1.0625rem; font-weight: 700; }
+html[data-vx-tod] .cdx-card-cat { font-size: .9375rem; }
+html[data-vx-tod] :is(.cdx-chip, .cdx-chip[class*="cdx-type-"]) { padding: 0; background: none; color: var(--text-mute); font-family: inherit; font-size: .9375rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .cdx-chip::first-letter { text-transform: uppercase; }
+html[data-vx-tod] .cdx-card-badges { gap: 4px 12px; }
+html[data-vx-tod] .cdx-badge { gap: 6px; padding: 0; background: none; font-family: inherit; font-size: .9375rem; font-variant-numeric: tabular-nums; }
+html[data-vx-tod] .cdx-badge i { font-size: .875rem; }
+html[data-vx-tod] .cdx-trade { font-size: .9375rem; }
+html[data-vx-tod] .cdx-load-more { min-height: 44px; border-radius: 8px; font-family: inherit; font-size: 1rem; }
+html[data-vx-tod] .cdx-load-more:hover:not(:disabled) { border-color: var(--accent); background: var(--bg-card); }
+html[data-vx-tod] .cdx-load-more:disabled { opacity: 1; color: var(--text-mute); }
+html[data-vx-tod] :is(.cdx-loading, .cdx-empty, .cdx-error) { font-size: 1rem; text-align: left; }
+html[data-vx-tod] .cdx-source { max-width: 78ch; margin-inline: 0; font-size: 1rem; text-align: left; }
+html[data-vx-tod] .cdx-modal-backdrop { background: rgba(6, 12, 22, .6); backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-vx-tod] .cdx-modal-card { border-radius: 12px; box-shadow: 0 18px 50px rgba(6, 12, 22, .3); }
+html[data-vx-tod] .cdx-modal-close { width: 44px; height: 44px; border-radius: 8px; color: var(--text); }
+html[data-vx-tod] .cdx-modal-close:hover { border-color: var(--accent); }
+html[data-vx-tod] .cdx-modal-head { margin-right: 54px; }
+html[data-vx-tod] .cdx-modal-title { font-family: inherit; font-weight: 800; }
+html[data-vx-tod] :is(.cdx-modal-cat, .cdx-modal-desc) { font-size: 1rem; }
+html[data-vx-tod] .cdx-modal-img { border: 0; }
+html[data-vx-tod] .cdx-facts { gap: 12px 28px; }
+html[data-vx-tod] .cdx-fact { min-width: 0; padding: 0; border: 0; background: none; }
+html[data-vx-tod] .cdx-fact i { color: var(--text-mute); }
+html[data-vx-tod] .cdx-fact-v { font-family: inherit; font-size: 1.25rem; font-weight: 800; }
+html[data-vx-tod] .cdx-fact-l { font-size: .9375rem; letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .cdx-sec-title { font-family: inherit; font-size: 1.0625rem; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--text); }
+html[data-vx-tod] :is(.cdx-stat-val, .cdx-craft-amt, .cdx-level-n) { font-family: inherit; font-size: 1rem; font-variant-numeric: tabular-nums; }
+html[data-vx-tod] :is(.cdx-craft-amt, .cdx-level-n) { color: var(--text-mute); }
+html[data-vx-tod] :is(.cdx-stat-name, .cdx-ability, .cdx-ability-desc, .cdx-craft-name, .cdx-req, .cdx-level-bits) { font-size: 1rem; }
+html[data-vx-tod] :is(.cdx-stat-slot, .cdx-craft-tag) { padding: 0; background: none; font-size: .9375rem; letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .cdx-ability i { margin-top: 5px; }
+html[data-vx-tod] .cdx-ref-k { font-family: inherit; font-size: .9375rem; letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .cdx-ref code { border: 0; border-radius: 8px; font-size: .875rem; }
+@media (max-width: 1099.98px) {
+  html[data-vx-tod] .cdx-tab { min-height: 44px; }
+}
+@media (max-width: 760px) {
+  html[data-vx-tod] .cdx-main { width: 100%; max-width: 100%; }
+  html[data-vx-tod] .cdx-controls { padding: 14px; }
+  html[data-vx-tod] .cdx-tabs { flex-wrap: nowrap; margin-inline: -14px; padding: 2px 14px; overflow-x: auto; scrollbar-width: none; }
+  html[data-vx-tod] .cdx-tab { flex: none; }
+  html[data-vx-tod] .cdx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-vx-tod] .cdx-card { padding: 12px; }
+}
+html[data-vx-tod] .cdx-modal-img img { width: 240px; max-width: 100%; }

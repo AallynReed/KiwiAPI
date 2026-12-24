@@ -424,3 +424,97 @@
   color: var(--accent-yellow);
   white-space: nowrap;
 }
+
+/* New design */
+html[data-vx-tod] .market-page { --an-up: var(--accent-green); --an-down: var(--accent-red); --an-med: var(--accent); --an-band: color-mix(in srgb, var(--accent) 18%, transparent); --an-vol: color-mix(in srgb, var(--text-mute) 40%, transparent); --an-evt: color-mix(in srgb, var(--accent-orange) 14%, transparent); --an-evt-line: var(--accent-orange); --an-cmp: var(--accent-purple); --an-ma: var(--text-mute); }
+html[data-vx-tod] .mkt-viewtabs { gap: 8px; max-width: 100%; margin: 0 0 20px; padding: 0; border: 0; border-radius: 0; background: none; }
+html[data-vx-tod] .mkt-viewtab { min-height: 44px; padding: 0 16px; border: 1px solid var(--bg-line); border-radius: 8px; background: var(--bg-card); font-size: 1rem; }
+html[data-vx-tod] .mkt-viewtab.active { border-color: var(--accent); background: var(--accent); color: var(--vx-accent-ink); }
+html[data-vx-tod] .mkt-viewtab:focus-visible { outline-offset: -4px; }
+html[data-vx-tod] .mkt-viewtab.active:focus-visible { outline-color: var(--vx-accent-ink); }
+html[data-vx-tod] :is(#mkt-view-analytics, #mkt-view-fees, #mkt-view-credits) { max-width: none; padding: 0; gap: 16px; }
+html[data-vx-tod] .mkt-an-controls { justify-content: flex-start; }
+html[data-vx-tod] .mkt-an-field { font-size: 1rem; }
+html[data-vx-tod] .mkt-an-select { min-height: 44px; font-size: 1rem; }
+html[data-vx-tod] .mkt-an-controls .mkt-an-select { background: var(--bg-card); }
+html[data-vx-tod] .mkt-an-pulse { gap: 16px 24px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); padding: 4px 0 8px; }
+html[data-vx-tod] .mkt-an-kpi { gap: 2px; padding: 0; border: 0; border-radius: 0; background: none; }
+html[data-vx-tod] .mkt-an-kpi-label { font-size: 1rem; letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .mkt-an-kpi-label i { display: none; }
+html[data-vx-tod] .mkt-an-kpi-value { font-family: inherit; font-size: 1.5rem; font-weight: 800; line-height: 1.25; }
+html[data-vx-tod] .mkt-an-kpi-sub { font-size: .9375rem; }
+html[data-vx-tod] .mkt-an-kpi-btn:hover .mkt-an-kpi-sub { text-decoration: underline; }
+html[data-vx-tod] .mkt-an-block { border-radius: 12px; }
+html[data-vx-tod] .mkt-an-title { font-size: 1.25rem; font-weight: 800; }
+html[data-vx-tod] :is(.mkt-an-sub, .mkt-an-empty, .mkt-an-hint) { max-width: 75ch; font-size: 1rem; }
+html[data-vx-tod] .mkt-an-conf { padding: 0; border: 0; font-family: inherit; font-size: .9375rem; }
+html[data-vx-tod] .mkt-an-mcol { gap: 0; }
+html[data-vx-tod] .mkt-an-mcol-title { font-size: 1rem; letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .mkt-an-mrow { min-height: 44px; padding: 8px 0; border-top: 1px solid var(--bg-line); border-radius: 0; font-size: 1rem; }
+html[data-vx-tod] .mkt-an-mrow:hover { background: none; }
+html[data-vx-tod] .mkt-an-mrow:hover .mkt-an-mrow-name { text-decoration: underline; }
+html[data-vx-tod] :is(.mkt-an-mrow-med, .mkt-an-chg, .mkt-an-meter-pct, .mkt-an-num) { font-family: inherit; font-size: 1rem; font-variant-numeric: tabular-nums; }
+html[data-vx-tod] .mkt-an-table { font-size: 1rem; }
+html[data-vx-tod] .mkt-an-table th { padding: 8px 12px 8px 0; font-size: .9375rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .mkt-an-table td { padding: 10px 12px 10px 0; border-color: var(--bg-line); }
+html[data-vx-tod] .mkt-an-table :is(th, td):last-child { padding-right: 0; }
+html[data-vx-tod] .mkt-an-deal-name { min-width: 150px; }
+html[data-vx-tod] .mkt-an-link { min-height: 24px; }
+html[data-vx-tod] .mkt-an-link:hover { color: var(--accent); }
+html[data-vx-tod] .mkt-an-volcell { padding-left: 12px; }
+html[data-vx-tod] .mkt-an-volbar { inset: 6px auto 6px 0; border-radius: 4px; }
+html[data-vx-tod] .mkt-an-meter-track { background: var(--bg-deep); }
+html[data-vx-tod] .mkt-an-suggest { box-shadow: 0 8px 22px color-mix(in srgb, var(--text) 14%, transparent); }
+html:is([data-vx-tod="dusk"], [data-vx-tod="night"]) .mkt-an-suggest { box-shadow: 0 8px 22px rgba(0,0,0,.4); }
+html[data-vx-tod] :is(.mkt-an-suggest-item, .mkt-an-suggest-empty) { min-height: 40px; font-size: 1rem; }
+html[data-vx-tod] .mkt-an-chart-legend { font-size: .9375rem; }
+html[data-vx-tod] .mkt-an-tip { background: var(--bg-card); box-shadow: 0 4px 14px color-mix(in srgb, var(--text) 14%, transparent); font-size: .9375rem; }
+html:is([data-vx-tod="dusk"], [data-vx-tod="night"]) .mkt-an-tip { box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+html[data-vx-tod] .mkt-an-tip-when { font-size: .875rem; }
+html[data-vx-tod] .mkt-an-tip-row b { font-family: inherit; }
+html[data-vx-tod] .mkt-an-svg .mkt-an-hoverline { stroke: var(--text-mute); }
+html[data-vx-tod] .mkt-an-gapline { stroke: var(--text-mute); opacity: 1; }
+html[data-vx-tod] .mkt-an-grid { stroke: var(--bg-line); }
+html[data-vx-tod] :is(.mkt-an-ytick, .mkt-an-xtick, .mkt-an-band-lbl) { font-family: inherit; font-size: 11.5px; }
+html[data-vx-tod] .mkt-an-chart-meta { font-size: .9375rem; }
+html[data-vx-tod] .mkt-sig-market-card,
+html[data-vx-tod] .mkt-sig-market-card.is-alarm { margin-bottom: 0; padding: 0 0 14px; border: 0; border-radius: 0; background: none; }
+html[data-vx-tod] .mkt-sig-market-label { font-size: 1rem; letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] :is(.mkt-sig-market-read, .mkt-sig-market-stats, .mkt-sig-none) { font-size: 1rem; }
+html[data-vx-tod] .mkt-sig-market-stats strong { font-family: inherit; }
+html[data-vx-tod] .mkt-sig-list { gap: 0; }
+html[data-vx-tod] .mkt-sig-row { padding: 14px 0; border: 0; border-top: 1px solid var(--bg-line); border-radius: 0; background: none; }
+html[data-vx-tod] .mkt-sig-icon { background: var(--bg-deep); font-size: 1rem; }
+html[data-vx-tod] .mkt-sig-name { font-size: 1rem; }
+html[data-vx-tod] .mkt-sig-name:hover { color: var(--accent); }
+html[data-vx-tod] .mkt-sig-read { font-size: 1rem; }
+html[data-vx-tod] .mkt-sig-chips { gap: 4px 16px; }
+html[data-vx-tod] .mkt-sig-chip { padding: 0; border: 0; background: none; font-size: .9375rem; }
+html[data-vx-tod] :is(.mkt-sig-chip strong, .mkt-sig-pct) { font-family: inherit; }
+html[data-vx-tod] .mkt-sig-pct { font-size: 1.125rem; }
+html[data-vx-tod] :is(.mkt-sig-base, .mkt-sig-excess, .mkt-sig-scanned) { font-size: .9375rem; opacity: 1; }
+@media (max-width: 760px) {
+  html[data-vx-tod] .mkt-an-table { min-width: 620px; }
+  html[data-vx-tod] .mkt-an-chart-wrap { overflow-x: auto; }
+  html[data-vx-tod] .mkt-an-svg { width: 720px; }
+  html[data-vx-tod] .mkt-an-link { min-height: 44px; }
+  html[data-vx-tod] .mkt-an-suggest-item { min-height: 44px; }
+}
+@media (max-width: 560px) {
+  html[data-vx-tod] .mkt-viewtabs { gap: 6px; }
+  html[data-vx-tod] .mkt-viewtab { padding: 0 11px; }
+  html[data-vx-tod] .mkt-an-block { padding: 16px 14px; }
+  html[data-vx-tod] .mkt-an-pulse { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-vx-tod] .mkt-an-mrow { flex-wrap: wrap; gap: 0 10px; }
+  html[data-vx-tod] .mkt-an-mrow-name { flex: 1 1 100%; white-space: normal; }
+}
+html[data-vx-tod] .mkt-an-sortbtn { position: relative; }
+html[data-vx-tod] .mkt-an-caret { position: absolute; left: 100%; top: .25em; }
+html[data-vx-tod] .mkt-an-num .mkt-an-caret { left: auto; right: calc(100% + 4px); margin: 0; }
+html[data-vx-tod] .mkt-an-item-wrap { min-width: 270px; }
+@media (max-width: 1099.98px) {
+  html[data-vx-tod] :is(.mkt-an-ytick, .mkt-an-xtick, .mkt-an-band-lbl) { font-size: 16.5px; }
+}
+@media (max-width: 620px) {
+  html[data-vx-tod] .mkt-an-item-wrap { min-width: 0; }
+}

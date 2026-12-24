@@ -1,0 +1,51 @@
+/* The App page of the new design (templates/app_voxel.html). */
+.ap-main { max-width: 1184px; margin: 0 auto; padding: var(--page-top) 28px 72px; }
+.ap-main h2 { margin: 0 0 14px; font-size: 1.75rem; font-weight: 800; letter-spacing: -.02em; }
+
+.ap-downloads { display: grid; width: min(760px, 100%); grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ap-downloads .download-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--vx-ink);
+  color: var(--vx-bg);
+  text-decoration: none;
+}
+.ap-downloads .download-item[hidden] { display: none; }
+.ap-downloads .download-item:hover { background: color-mix(in srgb, var(--vx-ink) 86%, var(--vx-bg)); color: var(--vx-bg); }
+.ap-downloads .download-item[data-platform] .download-item-icon { width: 28px; color: inherit; font-size: 1.5rem; text-align: center; }
+.ap-downloads .download-item-text { flex: 1; min-width: 0; font-size: 1rem; }
+.ap-downloads .download-item-text strong { display: block; color: inherit; font-size: 1.125rem; }
+.ap-downloads .download-item-version { color: inherit; font-size: .9375rem; }
+.ap-downloads .download-item .download-item-arrow { color: inherit; opacity: 1; transform: none; }
+.ap-downloads .download-status { grid-column: 1 / -1; padding: 0; border: 0; background: none; }
+.ap-downloads .download-status-msg { margin: 0; color: var(--text); font-size: 1rem; }
+.ap-page .release-info { min-height: 1.6em; margin: 16px 0 0; color: var(--text-mute); font-size: 1rem; text-align: left; }
+.ap-page .release-info .ok { color: var(--accent-green); }
+.ap-links { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 4px 0 0; }
+.ap-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.ap-links a:hover { color: var(--text); }
+
+.ap-part { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 48px; align-items: center; margin-top: 64px; }
+.ap-part ul { margin: 0; padding: 0; list-style: none; }
+.ap-part li { padding: 11px 0; border-top: 1px solid var(--bg-line); color: var(--text); font-size: 1.0625rem; line-height: 1.45; }
+.ap-part li:first-child { border-top: 0; }
+.ap-shot { display: block; border: 1px solid var(--bg-line); border-radius: 12px; overflow: hidden; }
+.ap-shot img { display: block; width: 100%; height: auto; }
+
+.ap-more { margin-top: 72px; }
+.ap-more dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; margin: 0; }
+.ap-more dl > div { padding: 16px 0; border-top: 1px solid var(--bg-line); }
+.ap-more dt { color: var(--text); font-size: 1.0625rem; font-weight: 700; }
+.ap-more dd { margin: 4px 0 0; color: var(--text-mute); font-size: 1rem; line-height: 1.5; }
+
+@media (max-width: 820px) {
+  .ap-main { padding-inline: 20px; }
+  .ap-part { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 48px; }
+  .ap-more dl { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) { .ap-downloads { grid-template-columns: minmax(0, 1fr); } }

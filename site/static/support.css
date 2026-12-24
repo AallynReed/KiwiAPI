@@ -271,3 +271,35 @@ button.sp-free-card.copied {
 }
 
 
+/* New design */
+html[data-vx-tod] .sp-hero { padding-bottom: 0; text-align: left; }
+html[data-vx-tod] .sp-hero-inner { display: block; }
+html[data-vx-tod] .sp-cards { margin: 0 0 56px; }
+html[data-vx-tod] .sp-card { padding: 20px; background: var(--bg-card); border-color: var(--bg-line); border-radius: 12px; }
+html[data-vx-tod] :is(.sp-card, .sp-free-card):hover { background: var(--bg-deep); border-color: var(--accent); color: var(--text); transform: none; }
+html[data-vx-tod] .sp-card-icon { width: 56px; height: 56px; border-radius: 8px; font-size: 1.6rem; }
+html[data-vx-tod] .sp-card-paypal .sp-card-icon { background: #003087; color: #fff; }
+html[data-vx-tod] .sp-card-kofi .sp-card-icon { background: #ff5e5b; color: #1a1013; }
+html[data-vx-tod] .sp-card-bmac .sp-card-icon { background: #ffdd00; color: #1a1613; }
+html[data-vx-tod] :is(.sp-card-desc, .sp-bullet p, .sp-free-card span span) { font-size: 1rem; line-height: 1.5; }
+html[data-vx-tod] .sp-card-arrow { color: var(--text-mute); }
+html[data-vx-tod] .sp-card:hover .sp-card-arrow { color: var(--accent); }
+html[data-vx-tod] .sp-section-title { font-size: 1.75rem; }
+html[data-vx-tod] .sp-bullets { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 28px 48px; }
+html[data-vx-tod] .sp-bullet { grid-template-columns: 32px minmax(0, 60ch); padding: 0; background: none; border: 0; border-radius: 0; }
+html[data-vx-tod] :is(.sp-bullet, .sp-free-card) > i { color: var(--accent); }
+html[data-vx-tod] .sp-bullet > i { font-size: 1.35rem; }
+html[data-vx-tod] .sp-bullet h3 { font-size: 1.125rem; }
+html[data-vx-tod] .sp-free { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+html[data-vx-tod] .sp-free-card { padding: 20px; background: var(--bg-card); border-color: var(--bg-line); }
+html[data-vx-tod] .sp-free-card strong { font-size: 1.125rem; }
+html[data-vx-tod] button.sp-free-card.copied { background: var(--bg-card); border-color: var(--accent-green); }
+html[data-vx-tod] .copied strong { color: var(--accent-green); }
+html[data-vx-tod] :is(.sp-supporters-lead, .sp-supporter) { font-size: 1rem; }
+html[data-vx-tod] .sp-supporter { background: var(--bg-card); border-color: var(--bg-line); }
+html[data-vx-tod] .sp-supporter::before { color: var(--accent-red); font-size: .875rem; }
+html[data-vx-tod] .sp-thanks { text-align: left; }
+@media (max-width: 600px) {
+  html[data-vx-tod] .sp-card { grid-template-columns: 56px 1fr auto; gap: 16px; }
+  html[data-vx-tod] .sp-section-title { font-size: 1.5rem; }
+}

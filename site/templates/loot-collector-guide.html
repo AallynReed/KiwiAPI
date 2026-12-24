@@ -237,6 +237,55 @@
         }
         .lcg-cta h2 { font-family: "Space Grotesk", Inter, sans-serif; font-size: var(--type-h3); margin: 0 0 18px; }
         .lcg-cta-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+        /* New design */
+        html[data-vx-tod] :is(.lcg-chip, .lcg-rank, .lcg-mpill, .lcg-mverdict, .lcg-mterse, .lcg-mfoot, .lcg-anno-key) { font-size: .9375rem; }
+        html[data-vx-tod] .lcg-secnav a { font-size: .9375rem; }
+        html[data-vx-tod] :is(.lcg-h2, .lcg-h3) { font-family: inherit; font-weight: 800; }
+        html[data-vx-tod] :is(.lcg-table, .lcg-anno-val) { font-size: 1rem; }
+        html[data-vx-tod] .lcg-table th { font-size: .875rem; }
+        html[data-vx-tod] .lcg-table th { text-transform: none; letter-spacing: 0; }
+        html[data-vx-tod] .lcg-table th { font-family: inherit; letter-spacing: 0; }
+        html[data-vx-tod] :is(.lcg-act-card p, .lcg-recipe p) { font-size: 1rem; }
+        html[data-vx-tod] :is(.lcg-rank, .lcg-mpill, .lcg-mverdict, .lcg-anno-key) { font-family: inherit; letter-spacing: 0; }
+        html[data-vx-tod] :is(.lcg-recipe h3, .lcg-cta h2) { font-family: inherit; font-weight: 800; }
+        html[data-vx-tod] .lcg-page { --lcg-collect: var(--accent-red); --lcg-keep: var(--accent-green); --lcg-unlock: var(--accent-orange); --lcg-hide: var(--text-mute); }
+        html[data-vx-tod] .lcg-main { max-width: 1120px; padding-inline: clamp(16px, 4vw, 40px); }
+        html[data-vx-tod] .lcg-hero { padding-bottom: 1.2rem; }
+        html[data-vx-tod] .lcg-title span { color: inherit; }
+        html[data-vx-tod] .lcg-hero-chips { gap: .4rem 1.4rem; margin-bottom: 1.2rem; }
+        html[data-vx-tod] .lcg-chip { padding: 0; border: 0; background: none; font-size: 1rem; }
+        html[data-vx-tod] .lcg-chip i { color: var(--text-mute); }
+        html[data-vx-tod] .lcg-page main .btn { min-height: 44px; padding: 0 18px; border-radius: 8px; box-shadow: none; }
+        html[data-vx-tod] .lcg-page main .btn:hover { transform: none; }
+        html[data-vx-tod] .lcg-page main .btn-primary { background: var(--accent); color: var(--vx-accent-ink); }
+        html[data-vx-tod] .lcg-page main .btn-ghost { background: var(--bg-card); }
+        html[data-vx-tod] .lcg-secnav { top: var(--nav-h); background: var(--bg-base); }
+        html[data-vx-tod] .lcg-secnav a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border: 1px solid var(--bg-line); border-radius: 8px; background: var(--bg-card); color: var(--text); font-size: 1rem; }
+        html[data-vx-tod] .lcg-secnav a:hover { border-color: var(--accent); }
+        html[data-vx-tod] .lcg-section { scroll-margin-top: calc(var(--nav-h) + 100px); }
+        html[data-vx-tod] :is(.lcg-h2, .lcg-cta h2) { font-size: clamp(1.6rem, 1.6vw + 1rem, 2.1rem); font-weight: 800; }
+        html[data-vx-tod] .lcg-h3 { font-size: 1.1875rem; }
+        html[data-vx-tod] :is(.lcg-p, .lcg-list, .lcg-note) { font-size: 1.0625rem; }
+        html[data-vx-tod] .lcg-page code { font-size: .9375em; font-variant-ligatures: none; }
+        html[data-vx-tod] .lcg-page .lcg-rule { font-size: 1rem; }
+        html[data-vx-tod] .lcg-table th { font-size: .9375rem; font-weight: 600; }
+        html[data-vx-tod] .lcg-act-card h3 { font-size: 1.125rem; }
+        html[data-vx-tod] .lcg-rank { border-radius: 8px; background: var(--bg-card); font-size: 1rem; }
+        html[data-vx-tod] .lcg-rank b { opacity: 1; }
+        html[data-vx-tod] .lcg-mock { border-radius: 12px; }
+        html[data-vx-tod] .lcg-page code.lcg-mterse { padding: 0; border: 0; background: none; color: var(--m-label); font-size: .9375rem; }
+        html[data-vx-tod] :is(.lcg-mpill, .lcg-mverdict, .lcg-mfoot) { font-size: .9375rem; }
+        html[data-vx-tod] .lcg-mrow .lcg-mpill.is-act { color: var(--tone); }
+        html[data-vx-tod] .lcg-recipe h3 { font-size: 1.125rem; }
+        html[data-vx-tod] .lcg-cta { padding-top: 2.4rem; text-align: left; }
+        html[data-vx-tod] .lcg-cta-actions { justify-content: flex-start; }
+        @media (max-width: 1099.98px) {
+          html[data-vx-tod] .lcg-secnav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * clamp(16px, 4vw, 40px)); padding-inline: clamp(16px, 4vw, 40px); }
+          html[data-vx-tod] .lcg-secnav::-webkit-scrollbar { display: none; }
+          html[data-vx-tod] .lcg-secnav a { flex: none; min-height: 44px; }
+          html[data-vx-tod] .lcg-section { scroll-margin-top: calc(var(--nav-h) + 72px); }
+        }
     </style>
 </head>
 <body class="landing lcg-page">
@@ -286,19 +335,19 @@
             <p class="lcg-p" data-i18n>Every rule starts with one of these. Three are verdicts about an item; the fourth builds the list itself.</p>
             <div class="lcg-cards">
                 <div class="lcg-act-card">
-                    <h3><span class="lcg-dot" style="background:#E5484D"></span> <code>collect</code></h3>
+                    <h3><span class="lcg-dot" style="background:var(--lcg-collect, #E5484D)"></span> <code>collect</code></h3>
                     <p data-i18n>Unlocks the item, and - only if Auto Collect is on - collects it there and then. With Auto Collect off it just unlocks, and Collect All takes it when you press the button.</p>
                 </div>
                 <div class="lcg-act-card">
-                    <h3><span class="lcg-dot" style="background:#4CC38A"></span> <code>keep</code></h3>
+                    <h3><span class="lcg-dot" style="background:var(--lcg-keep, #4CC38A)"></span> <code>keep</code></h3>
                     <p data-i18n>Locks the item. A locked row is dimmed, carries a no-entry mark, and Collect All walks past it. This is how something survives the sweep.</p>
                 </div>
                 <div class="lcg-act-card">
-                    <h3><span class="lcg-dot" style="background:#F2870D"></span> <code>unlock</code></h3>
+                    <h3><span class="lcg-dot" style="background:var(--lcg-unlock, #F2870D)"></span> <code>unlock</code></h3>
                     <p data-i18n>Unlocks and stops there. Collect All will take the item when you press it, and Auto Collect leaves it alone - the one way to hand something to the button without it being swept up automatically.</p>
                 </div>
                 <div class="lcg-act-card">
-                    <h3><span class="lcg-dot" style="background:#8A929C"></span> <code>hide</code></h3>
+                    <h3><span class="lcg-dot" style="background:var(--lcg-hide, #8A929C)"></span> <code>hide</code></h3>
                     <p data-i18n>Takes the item out of the list entirely. It gets no lock, no collect and no row. Use it to stop looking at things you do not care about.</p>
                 </div>
             </div>

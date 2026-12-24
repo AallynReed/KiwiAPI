@@ -1509,10 +1509,10 @@
     // Render rows. Shift-click → set as comparison pick A; ordinary
     // click → set as B. A "Compare A↔B" row at the top fires the diff.
     $history.innerHTML = `
-      <div class="up-history-row" id="up-history-cta" style="cursor: default; background: rgba(76,201,240,.08); border-color: rgba(76,201,240,.30);">
+      <div class="up-history-row" id="up-history-cta" style="cursor: default; background: var(--nd-fill, rgba(76,201,240,.08)); border-color: var(--nd-line, rgba(76,201,240,.30));">
         <span class="up-history-type" style="background: transparent; color: var(--accent-blue, #4cc9f0);">A↔B</span>
         <span class="up-history-tag" id="up-history-cta-label"></span>
-        <button type="button" class="up-detail-download" id="up-history-go" style="padding: 6px 12px; font-size: .76rem;">
+        <button type="button" class="up-detail-download" id="up-history-go" style="padding: 6px 12px; font-size: var(--up-cta-size, .76rem);">
           <i class="fa-solid fa-code-compare" aria-hidden="true"></i> ${esc(t('Compare'))}
         </button>
         <span></span>
@@ -1976,20 +1976,23 @@
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
     g.clearRect(0, 0, width, height);
     const mid = height / 2;
+    const ink = getComputedStyle(canvas);
     if (!_peaks) {
       // Nothing decoded yet - a flat rule reads as "loading", not as silence.
-      g.fillStyle = 'rgba(255,255,255,.10)';
+      g.fillStyle = ink.getPropertyValue('--up-wave-idle').trim() || 'rgba(255,255,255,.10)';
       g.fillRect(0, mid - 0.5, width, 1);
       return;
     }
     const columns = Math.max(1, Math.floor(width / 2));
-    g.fillStyle = 'rgba(255,255,255,.28)';
+    g.fillStyle = ink.getPropertyValue('--up-wave').trim() || 'rgba(255,255,255,.28)';
     for (let x = 0; x < columns; x++) {
       const peak = _peaks[Math.floor(x * _peaks.length / columns)] || 0;
       const h = Math.max(1, peak * (height - 4));
       g.fillRect(x * 2, mid - h / 2, 1, h);
     }
   }
+
+  document.addEventListener('btt-tod-changed', drawWave);
 
   function paintProgress() {
     const el = _audioEl;

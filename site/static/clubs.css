@@ -57,21 +57,21 @@
 .cl-card {
   display: flex;
   flex-direction: column;
-  background: rgba(255, 255, 255, .03);
-  border: 1px solid rgba(255, 255, 255, .08);
+  background: var(--nd-fill, rgba(255, 255, 255, .03));
+  border: 1px solid var(--nd-line, rgba(255, 255, 255, .08));
   border-radius: 16px;
   overflow: hidden;
   transition: transform .15s ease, border-color .15s ease, background .15s ease;
 }
 .cl-card:hover {
   transform: translateY(-2px);
-  background: rgba(255, 255, 255, .05);
+  background: var(--nd-fill, rgba(255, 255, 255, .05));
   border-color: color-mix(in srgb, var(--accent-cyan, #4cc9f0) 30%, transparent);
 }
 
 .cl-banner {
   height: 110px;
-  background: rgba(0, 0, 0, .25);
+  background: var(--nd-well, rgba(0, 0, 0, .25));
   overflow: hidden;
 }
 .cl-banner img {
@@ -105,7 +105,7 @@
   border-radius: 14px;
   object-fit: cover;
   background: var(--bg-deep);
-  border: 2px solid rgba(255, 255, 255, .12);
+  border: 2px solid var(--nd-line, rgba(255, 255, 255, .12));
   box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
 }
 .cl-avatar-fb {
@@ -171,12 +171,12 @@
   font-weight: 600;
   text-decoration: none;
   color: var(--text);
-  background: rgba(255, 255, 255, .04);
-  border: 1px solid rgba(255, 255, 255, .08);
+  background: var(--nd-fill, rgba(255, 255, 255, .04));
+  border: 1px solid var(--nd-line, rgba(255, 255, 255, .08));
   transition: border-color .12s ease, background .12s ease;
 }
 .cl-link:hover {
-  background: rgba(255, 255, 255, .07);
+  background: var(--nd-fill-2, rgba(255, 255, 255, .07));
   border-color: color-mix(in srgb, var(--accent-cyan, #4cc9f0) 35%, transparent);
 }
 .cl-link .fa-discord { color: #5865f2; }
@@ -200,4 +200,30 @@
   .cl-main { padding: 0 16px 60px; }
   .cl-hero { padding: var(--page-top) 0 20px; }
   .cl-grid { grid-template-columns: 1fr; }
+}
+
+/* New design */
+html[data-vx-tod] {
+  --nd-fill: color-mix(in srgb, var(--text) 5%, transparent);
+  --nd-fill-2: color-mix(in srgb, var(--text) 9%, transparent);
+  --nd-line: var(--bg-line);
+  --nd-well: var(--bg-base);
+}
+html[data-vx-tod] :is(.cl-rank, .cl-link) { font-size: .875rem; }
+
+html[data-vx-tod] .cl-hero { padding-bottom: 0; }
+html[data-vx-tod] .cl-grid { margin-top: 0; }
+html[data-vx-tod] .cl-card,
+html[data-vx-tod] .cl-card:hover { border-color: var(--bg-line); border-radius: 12px; background: var(--bg-card); transform: none; }
+html[data-vx-tod] .cl-banner { background: var(--bg-deep); }
+html[data-vx-tod] .cl-avatar { border: 2px solid var(--bg-card); border-radius: 12px; box-shadow: none; }
+html[data-vx-tod] .cl-name { white-space: normal; overflow-wrap: anywhere; }
+html[data-vx-tod] .cl-rank { padding: 0; border: 0; background: none; font-family: 'Inter', system-ui, sans-serif; font-size: 1rem; }
+html[data-vx-tod] .cl-desc { font-size: 1rem; overflow-wrap: anywhere; }
+html[data-vx-tod] .cl-link { border-radius: 8px; font-size: 1rem; background: none; }
+html[data-vx-tod] .cl-link:hover { background: var(--nd-fill); border-color: var(--accent); }
+html[data-vx-tod] .cl-link :is(.fa-discord, .fa-globe) { color: inherit; }
+html[data-vx-tod] .cl-empty { padding: 0; max-width: 60ch; text-align: left; }
+@media (max-width: 760px) {
+  html[data-vx-tod] .cl-main { max-width: none; padding-inline: 16px; }
 }

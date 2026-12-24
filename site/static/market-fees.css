@@ -219,3 +219,32 @@
   .mkt-fee-field { width: 100%; }
   .mkt-fee-chart { height: 220px; }
 }
+
+/* New design */
+html[data-vx-tod] .mkt-fee-block { border-radius: 12px; }
+html[data-vx-tod] .mkt-fee-title { font-size: 1.25rem; font-weight: 800; }
+html[data-vx-tod] .mkt-fee-sub { font-size: 1rem; }
+html[data-vx-tod] :is(.mkt-fee-field-label, .mkt-fee-card-label) { font-size: 1rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .mkt-fee-input { min-height: 48px; border-radius: 8px; font-family: inherit; font-size: 1.125rem; }
+html[data-vx-tod] .mkt-fee-input:focus { border-color: var(--accent); }
+html[data-vx-tod] .mkt-fee-unit { font-family: inherit; font-size: 1rem; }
+html[data-vx-tod] .mkt-fee-preset { min-height: 44px; border-radius: 8px; color: var(--text); font-family: inherit; font-size: 1rem; }
+html[data-vx-tod] .mkt-fee-preset:hover { border-color: var(--accent); }
+html[data-vx-tod] .mkt-fee-cards { gap: 18px 24px; }
+html[data-vx-tod] .mkt-fee-card { gap: 2px; padding: 0; border: 0; background: none; }
+html[data-vx-tod] .mkt-fee-card-value { font-family: inherit; font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+html[data-vx-tod] :is(.mkt-fee-card-sub, .mkt-fee-chart-meta) { font-size: .9375rem; }
+html[data-vx-tod] .mkt-fee-modes { flex-wrap: wrap; gap: 6px; padding: 0; border: 0; border-radius: 0; background: none; }
+html[data-vx-tod] .mkt-fee-mode { min-height: 44px; border: 1px solid var(--bg-line); border-radius: 8px; background: var(--bg-deep); font-size: 1rem; }
+html[data-vx-tod] .mkt-fee-mode.active { border-color: var(--accent); background: var(--accent); color: var(--vx-accent-ink); }
+html[data-vx-tod] .mkt-fee-grid { stroke: var(--bg-line); }
+html[data-vx-tod] .mkt-fee-line { stroke: var(--accent); }
+html[data-vx-tod] .mkt-fee-cap { stroke: var(--text-mute); }
+html[data-vx-tod] :is(.mkt-fee-axis, .mkt-fee-cap-label) { font-family: inherit; font-size: 14px; letter-spacing: 0; }
+html[data-vx-tod] .mkt-fee-rules { gap: 20px 28px; }
+html[data-vx-tod] :is(.mkt-fee-rule dt, .mkt-fee-rule dd) { font-size: 1rem; }
+html[data-vx-tod] .mkt-fee-rule i { color: var(--text-mute); }
+@media (max-width: 560px) {
+  html[data-vx-tod] .mkt-fee-block { padding: 16px 14px; }
+  html[data-vx-tod] .mkt-fee-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; }
+}

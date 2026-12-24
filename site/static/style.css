@@ -2244,7 +2244,7 @@ body.ready .hero-sub { opacity: 1; transform: translateY(0); }
     max-height: none;
     overflow: visible;
     opacity: 1;
-    pointer-events: auto;
+    pointer-events: inherit;
     padding: 0;
     margin: 0;
   }

@@ -29,7 +29,7 @@
   const INV_SIZE = 104;
   const EQ_SIZE = 12;
 
-  const ELEMENT_COLORS = { Fire: "#e57373", Water: "#64b5f6", Air: "#fff59d", Cosmic: "#4db6ac" };
+  const ELEMENT_COLORS = { Fire: "var(--el-fire, #e57373)", Water: "var(--el-water, #64b5f6)", Air: "var(--el-air, #fff59d)", Cosmic: "var(--el-cosmic, #4db6ac)" };
   const ELEMENT_DEFAULT_COLOR = "#888888";
 
   // DOM builder: h('div', {class, onClick, dataset, style, html}, ...children)
@@ -73,7 +73,9 @@
   const statValue = (gem, i) => gem.stat_values[i][statName(gem, i)];
   const isRetired = (stat) => ((window.GemEngine && window.GemEngine.RETIRED_STATS) || []).includes(stat.type);
   const formatStat = (v) => (Math.round(v * 100) / 100).toLocaleString();
-  const barColor = (v) => (v < 0.33 ? "#d32f2f" : v < 0.66 ? "#fbc02d" : "#34d058");
+  const BAR_COLORS = document.documentElement.dataset.vxTod
+    ? ["var(--accent-red)", "var(--accent-yellow)", "var(--accent-green)"] : ["#d32f2f", "#fbc02d", "#34d058"];
+  const barColor = (v) => BAR_COLORS[v < 0.33 ? 0 : v < 0.66 ? 1 : 2];
   const pct = (x) => parseFloat((x * 100).toFixed(x < 0.1 ? 2 : 1)) + "%";
   const costText = (rows) => rows.map((r) => r.count.toLocaleString() + " " + t(r.name)).join(" · ");
 
@@ -250,10 +252,10 @@
       const on = !!primordialToggles[elementId];
       const cb = h("input", { type: "checkbox", class: "primordial-toggle-checkbox" });
       cb.checked = on;
-      const slider = h("span", { class: "primordial-toggle-slider", style: { background: on ? color : "#333" } });
+      const slider = h("span", { class: "primordial-toggle-slider", style: { background: on ? color : "var(--gs-off, #333)" } });
       cb.addEventListener("change", () => {
         primordialToggles[elementId] = cb.checked;
-        slider.style.background = cb.checked ? color : "#333";
+        slider.style.background = cb.checked ? color : "var(--gs-off, #333)";
         renderTotals();
         save();
       });

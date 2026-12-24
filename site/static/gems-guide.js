@@ -41,7 +41,11 @@
   doc.addEventListener("btt-lang-changed", function () { RERENDER.forEach(function (f) { try { f(); } catch (e) {} }); });
 
   /* ── game data (mirrors constants.py / bases.py) ────────────────────── */
-  var COL = { blue: "#58a6ff", orange: "#ff8a3d", yellow: "#ffd166", purple: "#a371f7", green: "#3fb950", red: "#f85149", white: "#eaf1fa", cyan: "#2fd4e6" };
+  // The new design reads its palette; Classic keeps its own colours.
+  var VX = !!doc.documentElement.dataset.vxTod;
+  var COL = VX
+    ? { blue: "var(--el-water)", orange: "var(--el-fire)", yellow: "var(--el-air)", purple: "var(--el-cosmic)", green: "var(--accent-green)", red: "var(--accent-red)", white: "var(--tier-silver)", cyan: "var(--gg-cyan)" }
+    : { blue: "#58a6ff", orange: "#ff8a3d", yellow: "#ffd166", purple: "#a371f7", green: "#3fb950", red: "#f85149", white: "#eaf1fa", cyan: "#2fd4e6" };
 
   // Tier accent colours match the in-game tiers: Radiant white, Stellar gold,
   // Crystal cyan, Mystic purple.
@@ -190,7 +194,7 @@
       });
       // The gem colours in once the element (step 2) locks.
       var colored = step >= 2;
-      setGemColor(stage, colored ? COL.purple : "#5a6472");
+      setGemColor(stage, colored ? COL.purple : VX ? "var(--text-mute)" : "#5a6472");
       stage.setAttribute("data-assembled", colored ? "1" : "0");
     }
     apply(0);
@@ -1241,7 +1245,8 @@
       try {
         var u = new URL(location.href);
         u.searchParams.set("view", v);
-        if (v === "wiki" && tab) u.hash = tab;
+        // The first write happens while the page loads; adding a hash then would scroll past the title.
+        if (v === "wiki" && tab && (!VX || u.hash || doc.readyState === "complete")) u.hash = tab;
         history.replaceState(null, "", u.pathname + u.search + u.hash);
       } catch (e) {}
     }

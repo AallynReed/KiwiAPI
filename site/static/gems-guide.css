@@ -961,3 +961,208 @@ body.gems-guide-page { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   .gems-guide-page * { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
+
+/* New design */
+html[data-vx-tod] :is(.gg-gem-img, .gg-chaos-ic, .gg-tg-matimg, .gg-tg-bigic, .gg-focus-ic, .gg-conv-ic) { filter: none; }
+html[data-vx-tod] :is(.gg-chip, .gg-elem-slot, .gg-tag, .gg-ed-hint, .gg-slot-grade, .gg-pool-note, .gg-tg-matcap, .gg-tg-cnote, .gg-tg-live-chip, .gg-adv-legend, .gg-asks-kicker, .gg-ceiling-kicker, .gg-tbl-foot, .gg-bd-lbl, .gg-conv-tier, .gg-conv-arrow, .gg-conv-price, .gg-conv-coin, .gg-conv-foot, .gg-drop-sub, .gg-drop-delve, .gg-sc-k, .gg-sc-s, .gg-sc-foot, .gg-boost-foot, .gg-dp-stat-k, .gg-view-toggle-lbl) { font-size: .9375rem; }
+html[data-vx-tod] :is(.gg-secnav a, .gg-level-typepick button, .gg-level-tierpick button, .gg-tg-yield span, .gg-primordial-txt b, .gg-seg-pick button, .gg-tbl td, .gg-view-seg button) { font-size: .9375rem; }
+html[data-vx-tod] :is(.gg-part, .gg-tier-ml, .gg-seg, .gg-ed-note, .gg-slot-roll, .gg-roll-hint, .gg-pr-bonus, .gg-tg-matname, .gg-tg-ctext, .gg-tg-note, .gg-primordial, .gg-level-hint, .gg-focus-count, .gg-focus-val, .gg-focus-note, .gg-btn, .gg-recap-d, .gg-step-tag, .gg-bd-path, .gg-conv-name, .gg-drop-tier, .gg-boost-name, .gg-dp-rule, .gg-cg-note) { font-size: 1rem; }
+html[data-vx-tod] .gg-detail-card .gg-detail-eg { font-size: 1rem; }
+html[data-vx-tod] :is(.gg-tier:hover, .gg-elem:hover, .gg-recap-card:hover, .gg-code-cell:hover, .gg-conv-card:hover, .gg-drop-card:hover, .gg-boost-card:hover, .gg-cg-card:hover) { transform: none; }
+html[data-vx-tod] :is(.gg-tier-name, .gg-elem-name, .gg-keeper-verdict, .gg-level-val, .gg-pr-val, .gg-ring-pct, .gg-recap-t, .gg-code-cell, .gg-bd-num) { font-family: inherit; font-weight: 800; }
+html[data-vx-tod] :is(.gg-tier-name .gg-tier-dot, .gg-element-detail.cosmic, .gg-bar.cursor, .gg-code-grp.hot, .gg-conv-card:hover, .gg-drop-card:hover, .gg-boost-card:hover) { box-shadow: none; }
+html[data-vx-tod] :is(.gg-tier-rank, .gg-badge, .gg-level-lbl, .gg-pr-sub, .gg-tg-cmat, .gg-tg-floor, .gg-tg-rlabel, .gg-tg-live-lbl, .gg-primordial-box, .gg-ms, .gg-ring-cap, .gg-adv-badge, .gg-adv-slabel, .gg-tbl-clabel, .gg-code-grplabel, .gg-code-stat, .gg-conv-keep, .gg-conv-or, .gg-boost-rank, .gg-boost-badge, .gg-boost-chip-k, .gg-boost-strength-lbl, .gg-dp-stat-s) { font-size: .875rem; }
+html[data-vx-tod] :is(.gg-tier-rank, .gg-badge, .gg-slot-roll, .gg-level-lbl, .gg-pr-bonus, .gg-tg-floor, .gg-ms, .gg-ring-cap, .gg-focus-val, .gg-adv-badge, .gg-adv-slabel, .gg-asks-kicker, .gg-ceiling-kicker, .gg-tbl-clabel, .gg-bd-lbl) { font-family: inherit; letter-spacing: 0; }
+html[data-vx-tod] :is(.gg-tier-stat .k, .gg-slot-name .gg-slot-i) { font-size: .875rem; }
+html[data-vx-tod] .gg-tier-stat .k { text-transform: none; letter-spacing: 0; }
+html[data-vx-tod] .gg-tier-stat .k { font-family: inherit; letter-spacing: 0; }
+html[data-vx-tod] :is(.gg-tier-stat .v, .gg-ceiling-stat .v) { font-family: inherit; font-weight: 800; }
+html[data-vx-tod] :is(.gg-tier-stat .s, .gg-chaos-card .gg-chaos-cav, .gg-ceiling-stat .k) { font-size: .9375rem; }
+html[data-vx-tod] :is(.gg-badge, .gg-level-lbl, .gg-tg-cmat, .gg-tg-rlabel, .gg-tg-live-lbl, .gg-ring-cap, .gg-adv-badge, .gg-asks-kicker, .gg-ceiling-kicker, .gg-tbl-clabel, .gg-code-grplabel, .gg-code-stat, .gg-bd-lbl, .gg-boost-badge) { text-transform: none; letter-spacing: 0; }
+html[data-vx-tod] :is(.gg-feat span, .gg-pool-card > p, .gg-pool-list li, .gg-keeper-head p, .gg-keeper-card p, .gg-chaos-lead p, .gg-chaos-card p, .gg-adv-cols p, .gg-build-detail p, .gg-build-note p, .gg-sc-head p, .gg-cg-card p) { font-size: 1rem; }
+html[data-vx-tod] .gg-elem-orb img { filter: none; }
+html[data-vx-tod] .gg-elem.active .gg-elem-orb { filter: none; }
+html[data-vx-tod] .gg-kt-step b { font-family: inherit; font-weight: 800; }
+html[data-vx-tod] :is(.gg-kt-step small, .gg-tg-recipe li, .gg-spec-row dt, .gg-sc-v small) { font-size: .875rem; }
+html[data-vx-tod] :is(.gg-kt-step small, .gg-primordial-txt b, .gg-spec-row dt, .gg-tbl td) { font-family: inherit; letter-spacing: 0; }
+html[data-vx-tod] .gg-level-tierpick button::before { box-shadow: none; }
+html[data-vx-tod] :is(.gg-btn-primary, .gg-conv-dot, .gg-drop-dot) { box-shadow: none; }
+html[data-vx-tod] .gg-ask-list a:hover { transform: none; }
+html[data-vx-tod] .gg-spec-row dt { text-transform: none; letter-spacing: 0; }
+html[data-vx-tod] .gg-step.active::before { box-shadow: none; }
+html[data-vx-tod] .gg-tbl thead th { font-size: .875rem; }
+html[data-vx-tod] .gg-tbl thead th { font-family: inherit; letter-spacing: 0; }
+html[data-vx-tod] .gg-tbl tbody th { font-size: 1rem; }
+html[data-vx-tod] .gg-tbl tbody th { font-family: inherit; font-weight: 800; }
+html[data-vx-tod] .gg-tbl th .gg-retired { text-transform: none; letter-spacing: 0; }
+html[data-vx-tod] .gg-boost-card.mystic:hover { box-shadow: none; }
+@media (max-width: 860px) {
+  html[data-vx-tod] .gg-scrolly-sticky { box-shadow: none; }
+  html[data-vx-tod] .gg-spec-row { font-size: 1rem; }
+}
+html[data-vx-tod] .gg-main { width: min(1180px, 100% - 2 * clamp(16px, 4vw, 40px)); }
+html[data-vx-tod] :is(.gg-hero, .gg-wiki .gg-hero) { display: block; padding: var(--page-top) 0 0; }
+html[data-vx-tod] :is(.gg-title, .gg-wiki .gg-title) { margin: 0 0 calc(var(--land-strip) + var(--land-gap)); font-size: clamp(2.125rem, 1.2rem + 2.6vw, 3.5rem); line-height: 1.04; }
+html[data-vx-tod] .gg-hero-chips { gap: .4rem 1.4rem; margin: 0 0 1rem; }
+html[data-vx-tod] .gg-chip { padding: 0; border: 0; background: none; font-size: 1rem; }
+html[data-vx-tod] .gg-chip i { color: var(--text-mute); }
+html[data-vx-tod] .gg-view-toggle { justify-content: flex-start; padding-top: 0; margin-bottom: .5rem; }
+html[data-vx-tod] .gg-view-toggle-lbl { font-size: 1rem; }
+html[data-vx-tod] .gg-view-seg { gap: 6px; padding: 0; border: 0; background: none; }
+html[data-vx-tod] .gg-secnav { top: var(--nav-h); justify-content: flex-start; gap: 6px; width: auto; margin: 0; padding: 10px 0; border: 0; border-bottom: 1px solid var(--bg-line); border-radius: 0; background: var(--bg-base); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-vx-tod] :is(.gg-secnav a, .gg-view-seg button) { display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border: 1px solid var(--bg-line); border-radius: 8px; background: var(--bg-card); color: var(--text); font-size: 1rem; font-weight: 500; }
+html[data-vx-tod] :is(.gg-secnav a, .gg-view-seg button):hover { border-color: var(--accent); background: var(--bg-card); }
+html[data-vx-tod] :is(.gg-secnav a, .gg-view-seg button).active { border-color: var(--accent); background: var(--accent); color: var(--vx-accent-ink); }
+html[data-vx-tod] .gg-section { padding: clamp(2.2rem, 5vw, 3.6rem) 0; scroll-margin-top: calc(var(--nav-h) + 62px); }
+html[data-vx-tod] .gg-secnav + .gg-section { border-top: 0; }
+html[data-vx-tod] .gg-wiki .gg-section { padding: 1.6rem 0 2.8rem; scroll-margin-top: calc(var(--nav-h) + 62px); }
+html[data-vx-tod] .gg-sec-num { display: none; }
+html[data-vx-tod] .gg-sec-head { max-width: 70ch; margin-bottom: 1.6rem; }
+html[data-vx-tod] .gg-sec-head h2 { font-size: clamp(1.6rem, 1.6vw + 1rem, 2.1rem); font-weight: 800; }
+html[data-vx-tod] .gg-sec-head p { font-size: 1.0625rem; }
+html[data-vx-tod] .gg-btn { min-height: 44px; border-radius: 8px; }
+html[data-vx-tod] .gg-btn:active { transform: none; }
+html[data-vx-tod] .gg-btn-primary { color: var(--vx-accent-ink); }
+html[data-vx-tod] .gg-btn-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 86%, var(--text)); }
+html[data-vx-tod] .gg-btn-ghost { background: var(--bg-card); }
+html[data-vx-tod] .gg-btn:disabled { border: 1px dashed var(--bg-line); background: none; color: var(--text-mute); opacity: 1; }
+html[data-vx-tod] .gg-recap { padding: clamp(2.2rem, 5vw, 3.6rem) 0 1rem; text-align: left; }
+html[data-vx-tod] .gg-recap h2 { font-size: clamp(1.6rem, 1.6vw + 1rem, 2.1rem); font-weight: 800; }
+html[data-vx-tod] .gg-recap > p { margin-inline: 0; margin-bottom: 1.4rem; font-size: 1.0625rem; }
+html[data-vx-tod] .gg-recap-card { justify-items: start; border-radius: 12px; text-align: left; }
+html[data-vx-tod] .gg-recap-card > i { margin-bottom: .2rem; font-size: 1.25rem; }
+@media (max-width: 1099.98px) {
+  html[data-vx-tod] :is(.gg-secnav a, .gg-view-seg button) { min-height: 44px; }
+  html[data-vx-tod] .gg-secnav { flex-wrap: nowrap; overflow-x: auto; }
+}
+@media (max-width: 860px) {
+  html[data-vx-tod] .gg-secnav { max-width: none; margin-inline: calc(-1 * clamp(16px, 4vw, 40px)); padding-inline: clamp(16px, 4vw, 40px); border-radius: 0; }
+  html[data-vx-tod] .gg-wiki .gg-section { scroll-margin-top: calc(var(--nav-h) + 90px); }
+}
+html[data-vx-tod] .gems-guide-page { --gg-cyan: #2fd4e6; }
+html:is([data-vx-tod="day"], [data-vx-tod="morning"]) .gems-guide-page { --gg-cyan: #0b6672; }
+html[data-vx-tod] .gg-hero-gem { display: none; }
+html[data-vx-tod] :is(.gg-type-toggle, .gg-focus-lab .gg-seg-wrap, .gg-level-typepick, .gg-level-tierpick, .gg-seg-pick, .gg-tbl-controls .gg-seg-pick, .gg-build-modes) { gap: 6px; padding: 0; border: 0; border-radius: 0; background: none; flex-wrap: wrap; }
+html[data-vx-tod] :is(.gg-seg, .gg-level-typepick button, .gg-level-tierpick button, .gg-seg-pick button) { min-height: 40px; padding: 0 14px; border: 1px solid var(--bg-line); border-radius: 8px; background: var(--bg-card); color: var(--text); font-size: 1rem; }
+html[data-vx-tod] .gg-level-tierpick button { padding-left: 26px; }
+html[data-vx-tod] :is(.gg-level-typepick button, .gg-level-tierpick button) { background: var(--bg-deep); }
+html[data-vx-tod] :is(.gg-seg, .gg-level-typepick button, .gg-level-tierpick button, .gg-seg-pick button):hover:not(:disabled) { border-color: var(--accent); }
+html[data-vx-tod] .gg-seg.active { border-color: var(--accent); background: var(--accent); color: var(--vx-accent-ink); }
+html[data-vx-tod] .gg-level-typepick button.active { border-color: var(--gem); background: var(--gem); color: var(--bg-card); }
+html[data-vx-tod] :is(.gg-level-tierpick, .gg-seg-pick) button.active { border-color: var(--tc); background: var(--tc); color: var(--bg-card); }
+html[data-vx-tod] .gg-seg-pick button:disabled { opacity: 1; border-style: dashed; background: none; color: var(--text-mute); }
+html[data-vx-tod] :is(.gg-badge, .gg-tg-cmat, .gg-adv-badge, .gg-boost-badge, .gg-boost-badge.alt) { padding: 0; border: 0; border-radius: 0; background: none; font-size: .9375rem; font-weight: 600; }
+html[data-vx-tod] .gg-boost-badge { color: var(--accent-purple); }
+html[data-vx-tod] .gg-tag { border: 0; border-radius: 8px; font-size: 1rem; }
+html[data-vx-tod] :is(.gg-tier, .gg-elem, .gg-detail-card, .gg-roll-panel, .gg-pool-card, .gg-level-readout, .gg-pr-chart, .gg-chaos-card, .gg-tg-card, .gg-tg-mat, .gg-conv-card, .gg-drop-card, .gg-boost-card, .gg-cg-card, .gg-build-detail, .gg-build-note, .gg-element-detail, .gg-tier-detail, .gg-tbl-wrap, .gg-advanced, .gg-spec, .gg-dp-stat) { border-radius: 12px; }
+html[data-vx-tod] .gg-tier::before { display: none; }
+html[data-vx-tod] .gg-tier-name { font-size: 1.1875rem; }
+html[data-vx-tod] .gg-tier-rank { margin-top: .2rem; font-size: .9375rem; }
+html[data-vx-tod] .gg-tier-ml { margin-top: .4rem; }
+html[data-vx-tod] .gg-tier-stat .k { font-size: .9375rem; }
+html[data-vx-tod] .gg-elem-orb { background: none; }
+html[data-vx-tod] .gg-feat { padding: .45rem 0; border: 0; background: none; }
+html[data-vx-tod] .gg-feat i { margin-top: 5px; }
+html[data-vx-tod] .gg-feat-list { gap: 0; }
+html[data-vx-tod] .gg-ed-note { border-top-style: solid; }
+html[data-vx-tod] .gg-ed-note.cosmic { color: var(--text); }
+html[data-vx-tod] .gg-element-detail .gg-ed-note { border-top: 1px solid var(--bg-line); }
+html[data-vx-tod] :is(.gg-code-grplabel, .gg-code-stat) { font-family: inherit; font-size: .9375rem; }
+html[data-vx-tod] .gg-slot { padding: .9rem 0 0; border: 0; border-top: 1px solid var(--bg-line); border-radius: 0; background: none; }
+html[data-vx-tod] .gg-slot:first-child { padding-top: 0; border-top: 0; }
+html[data-vx-tod] .gg-slot-bar { background: var(--bg-deep); }
+html[data-vx-tod] .gg-slot-grade { font-size: .9375rem; }
+html[data-vx-tod] .gg-keeper { padding: 1.6rem 0 0; border: 0; border-top: 1px solid var(--bg-line); border-radius: 0; background: none; }
+html[data-vx-tod] .gg-keeper-card { border-radius: 12px; background: var(--bg-card); }
+html[data-vx-tod] .gg-keeper-timeline { padding: 0; border: 0; background: none; }
+html[data-vx-tod] .gg-kt-step small { font-size: .9375rem; }
+html[data-vx-tod] .gg-pr-sub { font-size: .9375rem; }
+html[data-vx-tod] .gg-level-lbl { font-size: 1rem; }
+html[data-vx-tod] .gg-slider { background-color: var(--bg-line); }
+html[data-vx-tod] .gg-slider::-webkit-slider-thumb { background: var(--bg-card); box-shadow: none; }
+html[data-vx-tod] .gg-slider::-moz-range-thumb { background: var(--bg-card); box-shadow: none; }
+html[data-vx-tod] .gg-primordial { min-height: 44px; }
+html[data-vx-tod] .gg-primordial input:checked + .gg-primordial-box { color: var(--bg-card); }
+html[data-vx-tod] .gg-primordial-txt b { font-size: 1rem; }
+html[data-vx-tod] .gg-tg-mat { border-color: var(--bg-line); background: var(--bg-card); }
+html[data-vx-tod] .gg-tg-matcap-soft { font-style: normal; }
+html[data-vx-tod] .gg-tg-plinth { border: 0; border-radius: 12px; background: var(--bg-deep); }
+html[data-vx-tod] .gg-tg-matic { border: 0; background: var(--bg-deep); }
+html[data-vx-tod] .gg-tg-floor { min-width: 0; padding: 0 .3rem; border: 0; background: none; font-size: 1rem; }
+html[data-vx-tod] :is(.gg-tg-rlabel, .gg-tg-live-lbl) { font-size: .9375rem; }
+html[data-vx-tod] .gg-tg-recipe li { border: 0; font-size: .9375rem; }
+html[data-vx-tod] .gg-tg-cnote { font-size: 1rem; }
+html[data-vx-tod] .gg-tg-cnote a:hover { color: var(--text); }
+html[data-vx-tod] .gg-tg-live-chip { min-height: 36px; border-color: var(--bg-line); border-radius: 8px; background: var(--bg-deep); font-size: 1rem; }
+html[data-vx-tod] .gg-tg-live-chip:hover { background: var(--bg-deep); }
+html[data-vx-tod] :is(.gg-tg-note, .gg-cg-note, .gg-dp-rule) { padding: 0; border: 0; background: none; }
+html[data-vx-tod] .gg-focus-btn { min-height: 52px; border-radius: 8px; }
+html[data-vx-tod] .gg-focus-btn:active:not(:disabled) { transform: none; }
+html[data-vx-tod] .gg-focus-btn:disabled { opacity: 1; border-style: dashed; background: none; color: var(--text-mute); }
+html[data-vx-tod] .gg-focus-btn:disabled .gg-focus-val { color: var(--text-mute); }
+html[data-vx-tod] :is(.gg-focus-note, .gg-adv-cols, .gg-build-bottom) a { text-decoration: underline; text-underline-offset: .2em; }
+html[data-vx-tod] .gg-adv-diagram { border: 0; }
+html[data-vx-tod] :is(.gg-adv-diagram, .gg-adv-legend) { --accent-blue: var(--text-mute); --accent-orange: var(--accent); }
+html[data-vx-tod] :is(.gg-adv-slabel, .gg-adv-legend) { font-size: .9375rem; }
+html[data-vx-tod] .gg-ask-list a { border-radius: 12px; }
+html[data-vx-tod] .gg-scrolly-sticky { top: calc(var(--nav-h) + 84px); }
+html[data-vx-tod] :is(.gg-step, .gg-step.done, .gg-spec-row) { opacity: 1; }
+html[data-vx-tod] .gg-step:not(.active) h3 { color: var(--text-mute); }
+html[data-vx-tod] .gg-wiki .gg-step h3 { color: var(--text); }
+html[data-vx-tod] .gg-step-tag { border-radius: 8px; }
+html[data-vx-tod] .gg-spec-row dt { font-size: 1rem; }
+html[data-vx-tod] .gg-wiki .gg-step { padding: 0 0 1rem; border: 0; border-bottom: 1px solid var(--bg-line); }
+html[data-vx-tod] .gg-wiki .gg-step:last-child { border-bottom: 0; }
+html[data-vx-tod] .gg-wiki .gg-step::before { display: none; }
+html[data-vx-tod] .gg-wiki .gg-step-tag { display: none; }
+html[data-vx-tod] .gg-ceiling-inner { border-radius: 12px; background: var(--bg-card); text-align: left; }
+html[data-vx-tod] .gg-ceiling-lead { margin-inline: 0; }
+html[data-vx-tod] .gg-ceiling-stats { margin-inline: 0; }
+html[data-vx-tod] .gg-ceiling-stat { padding: 0; border: 0; background: none; }
+html[data-vx-tod] .gg-tbl-clabel { font-size: .9375rem; }
+html[data-vx-tod] .gg-tbl td { font-size: 1rem; }
+html[data-vx-tod] .gg-tbl thead th { font-size: .9375rem; }
+html[data-vx-tod] .gg-tbl-foot { font-size: 1rem; }
+html[data-vx-tod] .gg-build-viz { padding: 0; border: 0; background: none; }
+html[data-vx-tod] .gg-code-grp { border-color: var(--bg-line); border-radius: 12px; background: var(--bg-card); }
+html[data-vx-tod] .gg-code-grp.hot { border-color: var(--gc); }
+html[data-vx-tod] .gg-code-grp.dim { opacity: 1; }
+html[data-vx-tod] .gg-code-sep.sm { padding-bottom: 1.5rem; }
+html[data-vx-tod] .gg-code-cell { min-width: 44px; min-height: 44px; border-radius: 8px; background: var(--bg-deep); }
+html[data-vx-tod] .gg-code-cell:is(:hover, :focus-visible) { background: var(--gc); color: var(--bg-card); }
+html[data-vx-tod] .gg-code-cell:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+html[data-vx-tod] .gg-conv-card { border-left: 1px solid var(--bg-line); }
+html[data-vx-tod] .gg-conv-card:hover { border-color: var(--bg-line); }
+html[data-vx-tod] :is(.gg-conv-price, .gg-conv-tier, .gg-conv-foot) { font-size: 1rem; }
+html[data-vx-tod] :is(.gg-conv-keep, .gg-conv-or) { font-size: .9375rem; }
+html[data-vx-tod] .gg-drop-card,
+html[data-vx-tod] .gg-drop-card:hover { border-color: var(--bg-line); border-top: 1px solid var(--bg-line); }
+html[data-vx-tod] .gg-shortcut { padding: 1rem 0 0; border: 0; background: none; }
+html[data-vx-tod] .gg-sc-card { border-radius: 12px; background: var(--bg-card); }
+html[data-vx-tod] :is(.gg-sc-foot, .gg-boost-foot) { font-size: 1rem; }
+html[data-vx-tod] .gg-boost-ic { border: 0; border-radius: 8px; }
+html[data-vx-tod] :is(.gg-boost-card, .gg-boost-card.mystic):hover { border-color: var(--bg-line); }
+html[data-vx-tod] .gg-boost-card.mystic { border-color: var(--bg-line); }
+html[data-vx-tod] .gg-boost-chip { padding: 0; border: 0; background: none; }
+html[data-vx-tod] .gg-boost-chip-v { font-size: 1.125rem; }
+html[data-vx-tod] :is(.gg-boost-rank, .gg-boost-chip-k, .gg-boost-strength-lbl) { font-size: .9375rem; }
+html[data-vx-tod] .gg-boost-meter { border: 0; }
+html[data-vx-tod] :is(.gg-boost-meter > i, .gg-boost-card.mystic .gg-boost-meter > i) { background: var(--accent); }
+html[data-vx-tod] .gg-dp-stat.best { border-color: var(--accent-green); background: var(--bg-card); }
+html[data-vx-tod] .gg-dp-stat-s { font-size: .9375rem; }
+html[data-vx-tod] .gg-cg-card:hover { border-color: var(--bg-line); }
+html[data-vx-tod] .gg-cg-card > i { font-size: 1.25rem; }
+@media (max-width: 1099.98px) {
+  html[data-vx-tod] :is(.gg-seg, .gg-level-typepick button, .gg-level-tierpick button, .gg-seg-pick button, .gg-tg-live-chip) { min-height: 44px; }
+  html[data-vx-tod] input.gg-slider { box-sizing: border-box; height: 44px; margin-block: -10px; padding: 18px 0; border-radius: 0; background-clip: content-box; }
+}
+@media (max-width: 860px) {
+  html[data-vx-tod] .gg-scrolly-viz { top: calc(var(--nav-h) + 8px); }
+  html[data-vx-tod] .gg-scrolly-sticky { top: auto; border-radius: 12px; background: var(--bg-card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html[data-vx-tod] .gg-spec { border: 0; background: none; }
+  html[data-vx-tod] .gg-spec-row { grid-template-columns: 74px 1fr; padding: .2rem .4rem; }
+}
+@media (max-width: 560px) {
+  html[data-vx-tod] :is(.gg-boost-cards, .gg-drop-cards) { grid-template-columns: 1fr; }
+  html[data-vx-tod] .gg-code-grp { width: 100%; }
+}

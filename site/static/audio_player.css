@@ -55,7 +55,7 @@
   border: none;
   border-radius: 50%;
   background: var(--kv-accent, #58a6ff);
-  color: #04121f;
+  color: var(--vx-accent-ink, #04121f);
   cursor: pointer;
 }
 .kv-ap-play:hover { background: color-mix(in oklab, var(--kv-accent, #58a6ff) 82%, white); }
@@ -283,4 +283,40 @@
   .kv-ap-id { flex-basis: 90px; }
   .kv-ap-vol, .kv-ap-time { display: none; }
   .kv-snd-codec { display: none; }
+}
+
+/* New design */
+html[data-vx-tod] .apv-modal {
+  --kv-bg: var(--bg-base);
+  --kv-surface: var(--bg-card);
+  --kv-line: var(--bg-line);
+  --kv-ink: var(--text);
+  --kv-mute: var(--text-mute);
+  --kv-soft: var(--text-mute);
+  --kv-accent: var(--accent);
+  --kv-danger: var(--accent-red);
+  --kv-radius: var(--radius-sm);
+  background: var(--bg-card);
+  border-color: var(--bg-line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
+  color: var(--text);
+}
+html[data-vx-tod] .apv-head { border-color: var(--bg-line); }
+html[data-vx-tod] .apv-title { font-size: 1.0625rem; }
+html[data-vx-tod] .apv-meta { font-size: .875rem; }
+html[data-vx-tod] .apv-close { min-width: 44px; min-height: 44px; }
+html[data-vx-tod] .apv-modal .kv-ap-play { width: 44px; height: 44px; }
+html[data-vx-tod] .apv-modal .kv-ap-icon { width: 36px; height: 36px; }
+html[data-vx-tod] .apv-modal :is(.kv-ap-name, .kv-snd, .kv-ap-empty, .kv-msg) { font-size: 1rem; }
+html[data-vx-tod] .apv-modal .kv-ap-filter { min-height: 44px; font-size: 1rem; }
+html[data-vx-tod] .apv-modal :is(.kv-ap-sub, .kv-ap-time, .kv-snd-codec, .kv-snd-bad, .kv-snd-dur) { font-size: .875rem; }
+html[data-vx-tod] .apv-modal .kv-snd { min-height: 44px; }
+html[data-vx-tod] .apv-modal .kv-snd.active { background: var(--bg-deep); }
+@media (max-width: 1099.98px) { html[data-vx-tod] .apv-modal .kv-ap-icon { width: 44px; height: 44px; } }
+@media (max-width: 520px) {
+  html[data-vx-tod] .apv-modal .kv-ap { flex-wrap: wrap; }
+  html[data-vx-tod] .apv-modal .kv-ap-id { flex: 1 1 0; }
+  html[data-vx-tod] .apv-modal .kv-ap-seek { order: 1; flex: 1 1 60%; }
+  html[data-vx-tod] .apv-modal .kv-ap-time { display: block; order: 2; }
 }

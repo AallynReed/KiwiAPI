@@ -15,7 +15,7 @@
 .cls-loading, .cls-empty { color: var(--text-mute); font-size: .92rem; padding: 8px 2px; }
 
 /* ── Layout ────────────────────────────────────────────────────────── */
-.cls-layout { display: grid; grid-template-columns: 260px 1fr; gap: 24px; align-items: start; }
+.cls-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; align-items: start; }
 
 /* ── Class picker ──────────────────────────────────────────────────── */
 .cls-nav {
@@ -147,12 +147,32 @@
 .cls-chip { font-size: .8rem; padding: 4px 10px; border-radius: 999px; background: var(--bg-deep); border: 1px solid var(--bg-line); color: var(--text-mute); }
 
 /* ── Responsive ────────────────────────────────────────────────────── */
+/* The level table scrolls sideways here, so the level column stays put. */
+@media (max-width: 1100px) {
+  .cls-growth-table th:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg-card); }
+  .cls-growth-table thead th:first-child { z-index: 2; background: var(--bg-deep); }
+}
 @media (max-width: 760px) {
-  .cls-layout { grid-template-columns: 1fr; }
+  .cls-layout { grid-template-columns: minmax(0, 1fr); }
   .cls-nav {
     position: static; max-height: none; overflow: visible;
     flex-direction: row; flex-wrap: wrap; gap: 8px;
   }
   .cls-navitem { width: auto; }
   .cls-navitem-dmg { display: none; }
+}
+
+/* New design */
+html[data-vx-tod] .cls-navitem { min-height: 44px; border-radius: 8px; }
+html[data-vx-tod] .cls-navitem-name { font-size: 1rem; }
+html[data-vx-tod] .cls-navitem-dmg { padding: 0; background: none; font-size: .875rem; letter-spacing: 0; }
+html[data-vx-tod] .dmg-magic { color: var(--accent-purple); }
+html[data-vx-tod] .cls-growth-table :is(th, td) { font-size: .9375rem; }
+html[data-vx-tod] :is(.cls-stat-name, .cls-ability-desc, .cls-level-tier, .cls-level-bonus, .cls-level-bonus strong, .cls-stage-name, .cls-stage-val, .cls-stage-base, .cls-tag span, .cls-seg-btn, .cls-lvl-label, .cls-note) { font-size: .9375rem; }
+html[data-vx-tod] .cls-level-tier { letter-spacing: 0; }
+html[data-vx-tod] .cls-stats { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); }
+@media (max-width: 760px) {
+  html[data-vx-tod] .cls-nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); gap: 4px; padding: 0; }
+  html[data-vx-tod] .cls-navitem { gap: 8px; padding: 7px 8px; }
+  html[data-vx-tod] .cls-navitem-name { font-size: .9375rem; }
 }

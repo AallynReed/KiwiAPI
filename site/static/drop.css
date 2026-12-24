@@ -233,3 +233,41 @@
     transition: none;
   }
 }
+
+/* New design */
+html[data-vx-tod] .drop-main { width: 100%; max-width: calc(1180px + 2 * clamp(16px, 4vw, 24px)); }
+html[data-vx-tod] .drop-card { padding: 0; border: 0; border-radius: 0; background: none; }
+html[data-vx-tod] .drop-form { display: flex; flex-direction: column; align-items: stretch; }
+html[data-vx-tod] .drop-card :is(.drop-form, .drop-state) > :not(h1) { box-sizing: border-box; width: 100%; max-width: 640px; }
+html[data-vx-tod] .drop-form > h1 { order: -2; }
+html[data-vx-tod] .drop-eyebrow {
+  order: -1;
+  margin: 0 0 4px;
+  color: var(--text);
+  font: 600 1rem/1.6 'Inter', system-ui, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+html[data-vx-tod] :is(#drop-loading, #drop-dead, #drop-done) { padding: 0; text-align: left; }
+html[data-vx-tod] #drop-loading { padding-top: calc(58px + var(--land-strip) + var(--land-gap)); }
+html[data-vx-tod] :is(.drop-icon, .drop-page .lang-picker) { display: none; }
+html[data-vx-tod] :is(.drop-terms, .drop-hint, .drop-zone-hint, .drop-clear, .drop-status, .drop-privacy) { font-size: 1rem; }
+html[data-vx-tod] .drop-label { font-size: 1.0625rem; }
+html[data-vx-tod] :is(.drop-pin, .drop-note) { min-height: 48px; background: var(--bg-card); }
+html[data-vx-tod] :is(.drop-pin, .drop-note):focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+html[data-vx-tod] .drop-pin { max-width: 320px; }
+html[data-vx-tod] .drop-zone { border-color: var(--text-mute); border-radius: var(--radius); background: var(--bg-card); }
+html[data-vx-tod] :is(.drop-zone.dragover, .drop-zone.has-file) { border-color: var(--accent); background: var(--bg-deep); }
+html[data-vx-tod] .drop-zone:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+html[data-vx-tod] .drop-clear { min-height: 44px; }
+html[data-vx-tod] .drop-form > .drop-clear { align-self: flex-start; width: auto; margin: 0 0 20px; }
+html[data-vx-tod] .drop-progress { background: var(--bg-line); }
+html[data-vx-tod] .drop-form > .drop-go { align-self: flex-start; width: auto; min-width: 220px; }
+html[data-vx-tod] .drop-go { min-height: 48px; color: var(--vx-accent-ink); }
+html[data-vx-tod] .drop-go:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--text)); filter: none; }
+html[data-vx-tod] .drop-privacy { text-align: left; }
+html[data-vx-tod] .drop-go:disabled { opacity: 1; background: var(--bg-deep); color: var(--text-mute); }
+@media (max-width: 760px) {
+  html[data-vx-tod] #drop-loading { padding-top: calc(35px + var(--land-strip) + var(--land-gap)); }
+  html[data-vx-tod] .drop-form > .drop-go { align-self: stretch; width: 100%; }
+}

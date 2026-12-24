@@ -326,3 +326,46 @@
     padding: 0 18px 60px;
   }
 }
+
+/* New design */
+html[data-vx-tod] .commands-hero { padding-bottom: 0; }
+html[data-vx-tod] .commands-hero-inner { grid-template-columns: minmax(0, 1fr); gap: 12px; width: 100%; }
+html[data-vx-tod] .commands-toolbar { max-width: 620px; min-height: 48px; margin-top: 0; padding-block: 0; border-radius: 8px; }
+html[data-vx-tod] .commands-toolbar:focus-within { box-shadow: 0 0 0 1px var(--accent); }
+html[data-vx-tod] .commands-search-icon { left: 16px; }
+html[data-vx-tod] .commands-search { min-width: 0; min-height: 46px; padding: 0; font-family: inherit; font-size: 1rem; }
+html[data-vx-tod] .commands-count { padding: 0; background: none; font-size: 1rem; }
+html[data-vx-tod] .commands-rules { max-width: 620px; margin-top: 0; border-radius: 8px; background: var(--bg-card); }
+html[data-vx-tod] .commands-rules > summary { min-height: 48px; padding-block: 0; font-size: 1rem; }
+html[data-vx-tod] .commands-rules ul { padding-top: 4px; color: var(--text); font-size: 1rem; }
+html[data-vx-tod] .commands-chips { top: var(--nav-h); margin-top: 12px; margin-bottom: 20px; background: var(--bg-base); backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-vx-tod] .commands-chip { min-height: 40px; border-radius: 8px; font-family: inherit; font-size: 1rem; }
+html[data-vx-tod] .commands-chip.active { background: var(--accent); border-color: var(--accent); color: var(--vx-accent-ink); }
+html[data-vx-tod] .commands-chip-count { padding: 0; background: none; font-size: .9375rem; }
+html[data-vx-tod] .commands-category { scroll-margin-top: calc(var(--nav-h) + 84px); }
+html[data-vx-tod] .commands-category-title { font-weight: 800; }
+html[data-vx-tod] .commands-category-title .commands-category-count { font-family: inherit; font-size: 1rem; letter-spacing: 0; }
+html[data-vx-tod] .commands-rows { gap: 0; overflow: hidden; border: 1px solid var(--bg-line); border-radius: 12px; background: var(--bg-card); }
+html[data-vx-tod] .command-row,
+html[data-vx-tod] .command-row:hover { border: 0; border-radius: 0; background: none; box-shadow: 0 1px 0 var(--bg-line); }
+html[data-vx-tod] .command-syntax,
+html[data-vx-tod] .command-text { font-size: 1rem; }
+html[data-vx-tod] .command-aliases { font-size: .9375rem; }
+html[data-vx-tod] .command-warning,
+html[data-vx-tod] .command-note { padding: 0; border: 0; background: none; font-size: .9375rem; }
+html[data-vx-tod] .command-warning > i { margin-top: 4px; }
+html[data-vx-tod] .commands-loading,
+html[data-vx-tod] .commands-empty { padding: 24px 0; border: 0; text-align: left; }
+html[data-vx-tod] .commands-source { margin-top: 40px; font-size: 1rem; text-align: left; }
+@media (max-width: 1099.98px) {
+  html[data-vx-tod] .commands-chip { min-height: 44px; }
+}
+@media (max-width: 760px) {
+  html[data-vx-tod] .commands-main { max-width: none; padding-inline: 16px; }
+  html[data-vx-tod] .commands-chips { margin-inline: -16px; padding: 8px 16px; scrollbar-width: none; }
+  html[data-vx-tod] .command-row { padding-inline: 14px; }
+}
+@media (min-width: 1100px) {
+  html[data-vx-tod] .commands-chips { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding-inline: 0; }
+  html[data-vx-tod] .commands-category { scroll-margin-top: calc(var(--nav-h) + 132px); }
+}

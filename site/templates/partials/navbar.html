@@ -10,7 +10,7 @@
    it into status.html.)
 
    NOTE: docs.html runs its own full-screen documentation chrome and does
-   NOT include this partial.
+   NOT include this partial. docs_voxel.html does.
    =========================================================================== #}
 {% set _p = request.url.path %}
 {# Active when the current path is anything the Pages menu can reach. Derived from
@@ -22,8 +22,10 @@
 {# The visitor's look (app/web/appearance.py): the Voxel skin repaints this bar and the
    footer unless they chose Classic. Linked ahead of the header so it never paints
    in the other look first. #}
-{% if design != 'classic' %}<link rel="stylesheet" href="/static/voxel.min.css">{% endif %}
+{% if design != 'classic' %}<link rel="stylesheet" href="/static/voxel.min.css">
+<link rel="stylesheet" href="/static/land.min.css">{% endif %}
 <link rel="stylesheet" href="/static/appearance.min.css">
+{% if design != 'classic' %}{% include "partials/navbar_voxel.html" %}{% else %}
 <header class="navbar" role="banner">
         <div class="nav-container">
             <a class="nav-logo" href="{{ '#hero' if _p == '/' else '/' }}" aria-label="Better Trove Tools home">
@@ -149,14 +151,6 @@
                                     <input type="radio" name="nav-design" id="nav-design-classic" value="classic" data-btt-design {{ 'checked' if design == 'classic' else '' }}><label for="nav-design-classic" data-i18n>Classic</label>
                                 </div>
                             </fieldset>
-                            <fieldset class="nav-appearance-group" {{ 'hidden' if design == 'classic' else '' }}>
-                                <legend data-i18n>Homepage theme</legend>
-                                <div class="nav-seg">
-                                    <input type="radio" name="nav-theme" id="nav-theme-auto" value="auto" data-btt-theme {{ 'checked' if theme not in ('light', 'dark') else '' }}><label for="nav-theme-auto" data-i18n>Trove time</label>
-                                    <input type="radio" name="nav-theme" id="nav-theme-light" value="light" data-btt-theme {{ 'checked' if theme == 'light' else '' }}><label for="nav-theme-light" data-i18n>Light mode</label>
-                                    <input type="radio" name="nav-theme" id="nav-theme-dark" value="dark" data-btt-theme {{ 'checked' if theme == 'dark' else '' }}><label for="nav-theme-dark" data-i18n>Dark mode</label>
-                                </div>
-                            </fieldset>
                             <p class="nav-appearance-note" data-i18n>Saved in this browser only.</p>
                         </div>
                     </div>
@@ -170,6 +164,7 @@
             </nav>
         </div>
     </header>
+{% endif %}
 
     <!-- The shared <select> replacement. Loaded here rather than per page: the
          navbar is on every page that has a dropdown, so this is the one include
@@ -186,3 +181,6 @@
     <script src="/static/appearance.min.js" defer></script>
     <!-- Anonymous page-view counts (app/pageviews/collect.py). -->
     <script src="/static/stats.min.js" defer></script>
+    {% if design != 'classic' %}<script src="/static/voxel_nav.min.js" defer></script>
+    {% if request.url.path != '/' %}<script src="/static/voxel_engine.min.js" defer></script>
+    <script src="/static/land.min.js" defer></script>{% endif %}{% endif %}

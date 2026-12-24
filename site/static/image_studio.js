@@ -129,7 +129,11 @@
     schedulePreview();
   }
 
-  function scale() { return Math.min(MAXW / S.current.width, 1); }
+  const voxelLook = !!document.documentElement.dataset.vxTod;
+  function scale() {
+    const col = voxelLook && document.querySelector('.is-canvas-col');
+    return Math.min(Math.min(MAXW, (col && col.clientWidth) || MAXW) / S.current.width, 1);
+  }
 
   function renderCanvas() {
     const c = document.getElementById('is-canvas');
@@ -386,7 +390,16 @@
 
   function setMsg(m) { const e = document.getElementById('is-msg'); if (e) e.textContent = m; }
   function copyText(s) { window.BTTUtil.copy(s).then((ok) => toast(ok ? t('Copied!') : s)); }
-  function toast(m, bad) { const e = document.getElementById('is-msg'); if (e) { e.textContent = m; e.style.color = bad ? '#e0795a' : ''; } }
+  function toast(m, bad) { const e = document.getElementById('is-msg'); if (e) { e.textContent = m; e.style.color = !bad ? '' : voxelLook ? 'var(--accent-red)' : '#e0795a'; } }
+
+  if (voxelLook) {
+    let width = window.innerWidth;
+    window.addEventListener('resize', () => {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      if (S && S.current && document.getElementById('is-canvas')) { renderCanvas(); schedulePreview(); }
+    });
+  }
 
   window.ImageStudio = { mount };
 })();

@@ -18,6 +18,17 @@
     filters: { q: '', active: true, onSale: false, kind: '' },
     tlKind: '',
   };
+  const tr = (s) => (window.BTTi18n && window.BTTi18n.t ? window.BTTi18n.t(s) : s);
+
+  // The lists come in batches, each with a Show more button (Classic: phones and tablets only).
+  const BATCH = 36;
+  const smallScreen = window.matchMedia('(max-width: 1024px)');
+  const batched = () => smallScreen.matches || !!document.documentElement.dataset.vxTod;
+  function moreHTML(shown, total) {
+    if (shown >= total) return '';
+    const count = tr('Showing {n} of {total}').replace('{n}', fmtInt(shown)).replace('{total}', fmtInt(total));
+    return `<p class="st-more-n">${esc(count)}</p><button type="button" class="st-more-btn">${esc(tr('Show more'))}</button>`;
+  }
 
   // ── formatting ──────────────────────────────────────────────────────────
   const fmtInt = (n) => (n == null ? '' : Number(n).toLocaleString());
@@ -154,21 +165,45 @@
     </button>`;
   }
 
-  function renderGallery() {
-    const grid = $('st-grid'); const empty = $('st-empty');
-    let items = state.products;
-    if (state.category != null) items = items.filter((p) => (p.categories || []).includes(state.category));
-    grid.innerHTML = items.map(cardHTML).join('');
-    empty.hidden = items.length > 0;
-    // Paint art (concurrency-limited) + wire clicks.
-    grid.querySelectorAll('.st-art[data-art]').forEach((el) => {
-      const path = el.getAttribute('data-art');
-      if (path) enqueueArt(el, path);
+  let galleryItems = [];
+  let galleryShown = 0;
+
+  // Appends the next `n` cards and returns the first of them.
+  function addCards(n) {
+    const grid = $('st-grid');
+    const from = grid.children.length;
+    grid.insertAdjacentHTML('beforeend', galleryItems.slice(from, from + n).map(cardHTML).join(''));
+    Array.from(grid.children).slice(from).forEach((card) => {
+      const art = card.querySelector('.st-art');
+      const path = art.getAttribute('data-art');
+      if (path) enqueueArt(art, path);
+      card.addEventListener('click', () => openDetail(card.getAttribute('data-code')));
     });
-    grid.querySelectorAll('.st-card').forEach((el) => {
-      el.addEventListener('click', () => openDetail(el.getAttribute('data-code')));
-    });
+    galleryShown = grid.children.length;
+    renderGalleryMore();
     if (window.BTTi18n && window.BTTi18n.refresh) window.BTTi18n.refresh();
+    return grid.children[from];
+  }
+
+  function renderGalleryMore() {
+    let host = $('st-gallery-more');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'st-gallery-more';
+      host.className = 'st-more';
+      $('st-grid').after(host);
+    }
+    host.innerHTML = moreHTML(galleryShown, galleryItems.length);
+    const btn = host.querySelector('button');
+    if (btn) btn.addEventListener('click', () => addCards(BATCH).focus({ preventScroll: true }));
+  }
+
+  function renderGallery() {
+    galleryItems = state.category == null ? state.products
+      : state.products.filter((p) => (p.categories || []).includes(state.category));
+    $('st-grid').innerHTML = '';
+    $('st-empty').hidden = galleryItems.length > 0;
+    addCards(batched() ? BATCH : galleryItems.length);
   }
 
   function renderCategories() {
@@ -197,6 +232,7 @@
 
   async function loadGallery() {
     const grid = $('st-grid');
+    galleryItems = []; galleryShown = 0; renderGalleryMore();
     grid.innerHTML = Array.from({ length: 12 }, () =>
       '<div class="st-card st-skeleton"><div class="st-thumb"></div><div class="st-card-meta"><div class="st-card-name">&nbsp;</div></div></div>').join('');
     const f = state.filters;
@@ -227,13 +263,15 @@
 
   // ── history timeline (Gantt) ────────────────────────────────────────────
   const TL_LIMIT = 200;
-  function renderTimeline() {
+  let timelineShown = 0;
+  function renderTimeline(limit) {
+    timelineShown = limit || (batched() ? BATCH : TL_LIMIT);
     const host = $('st-timeline');
     const tl = state.timeline;
     if (!tl) { host.innerHTML = ''; return; }
     let items = tl.items;
     if (state.tlKind) items = items.filter((it) => it.kind === state.tlKind);
-    const shown = items.slice(0, TL_LIMIT);
+    const shown = items.slice(0, timelineShown);
     const start = tl.span.start, end = tl.span.end;
     const range = Math.max(1, end - start);
     const pct = (t) => `${((t - start) / range) * 100}%`;
@@ -255,15 +293,21 @@
         return `<div class="st-tl-bar ${live ? 'live' : ''}" style="left:${left};width:${w}"></div>`;
       }).join('');
       const label = esc(it.name || it.code);
-      return `<div class="st-tl-row" data-code="${esc(it.code)}" title="${label}">
+      return `<button type="button" class="st-tl-row" data-code="${esc(it.code)}" title="${label}">
         <div class="st-tl-label"><span class="st-tl-dot ${it.active ? 'live' : ''}"></span>${label}</div>
         <div class="st-tl-track">${bars}</div>
-      </div>`;
+      </button>`;
     }).join('');
 
-    const more = items.length > TL_LIMIT
-      ? `<div class="st-tl-more">Showing the ${TL_LIMIT} most-recent of ${fmtInt(items.length)}. Use the kind filter to narrow.</div>` : '';
+    let more = '';
+    if (batched()) more = `<div class="st-more">${moreHTML(shown.length, items.length)}</div>`;
+    else if (items.length > shown.length) more = `<div class="st-tl-more">Showing the ${fmtInt(shown.length)} most-recent of ${fmtInt(items.length)}. Use the kind filter to narrow.</div>`;
     host.innerHTML = axis + rows + more;
+    const moreBtn = host.querySelector('.st-more-btn');
+    if (moreBtn) moreBtn.addEventListener('click', () => {
+      renderTimeline(shown.length + BATCH);
+      host.querySelectorAll('.st-tl-row')[shown.length].focus({ preventScroll: true });
+    });
     host.querySelectorAll('.st-tl-row').forEach((el) => {
       el.addEventListener('click', () => openDetail(el.getAttribute('data-code')));
     });
@@ -439,6 +483,7 @@
 
     modal().querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', closeDetail));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal().hidden) closeDetail(); });
+    document.addEventListener('btt-lang-changed', () => { renderGalleryMore(); if (state.timeline) renderTimeline(timelineShown); });
 
     // categories drive the gallery sidebar; fetch once.
     fetchJSON('/site/store/categories').then((d) => { state.categories = d.items || []; renderCategories(); }).catch(() => {});

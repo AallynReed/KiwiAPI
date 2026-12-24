@@ -148,3 +148,45 @@
 @media (max-width: 640px) {
   .gr-field.gr-inline { flex-direction: column; align-items: stretch; }
 }
+
+/* New design */
+html[data-vx-tod] :is(.gr-toc, .gr-select, .gr-input, .gr-fine, .gr-table, .gr-count, .gr-more, .gr-tier-table) { font-size: 1rem; }
+html[data-vx-tod] :is(.gr-field-label, .gr-calc-label) { font-size: .9375rem; }
+html[data-vx-tod] .gr-table thead th { font-size: .9375rem; }
+html[data-vx-tod] .gr-table tr.gr-family th { font-size: .9375rem; }
+html[data-vx-tod] .gr-tag { font-size: .875rem; }
+html[data-vx-tod] .gr-hero { max-width: none; padding-bottom: 1rem; }
+html[data-vx-tod] .gr-toc { gap: .2rem 1.4rem; margin-top: 0; }
+html[data-vx-tod] .gr-toc a { display: inline-flex; align-items: center; min-height: 32px; padding: 0; border: 0; color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent); text-underline-offset: .25em; }
+html[data-vx-tod] .gr-toc a:hover { color: var(--text); }
+html[data-vx-tod] .gr-section { padding: clamp(2.2rem, 5vw, 3.6rem) 0; }
+html[data-vx-tod] .gr-hero + .gr-section { border-top: 0; padding-top: 1rem; }
+html[data-vx-tod] .gr-sec-head h2 { font-size: clamp(1.6rem, 1.6vw + 1rem, 2.1rem); font-weight: 800; }
+html[data-vx-tod] .gr-sec-head p { font-size: 1.0625rem; }
+html[data-vx-tod] .gr-section h3 { font-size: 1.1875rem; }
+html[data-vx-tod] :is(.gr-field-label, .gr-calc-label) { font-size: 1rem; }
+html[data-vx-tod] :is(.gr-select, .gr-input, .gr-seg button) { min-height: 44px; background: var(--bg-card); }
+html[data-vx-tod] .gr-seg { gap: 6px; }
+html[data-vx-tod] .gr-seg button { min-width: 44px; color: var(--text); }
+html[data-vx-tod] .gr-seg button:hover { border-color: var(--accent); }
+html[data-vx-tod] .gr-seg button.on { border-color: var(--accent); background: var(--accent); color: var(--vx-accent-ink); }
+html[data-vx-tod] .gr-chk { min-height: 44px; color: var(--text); }
+html[data-vx-tod] .gr-table-wrap { border-radius: 12px; background: var(--bg-card); }
+html[data-vx-tod] .gr-table thead th { background: var(--bg-deep); }
+html[data-vx-tod] .gr-table:not(.gr-roll-table) :is(th, td) { vertical-align: middle; }
+html[data-vx-tod] .gr-table tr.gr-family th { font-size: 1rem; letter-spacing: 0; }
+html[data-vx-tod] .gr-table-wrap + .gr-fine { margin-top: 1rem; }
+html[data-vx-tod] .gr-star-track { border: 0; border-radius: 5px; background: var(--bg-line); }
+html[data-vx-tod] .gr-star-fill { border-radius: 5px; }
+html[data-vx-tod] .gr-tag { font-size: .9375rem; }
+html[data-vx-tod] .gr-more summary { display: flex; align-items: center; min-height: 32px; }
+html[data-vx-tod] .gr-banner h3 { font-size: 1.0625rem; }
+html[data-vx-tod] .gr-note { padding: 1rem 1.2rem; border-left: 1px solid var(--bg-line); border-radius: 12px; }
+@media (max-width: 1099.98px) {
+  html[data-vx-tod] :is(.gr-toc a, .gr-more summary) { min-height: 44px; }
+}
+@media (max-width: 640px) {
+  html[data-vx-tod] .gr-table :is(th, td) { padding-inline: .7rem; }
+  html[data-vx-tod] #gr-rarities .gr-table :is(thead th, tbody th):first-child { position: sticky; left: 0; background: var(--bg-card); }
+  html[data-vx-tod] #gr-rarities .gr-table thead th:first-child { background: var(--bg-deep); }
+}

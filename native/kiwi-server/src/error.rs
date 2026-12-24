@@ -252,6 +252,11 @@ pub fn wants_html_page(method: &Method, path: &str, accept: Option<&str>) -> boo
         && accept.is_some_and(|a| a.contains("text/html"))
 }
 
+/// Marks a response that carries `NOT_FOUND_HTML`, so the website can swap in
+/// its own page.
+#[derive(Clone, Copy)]
+pub struct NotFoundPage;
+
 /// A raised `HTTPException` as `_http_exception_handler` answers it: a 404
 /// (any detail) on a page navigation gets the themed HTML page, everything
 /// else the envelope. An `ApiError` 404 never gets the HTML page.
@@ -264,12 +269,14 @@ pub fn http_exception(
 ) -> Response {
     let accept = headers.get(header::ACCEPT).map(|v| request_id::latin1(v.as_bytes()));
     if status == StatusCode::NOT_FOUND && wants_html_page(method, path, accept.as_deref()) {
-        return (
+        let mut resp = (
             StatusCode::NOT_FOUND,
             [(header::CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8"))],
             NOT_FOUND_HTML,
         )
             .into_response();
+        resp.extensions_mut().insert(NotFoundPage);
+        return resp;
     }
     ApiError::http(status, detail).into_response()
 }

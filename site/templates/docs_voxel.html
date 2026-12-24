@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Better Trove Tools - User Manual</title>
+    <meta name="description" content="The complete user manual for Better Trove Tools: home dashboard, gem builds, calculators, codexes, mod manager, modder tools, and settings.">
+    <link rel="canonical" href="https://trove.aallyn.net/documentation">
+    <link rel="shortcut icon" href="/static/assets/favicon.ico" type="image/x-icon">
+    <link rel="icon" href="/static/assets/favicon.png" type="image/png">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Better Trove Tools">
+    <meta property="og:title" content="Better Trove Tools - User Manual">
+    <meta property="og:description" content="The complete user manual for Better Trove Tools: home dashboard, gem builds, calculators, codexes, mod manager, modder tools, and settings.">
+    <meta property="og:image" content="https://trove.aallyn.net/static/assets/home_dashboard.png">
+    <meta property="og:url" content="https://trove.aallyn.net/documentation">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Better Trove Tools - User Manual">
+    <meta name="twitter:description" content="The complete user manual for Better Trove Tools.">
+    <meta name="twitter:image" content="https://trove.aallyn.net/static/assets/home_dashboard.png">
+    <link rel="stylesheet" href="/static/fonts/fonts.css">
+    <link rel="stylesheet" href="/static/fonts/fontawesome.min.css">
+    <link rel="stylesheet" href="/static/style.min.css">
+    <link rel="stylesheet" href="/static/docs_voxel.min.css">
+</head>
+<body class="landing docs-page">
+
+<a class="skip-link" href="#main" data-i18n>Skip to main content</a>
+
+{% include "partials/navbar.html" %}
+
+<main id="main" class="docs-layout">
+    <header class="docs-hero">
+        <h1 data-i18n>Everything you can do with <span class="highlight-blue">Better Trove Tools</span></h1>
+    </header>
+
+    <button type="button" id="menuBtn" aria-controls="sidebar"><i class="fa-solid fa-list" aria-hidden="true"></i> <span data-i18n>Contents</span></button>
+
+    <!-- ============================ SIDEBAR ============================ -->
+    <aside class="sidebar" id="sidebar">
+{% include "partials/docs_nav.html" %}
+    </aside>
+
+    <!-- ============================ CONTENT ============================ -->
+    <div class="content">
+{% include "partials/docs_manual.html" %}
+    </div>
+</main>
+
+<div class="sidebar-backdrop" id="backdrop"></div>
+
+{% include "partials/footer.html" %}
+
+<button id="to-top" aria-label="Back to top"><i class="fa-solid fa-arrow-up"></i></button>
+
+<script src="/static/app.min.js"></script>
+<script src="/static/_site_util.min.js"></script>
+<script src="/static/i18n.min.js"></script>
+<script src="/static/site_auth.min.js" defer></script>
+<script src="/static/docs_nav.min.js"></script>
+
+</body>
+</html>

@@ -380,3 +380,109 @@
   .srv-synced::before { animation: none; }
   .srv-wc { transition: none; }
 }
+
+/* New design */
+html[data-vx-tod] {
+  --nd-fill-2: color-mix(in srgb, var(--text) 9%, transparent);
+}
+html[data-vx-tod] :is(.srv-feature-tag, .srv-offset, .srv-reset-label, .srv-synced, .srv-wc-sub, .srv-wc-off, .srv-wc-date,
+  .srv-cv-label, .srv-cv-badge, .srv-cv-code, .srv-tz-note, .srv-dc-badge, .srv-dc-sent, .srv-dc-caption,
+  .srv-dc-style, .srv-dc-code, .srv-dc-copy),
+html[data-vx-tod] .srv-field > span,
+html[data-vx-tod] .srv-wc.is-trove .srv-wc-name::after { font-size: .875rem; }
+
+html[data-vx-tod] .srv-hero { margin-bottom: 0; }
+html[data-vx-tod] .srv-feature {
+  padding: clamp(18px, 3vw, 36px);
+  border-radius: 12px;
+  background: var(--bg-card);
+  box-shadow: none;
+}
+html[data-vx-tod] .srv-feature-tag { display: none; }
+html[data-vx-tod] .srv-dial { fill: var(--bg-base); stroke: var(--bg-line); }
+html[data-vx-tod] :is(.srv-tick, .srv-tick-major) { opacity: 1; }
+html[data-vx-tod] .srv-bigtime { margin-top: 0; }
+html[data-vx-tod] :is(.srv-bigtime, .srv-wc-time) { font-family: 'Inter', system-ui, sans-serif; }
+html[data-vx-tod] .srv-offset { font-size: 1rem; }
+html[data-vx-tod] .srv-resets { gap: 8px 32px; }
+html[data-vx-tod] .srv-reset { padding: 0; border: 0; border-radius: 0; background: none; }
+html[data-vx-tod] :is(.srv-reset-label, .srv-reset-val) { font-size: 1rem; }
+
+html[data-vx-tod] .srv-synced::before { box-shadow: none; animation: none; }
+html[data-vx-tod] .srv-wc,
+html[data-vx-tod] .srv-wc:is(.is-day, .is-night, .is-trove) { border-radius: 12px; background: var(--bg-card); box-shadow: none; }
+html[data-vx-tod] .srv-wc:hover { transform: none; border-color: var(--bg-line); }
+html[data-vx-tod] .srv-wc.is-trove { border-color: var(--accent); }
+html[data-vx-tod] .srv-wc.is-trove .srv-wc-time { color: var(--accent); }
+html[data-vx-tod] .srv-wc.is-trove .srv-wc-name::after { color: var(--accent); }
+html[data-vx-tod] .srv-wc.is-day .srv-wc-icon { color: var(--accent-orange); }
+html[data-vx-tod] .srv-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+html[data-vx-tod] .srv-wc-name { font-size: 1rem; white-space: normal; }
+html[data-vx-tod] .srv-wc-off { padding: 0; border: 0; background: none; }
+
+html[data-vx-tod] .srv-conv-intro { max-width: 75ch; margin-top: 0; font-size: 1rem; }
+html[data-vx-tod] .srv-conv-controls { border-radius: 12px; }
+html[data-vx-tod] .srv-field > span { font-size: 1rem; }
+html[data-vx-tod] .srv-field input,
+html[data-vx-tod] .srv-select { min-height: 44px; border-radius: 8px; background-color: var(--bg-base); font-size: 1rem; }
+html[data-vx-tod] .srv-select { appearance: auto; }
+html[data-vx-tod] .srv-field input:focus,
+html[data-vx-tod] .srv-select:focus { box-shadow: 0 0 0 1px var(--accent); }
+html[data-vx-tod] .srv-field input::-webkit-calendar-picker-indicator { filter: none; }
+html[data-vx-tod] .srv-now-btn { min-height: 44px; border-color: var(--bg-line); border-radius: 8px; background: none; font-size: 1rem; }
+html[data-vx-tod] .srv-now-btn:hover { border-color: var(--accent); background: none; }
+html[data-vx-tod] .srv-now-btn i { color: inherit; }
+
+/* The message mockup keeps Discord's own dark colours in every palette */
+html[data-vx-tod] .srv-dc-msg { border-radius: 12px 12px 0 0; }
+html[data-vx-tod] .srv-dc-sent { color: #b5bac1; }
+html[data-vx-tod] .srv-dc-rel-wrap { color: #b5bac1; font-size: 1rem; }
+html[data-vx-tod] .srv-dc-rel-wrap .srv-dc-ts { color: #dbdee1; }
+html[data-vx-tod] .srv-dc-badge { letter-spacing: 0; }
+html[data-vx-tod] .srv-dc-caption { padding: 12px 16px 0; border-inline-color: var(--bg-line); background: var(--bg-card); font-size: 1rem; }
+html[data-vx-tod] .srv-dc-bar { border-radius: 0 0 12px 12px; }
+html[data-vx-tod] .srv-dc-style { min-height: 36px; border-radius: 8px; font-size: 1rem; }
+html[data-vx-tod] .srv-dc-style:hover { border-color: var(--accent); }
+html[data-vx-tod] .srv-dc-style.is-active { background: var(--accent); color: var(--vx-accent-ink); }
+html[data-vx-tod] :is(.srv-dc-code, .srv-cv-code) { background: var(--bg-base); color: var(--text); font-size: 1rem; }
+html[data-vx-tod] .srv-dc-copy { min-height: 44px; background: var(--accent); color: var(--vx-accent-ink); font-size: 1rem; }
+html[data-vx-tod] .srv-dc-copy.copied { background: var(--accent-green); }
+
+html[data-vx-tod] .srv-allfmt > summary { font-size: 1rem; }
+html[data-vx-tod] .srv-conv-out { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 0 32px; }
+html[data-vx-tod] .srv-cv-row,
+html[data-vx-tod] .srv-cv-row.is-active { padding: 12px 0; border: 0; border-bottom: 1px solid var(--bg-line); border-radius: 0; background: none; }
+html[data-vx-tod] .srv-cv-label { letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .srv-cv-badge { padding: 2px 8px; background: var(--nd-fill-2); color: var(--text); border-radius: 8px; letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .srv-cv-preview { font-size: 1rem; white-space: normal; }
+html[data-vx-tod] .srv-cv-copy { width: 44px; height: 44px; border-radius: 8px; background: none; }
+
+@media (max-width: 1099.98px) {
+  html[data-vx-tod] .srv-dc-style { min-height: 44px; }
+  html[data-vx-tod] .srv-allfmt > summary { min-height: 44px; padding-block: 10px; }
+}
+@media (max-width: 760px) {
+  html[data-vx-tod] .srv-main { max-width: none; padding-inline: 16px; }
+  html[data-vx-tod] .srv-resets { flex-direction: column; align-items: flex-start; }
+  html[data-vx-tod] .srv-conv-controls { padding: 16px; }
+}
+@media (max-width: 560px) {
+  html[data-vx-tod] .srv-grid { grid-template-columns: 1fr; gap: 0; border: 1px solid var(--bg-line); border-radius: 12px; background: var(--bg-card); }
+  html[data-vx-tod] .srv-wc,
+  html[data-vx-tod] .srv-wc:is(.is-day, .is-night, .is-trove) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 14px;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  html[data-vx-tod] .srv-wc + .srv-wc { border-top: 1px solid var(--bg-line); }
+  html[data-vx-tod] .srv-wc-head { grid-row: 1 / 3; margin: 0; }
+  html[data-vx-tod] .srv-wc-time { font-size: 1.25rem; text-align: right; }
+  html[data-vx-tod] .srv-wc-date { margin-top: 2px; text-align: right; }
+  html[data-vx-tod] .srv-cv-row { flex-wrap: wrap; }
+  html[data-vx-tod] .srv-cv-meta { flex-basis: 100%; }
+  html[data-vx-tod] .srv-cv-code { flex: 1 1 0; max-width: none; padding-block: 10px; }
+}

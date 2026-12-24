@@ -1,0 +1,113 @@
+{# The navbar of the new design, included by partials/navbar.html unless the visitor
+   chose Classic. The five sections come from the page registry
+   (native/kiwi-server/src/web/nav.rs). Above 1100px they sit in the bar and open
+   as menus; below that the same buttons are the bottom bar and open as sheets.
+   voxel_nav.js opens and closes them, voxel.css lays them out. #}
+{%- set _icons = {'Live': 'fa-chart-line', 'Economy': 'fa-shop', 'Plan': 'fa-star', 'Create': 'fa-cubes', 'Learn': 'fa-compass'} %}
+<header class="navbar" role="banner">
+    <div class="nav-container">
+        <a class="nav-logo" href="{{ '#main' if _p == '/' else '/' }}" aria-label="Better Trove Tools home">
+            <img src="/static/assets/logo.png" alt="" width="34" height="34">
+            <span>Better Trove Tools</span>
+        </a>
+
+        <nav class="nav-sections" id="nav-sections" aria-label="Pages" data-i18n-aria-label>
+            {% for section in nav_menu %}
+            <div class="nav-section{{ ' is-current' if section.group == nav_section else '' }}">
+                <button type="button" class="nav-section-btn" id="nav-sec-btn-{{ loop.index }}"
+                        aria-expanded="false" aria-controls="nav-sec-{{ loop.index }}">
+                    <i class="fa-solid {{ _icons[section.group] }}" aria-hidden="true"></i>
+                    <span data-i18n>{{ section.group }}</span>
+                </button>
+                <div class="nav-section-panel" id="nav-sec-{{ loop.index }}" role="group"
+                     aria-labelledby="nav-sec-btn-{{ loop.index }}" hidden>
+                    <p class="nav-section-title" data-i18n>{{ section.group }}</p>
+                    {% for item in section['items'] %}
+                    <a href="{{ item.path }}"{{ ' aria-current=page' if _p == item.path else '' }}>
+                        <i class="{{ item.icon }}" aria-hidden="true"></i> <span data-i18n>{{ item.name }}</span>
+                        {%- if item.badge %} <span class="nav-pill nav-pill-beta" data-i18n>{{ item.badge }}</span>{% endif %}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </nav>
+
+        <div class="nav-search" id="nav-search">
+            <button type="button" class="nav-search-toggle" id="nav-search-toggle"
+                    aria-label="Search" data-i18n-aria-label
+                    aria-expanded="false" aria-controls="nav-search-field">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            </button>
+            <form class="nav-search-form" id="nav-search-form" action="/search" method="get"
+                  role="search" autocomplete="off">
+                <input type="search" name="q" id="nav-search-field" class="nav-search-input"
+                       placeholder="Search Trove" data-i18n-placeholder
+                       aria-label="Search the site" data-i18n-aria-label
+                       spellcheck="false" autocomplete="off"
+                       role="combobox" aria-expanded="false" aria-autocomplete="list"
+                       aria-controls="nav-search-results">
+                <kbd class="nav-search-kbd" aria-hidden="true">Ctrl K</kbd>
+                <button type="button" class="nav-search-close" id="nav-search-close"
+                        aria-label="Close search" data-i18n-aria-label>
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+            </form>
+            <div class="nav-search-panel" id="nav-search-panel" hidden>
+                <ul class="nav-search-results" id="nav-search-results" role="listbox"
+                    aria-label="Search results" data-i18n-aria-label></ul>
+                <p class="nav-search-empty" id="nav-search-empty" role="status" hidden
+                   data-i18n>No matches</p>
+                <a class="nav-search-all" id="nav-search-all" href="/search"><span data-i18n>See all results</span>
+                    <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+            </div>
+        </div>
+
+        <span id="nav-account" class="nav-account" data-state="loading"></span>
+
+        <div class="nav-more-wrap">
+            <button type="button" class="nav-more" id="nav-more" aria-expanded="false" aria-controls="nav-utility"
+                    aria-label="Menu" data-i18n-aria-label>
+                <i class="fa-solid fa-bars" aria-hidden="true"></i>
+            </button>
+            <div class="nav-utility" id="nav-utility">
+                <a class="nav-more-link nav-more-signin" href="/login"><i class="fa-solid fa-user" aria-hidden="true"></i> <span data-i18n>Sign in</span></a>
+                <a class="nav-more-link nav-more-app" href="/app"><i class="fa-solid fa-download" aria-hidden="true"></i> <span data-i18n>Get the App</span></a>
+                <a class="nav-more-link nav-support" href="/support" aria-label="Support the project" data-i18n-aria-label title="Support the project" data-i18n-title><i class="fa-solid fa-heart" aria-hidden="true"></i> <span data-i18n>Support the project</span></a>
+                <div class="nav-appearance" id="nav-appearance">
+                    <button type="button" class="nav-appearance-trigger" id="nav-appearance-trigger"
+                            aria-expanded="false" aria-controls="nav-appearance-panel"
+                            aria-label="Appearance" data-i18n-aria-label title="Appearance" data-i18n-title>
+                        <i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i>
+                    </button>
+                    <div class="nav-appearance-panel" id="nav-appearance-panel" hidden>
+                        <fieldset class="nav-appearance-group">
+                            <legend data-i18n>Theme</legend>
+                            <div class="nav-seg">
+                                <input type="radio" name="nav-theme" id="nav-theme-auto" value="auto" data-btt-theme {{ 'checked' if theme not in ('light', 'dark') else '' }}><label for="nav-theme-auto" data-i18n>Trove time</label>
+                                <input type="radio" name="nav-theme" id="nav-theme-light" value="light" data-btt-theme {{ 'checked' if theme == 'light' else '' }}><label for="nav-theme-light" data-i18n>Light mode</label>
+                                <input type="radio" name="nav-theme" id="nav-theme-dark" value="dark" data-btt-theme {{ 'checked' if theme == 'dark' else '' }}><label for="nav-theme-dark" data-i18n>Dark mode</label>
+                            </div>
+                        </fieldset>
+                        <fieldset class="nav-appearance-group">
+                            <legend data-i18n>Design</legend>
+                            <div class="nav-seg">
+                                <input type="radio" name="nav-design" id="nav-design-voxel" value="voxel" data-btt-design checked><label for="nav-design-voxel" data-i18n>New</label>
+                                <input type="radio" name="nav-design" id="nav-design-classic" value="classic" data-btt-design><label for="nav-design-classic" data-i18n>Classic</label>
+                            </div>
+                        </fieldset>
+                        <p class="nav-appearance-note" data-i18n>Saved in this browser only.</p>
+                    </div>
+                </div>
+                {# data-no-dropdown: i18n.js builds its own compact switcher here, so the
+                   shared select enhancer has to keep off. #}
+                <span class="lang-picker">
+                    <select id="langSelect" class="lang-select" aria-label="Language" data-no-dropdown></select>
+                </span>
+            </div>
+        </div>
+
+        <a href="/app" class="nav-cta"{{ ' aria-current=page' if _p == '/app' else '' }}><span data-i18n>Get the App</span></a>
+    </div>
+</header>
+{% if _p != '/' %}<div class="vx-land" id="vx-land" aria-hidden="true"><canvas class="vx-land-ground"></canvas><canvas class="vx-land-air"></canvas></div>{% endif %}

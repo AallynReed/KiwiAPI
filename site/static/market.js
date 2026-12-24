@@ -582,8 +582,8 @@
       label.textContent = abbrevPrice(v);
       svg.appendChild(label);
     }
-    // X labels - 4 across the window.
-    const xLabelCount = 4;
+    // X labels - 4 across the window, 2 when the new design's larger text would collide.
+    const xLabelCount = document.documentElement.dataset.vxTod && W < 480 ? 2 : 4;
     for (let i = 0; i < xLabelCount; i++) {
       const ratio = i / (xLabelCount - 1);
       const t_ = xMin + xRange * ratio;

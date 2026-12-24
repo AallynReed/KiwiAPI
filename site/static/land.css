@@ -1,0 +1,54 @@
+/* ===========================================================================
+   land.css - the strip of Trove behind every inner page's title (land.js draws
+   it). The sky is this gradient, never the script, so it is right on the first
+   paint. The stops are ENV[tod].sky in voxel_engine.js: change both together.
+   =========================================================================== */
+main h1 { anchor-name: --vx-title; }
+
+.vx-land {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  height: var(--land-fixed, calc(169px + var(--land-strip, 112px)));
+  padding-bottom: var(--land-strip, 112px); /* land.js reads the strip height from here */
+  pointer-events: none;
+  background: linear-gradient(var(--land-1), var(--land-2) 50%, var(--land-3) 80%, var(--land-4)) var(--vx-bg);
+  --land-1: #060a1a;
+  --land-2: #0d1430;
+  --land-3: #182247;
+  --land-4: #263158;
+}
+@media (max-width: 760px) {
+  .vx-land { height: var(--land-fixed, calc(114px + var(--land-strip, 78px))); padding-bottom: var(--land-strip, 78px); }
+}
+/* With anchor positioning the band ends under the title before any script runs. */
+@supports (bottom: anchor(--vx-title bottom)) {
+  .vx-land { --land-alt: calc(100% - 169px); height: var(--land-fixed, auto); bottom: calc(anchor(--vx-title bottom, var(--land-alt)) - var(--land-strip, 112px)); }
+  @media (max-width: 760px) {
+    .vx-land { --land-alt: calc(100% - 114px); height: var(--land-fixed, auto); bottom: calc(anchor(--vx-title bottom, var(--land-alt)) - var(--land-strip, 78px)); }
+  }
+}
+html[data-vx-tod="morning"] .vx-land { --land-1: #9cc0e2; --land-2: #c4d4e7; --land-3: #f2d6c8; --land-4: #f9e3d2; }
+html[data-vx-tod="day"] .vx-land { --land-1: #69addd; --land-2: #8fc3e6; --land-3: #c2e0ef; --land-4: #dcedf5; }
+html[data-vx-tod="dusk"] .vx-land { --land-1: #29234d; --land-2: #4e3565; --land-3: #9a5670; --land-4: #eea06c; }
+
+.vx-land canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  transition: opacity .3s var(--vx-ease, ease-out);
+}
+.vx-land.is-ready canvas { opacity: 1; }
+.vx-land canvas.vx-land-was { opacity: 1; transition-duration: .6s; }
+.vx-land canvas.vx-land-was.is-gone { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vx-land canvas { transition: none; }
+}
+@media print {
+  .vx-land { display: none; }
+}

@@ -397,7 +397,7 @@
 .ss-btn-go {
   border-color: transparent;
   background: var(--accent-blue);
-  color: #04121f;
+  color: var(--vx-accent-ink, #04121f);
 }
 .ss-btn-go:hover:not(:disabled) {
   background: color-mix(in oklab, var(--accent-blue) 84%, white);
@@ -449,7 +449,7 @@
   border: none;
   border-radius: 50%;
   background: var(--accent-blue);
-  color: #04121f;
+  color: var(--vx-accent-ink, #04121f);
   font-size: .82rem;
   cursor: pointer;
 }
@@ -506,4 +506,87 @@
   .ss-row-actions { grid-column: 1 / -1; padding-left: 40px; }
   .ss-mark { grid-column: 1 / -1; margin-left: 40px; }
   .ss-list { max-height: none; }
+}
+
+/* New design */
+html[data-vx-tod] .ss-main { width: 100%; }
+html[data-vx-tod] .ss-hero { padding-bottom: 0; }
+html[data-vx-tod] .ss-hero + .ss-step { margin-top: 0; }
+html[data-vx-tod] .ss-step-num { border-color: var(--bg-line); background: var(--bg-deep); color: var(--text); font-size: 1rem; }
+html[data-vx-tod] .ss-step-title { font-size: 1.25rem; }
+html[data-vx-tod] :is(.ss-step-hint, .ss-empty, .ss-loading, .ss-source, .ss-status, .ss-radio strong) { font-size: 1rem; }
+html[data-vx-tod] :is(.ss-bank, .ss-listcol, .ss-card) { border-radius: var(--radius); background: var(--bg-card); }
+html[data-vx-tod] .ss-bank:hover { border-color: var(--accent); background: var(--bg-card); }
+html[data-vx-tod] .ss-bank.active { border-color: var(--accent); background: var(--accent); color: var(--vx-accent-ink); }
+html[data-vx-tod] .ss-bank.active :is(i, .ss-bank-file, .ss-bank-size) { color: inherit; }
+html[data-vx-tod] .ss-bank-name { font-size: 1rem; }
+html[data-vx-tod] :is(.ss-bank-file, .ss-bank-size, .ss-row-sub, .ss-mark, .ss-change-what, .ss-badge, .ss-note code) { font-size: .875rem; }
+html[data-vx-tod] :is(.ss-search input, .ss-select, .ss-input, .ss-listcol .btt-dd-trigger, .ss-card .btt-dd-trigger) {
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-deep);
+  font-size: 1rem;
+}
+html[data-vx-tod] .ss-search > i { font-size: .9375rem; }
+html[data-vx-tod] .ss-search input { padding-left: 34px; }
+html[data-vx-tod] :is(.ss-check, .ss-card-hint, .ss-radio em, .ss-note, .ss-adv summary, .ss-change) { font-size: .9375rem; }
+html[data-vx-tod] .ss-row { border-radius: var(--radius-sm); }
+html[data-vx-tod] .ss-row:hover { background: var(--bg-deep); }
+html[data-vx-tod] .ss-row.edited { border-color: var(--accent); background: var(--bg-deep); }
+html[data-vx-tod] .ss-row-name { font-size: 1rem; }
+html[data-vx-tod] .ss-icon { width: 34px; height: 34px; font-size: .875rem; }
+html[data-vx-tod] .ss-icon:hover { background: var(--bg-line); }
+html[data-vx-tod] .ss-play { background: var(--bg-deep); }
+html[data-vx-tod] .ss-chip { min-height: 34px; border-radius: var(--radius-sm); background: var(--bg-deep); font-size: .875rem; }
+html[data-vx-tod] .ss-chip:hover { border-color: var(--accent); }
+html[data-vx-tod] .ss-chip[aria-pressed="true"] { border-color: var(--accent-red); background: var(--bg-deep); color: var(--accent-red); }
+html[data-vx-tod] :is(.ss-mark, .ss-badge) { border-radius: 6px; background: var(--bg-card); }
+html[data-vx-tod] .ss-mark-mute { color: var(--accent-red); }
+html[data-vx-tod] :is(.ss-mark-swap, .ss-badge) { color: var(--accent); }
+html[data-vx-tod] .ss-badge { background: var(--bg-deep); }
+
+html[data-vx-tod] .ss-panel { top: calc(var(--nav-h) + 13px); }
+html[data-vx-tod] .ss-card-title { color: var(--text); font-size: 1.0625rem; letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .ss-change { background: var(--bg-deep); }
+html[data-vx-tod] .ss-change > i { font-size: .875rem; }
+html[data-vx-tod] .ss-field-label { color: var(--text); font-size: .9375rem; }
+html[data-vx-tod] .ss-note { border: 0; border-radius: var(--radius-sm); background: var(--bg-deep); }
+html[data-vx-tod] .ss-note code { color: var(--accent); }
+html[data-vx-tod] .ss-radio { border-radius: var(--radius-sm); }
+html[data-vx-tod] .ss-radio:hover { border-color: var(--accent); }
+html[data-vx-tod] .ss-radio:has(input:checked) { border-color: var(--accent); background: var(--bg-deep); }
+html[data-vx-tod] .ss-btn { min-height: 44px; border-radius: var(--radius-sm); background: var(--bg-deep); font-size: 1rem; }
+html[data-vx-tod] .ss-btn:hover:not(:disabled) { border-color: var(--bg-line); background: var(--bg-line); }
+html[data-vx-tod] .ss-btn-go { background: var(--accent); }
+html[data-vx-tod] .ss-btn-go:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
+html[data-vx-tod] .ss-status.bad { color: var(--accent-red); }
+
+html[data-vx-tod] .ss-player {
+  bottom: calc(18px + var(--vx-bar, 0px));
+  border-color: var(--bg-line);
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  backdrop-filter: none;
+  box-shadow: var(--shadow-soft);
+}
+.ss-player[hidden] { display: none; }
+html[data-vx-tod] .ss-player-play { width: 40px; height: 40px; font-size: .9375rem; }
+html[data-vx-tod] .ss-player-name { font-size: 1rem; }
+html[data-vx-tod] :is(.ss-player-sub, .ss-player-time) { font-size: .875rem; }
+html[data-vx-tod] .ss-player-x { width: 36px; height: 36px; border-radius: var(--radius-sm); }
+html[data-vx-tod] .ss-player-x:hover { background: var(--bg-deep); }
+html[data-vx-tod] .ss-btn:disabled { opacity: 1; border-color: var(--bg-line); background: var(--bg-deep); color: var(--text-mute); }
+html[data-vx-tod] .ss-play:disabled { opacity: 1; color: var(--text-mute); }
+@media (max-width: 1099.98px) {
+  html[data-vx-tod] :is(.ss-icon, .ss-player-x, .ss-player-play) { width: 44px; height: 44px; }
+  html[data-vx-tod] .ss-chip { min-height: 44px; }
+  html[data-vx-tod] .ss-check { min-height: 44px; }
+  html[data-vx-tod] .ss-adv summary { padding-block: 10px; }
+  html[data-vx-tod] .ss-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  html[data-vx-tod] .ss-change { grid-template-columns: 16px minmax(0, 1fr) auto 44px; }
+}
+@media (max-width: 700px) {
+  html[data-vx-tod] .ss-row { grid-template-columns: 44px minmax(0, 1fr); }
+  html[data-vx-tod] .ss-row-actions { padding-left: 54px; }
+  html[data-vx-tod] .ss-mark { margin-left: 54px; }
 }

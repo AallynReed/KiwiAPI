@@ -17,6 +17,7 @@ pub mod nav;
 pub mod pages;
 pub mod pageviews;
 pub mod reference;
+pub mod scene;
 pub mod static_files;
 pub mod swf_docs;
 pub mod templates;
@@ -128,7 +129,8 @@ impl FromRequestParts<Arc<Web>> for Gate {
     type Rejection = Response;
 
     async fn from_request_parts(parts: &mut Parts, web: &Arc<Web>) -> Result<Self, Response> {
-        let flags = web.flags.get().await;
+        let mut flags = web.flags.get().await;
+        flags.0.insert(scene::KEY.to_owned(), scene::current(&web.api).await.into());
         let path = middleware::pyurl::url_path(&parts.uri);
         if flags::feature_blocks(&path, &flags) {
             return Err(crate::error::http_exception(
@@ -182,10 +184,11 @@ pub fn app(state: AppState, web: Arc<Web>) -> Router {
         .layer(from_fn(head::head_as_get))
         .layer(DefaultBodyLimit::disable());
     let table = Table::web();
-    let inner = router(web)
+    let inner = router(web.clone())
         .method_not_allowed_fallback(errors::method_not_allowed)
         .fallback(move |req: Request| starlette::fallback(table, req))
         .layer(from_fn_with_state(table, starlette::gate))
+        .layer(from_fn_with_state(web.clone(), pages::not_found_page))
         .layer(stack)
         .with_state(state);
     middleware::outer(inner).layer(from_fn_with_state(table, starlette::rewrite))

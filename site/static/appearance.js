@@ -2,9 +2,12 @@
    appearance.js - the navbar's Appearance menu, on every page.
 
    Two choices, each kept in a first-party cookie the server reads for the first
-   paint (app/web/appearance.py), so the right look arrives without a flash:
+   paint (native/kiwi-server/src/web/pages.rs), so the right look arrives
+   without a flash:
      btt_design  voxel | classic         (switching reloads the page)
-     btt_theme   auto | light | dark     (Voxel homepage; applied live)
+     btt_theme   auto | light | dark     (new design; applied live)
+   On auto the palette follows Trove time. Whenever html[data-vx-tod] changes,
+   "btt-tod-changed" fires on document.
    Nothing is sent anywhere. window.BTTAppearance lets the homepage's own theme
    control and the design-feedback prompt share the same setters.
    ========================================================================== */
@@ -40,6 +43,25 @@
     setCookie("btt_theme", t);
     sync();
     document.dispatchEvent(new CustomEvent("btt-theme-changed", { detail: { theme: t } }));
+    applyTod();
+  }
+  function wantedTod() {
+    var t = theme();
+    if (t !== "auto") return t === "light" ? "day" : "night";
+    var h = new Date(Date.now() - 11 * 3600e3).getUTCHours();
+    return h >= 5 && h < 9 ? "morning" : h >= 9 && h < 17 ? "day" : h >= 17 && h < 20 ? "dusk" : "night";
+  }
+  function tintBrowser() {
+    var meta = document.querySelector('meta[name="theme-color"]');
+    var sky = getComputedStyle(document.documentElement).getPropertyValue("--vx-sky-1").trim();
+    if (meta && sky && document.documentElement.dataset.vxTod) meta.content = sky;
+  }
+  function applyTod() {
+    var root = document.documentElement, tod = wantedTod();
+    if (!root.dataset.vxTod || root.dataset.vxTod === tod) return;
+    root.dataset.vxTod = tod;
+    tintBrowser();
+    document.dispatchEvent(new CustomEvent("btt-tod-changed", { detail: { tod: tod } }));
   }
   function setDesign(d) {
     if (d !== "voxel" && d !== "classic") return;
@@ -57,6 +79,8 @@
       else if (i.hasAttribute("data-btt-design")) setDesign(i.value);
     });
     sync();
+    setInterval(applyTod, 30e3);
+    tintBrowser();
 
     var trigger = document.getElementById("nav-appearance-trigger");
     var panel = document.getElementById("nav-appearance-panel");

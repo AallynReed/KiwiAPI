@@ -328,6 +328,9 @@
     var scroll = el("div", "cls-growth-scroll");
     scroll.dataset.view = view;
     scroll.hidden = hidden;
+    scroll.tabIndex = 0;
+    scroll.setAttribute("role", "region");
+    scroll.setAttribute("aria-label", tr("Level scaling"));
     var table = el("table", "cls-growth-table");
     var thead = el("thead"), htr = el("tr");
     [tr("Level")].concat(t.cols).forEach(function (n) {

@@ -2,7 +2,7 @@
    design_feedback.js - "Do you like the new design?" on the Voxel homepage.
 
    Shown once per browser, after ~25 s of the page actually being on screen, in
-   the bottom-left corner (the support pill owns the right). A vote posts an
+   the bottom-left corner, above the phone bar. A vote posts an
    anonymous tally to /site/design-feedback (design + theme + up/down, nothing
    about the visitor); the answer or a dismissal is remembered in localStorage
    so it never asks again. It never takes focus. A thumbs-down switches the

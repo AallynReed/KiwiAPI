@@ -314,7 +314,7 @@
 .cact-share-pct { color: var(--text-mute); font-family: SFMono-Regular, Consolas, monospace; font-weight: 600; }
 .cact-share-count { font-weight: 400; opacity: .72; }   /* real player count in (parens) */
 /* Effort added to this class's board in the latest hour (per view). */
-.cact-share-delta { font-size: .7rem; font-family: SFMono-Regular, Consolas, monospace; color: #6ee7a8; opacity: .85; white-space: nowrap; }
+.cact-share-delta { font-size: .7rem; font-family: SFMono-Regular, Consolas, monospace; color: var(--nd-green, #6ee7a8); opacity: .85; white-space: nowrap; }
 
 /* Total effort added across all classes this hour. */
 .cact-share-total { color: var(--text-mute); font-size: .85rem; margin: -2px 0 8px; }
@@ -336,4 +336,66 @@
 @media (max-width: 640px) {
   .cact-chart, .cact-loading, .cact-empty { min-height: 260px; }
   .cact-share-legend { grid-template-columns: 1fr; }
+}
+
+/* New design */
+html[data-vx-tod] {
+  --nd-fill: color-mix(in srgb, var(--text) 5%, transparent);
+  --nd-green: var(--accent-green);
+}
+html[data-vx-tod] :is(.cact-view-hint, .cact-chart-range, .cact-peak-label, .cact-axis-y, .cact-chart-key, .cact-chart-tip,
+  .cact-tip-when, .cact-donut-center-label, .cact-share-delta, .cact-share-total),
+html[data-vx-tod] :is(.cact-periods button, .cact-views button, .cact-axis-x text) { font-size: .875rem; }
+
+html[data-vx-tod] {
+  --class-ring: var(--bg-line);
+  --class-10: #a550fd; --class-9: #a57446; --class-11: #787f8d;
+}
+html:is([data-vx-tod="day"], [data-vx-tod="morning"]) {
+  --class-0: #87909d; --class-1: #2f7fdb; --class-2: #109b8a; --class-3: #dc6a0d; --class-4: #db4f97;
+  --class-5: #c34bd6; --class-6: #0b8fb0; --class-7: #6a74e8; --class-8: #679702; --class-9: #8a5a2b;
+  --class-10: #8a2be2; --class-11: #565f6e; --class-12: #e0382c; --class-13: #2c9c5f; --class-14: #1c6b2c;
+  --class-15: #1d2530; --class-16: #ad840e; --class-17: #ad840e;
+}
+html[data-vx-tod] .cact-hero { padding-bottom: 0; }
+html[data-vx-tod] .cact-viewbar { margin: 0 0 20px; }
+html[data-vx-tod] .cact-view-hint { font-size: 1rem; }
+html[data-vx-tod] :is(.cact-periods, .cact-views) { padding: 3px; border-color: var(--bg-line); border-radius: 8px; background: var(--bg-card); }
+html[data-vx-tod] .cact-periods { background: var(--bg-base); }
+html[data-vx-tod] :is(.cact-periods, .cact-views) button { min-height: 36px; border-radius: 6px; font-size: 1rem; letter-spacing: 0; }
+html[data-vx-tod] :is(.cact-periods, .cact-views) button.active { background: var(--accent); color: var(--vx-accent-ink); }
+html[data-vx-tod] :is(.cact-periods, .cact-views) button:focus-visible { outline-color: var(--accent); }
+
+html[data-vx-tod] :is(.cact-chart-card, .cact-share-card) { border-color: var(--bg-line); }
+html[data-vx-tod] :is(.cact-chart-range, .cact-tip-val, .cact-share-pct, .cact-share-delta, .cact-peak-label, .cact-axis-y, .cact-axis-x text) {
+  font-family: 'Inter', system-ui, sans-serif;
+}
+html[data-vx-tod] :is(.cact-peak-label, .cact-axis-y, .cact-axis-x text, .cact-donut-center-label) { font-size: 14px; }
+html[data-vx-tod] .cact-peak-line { opacity: 1; }
+html[data-vx-tod] .cact-guide { stroke: var(--text-mute); }
+html[data-vx-tod] .cact-reset-daily { stroke: var(--bg-line); }
+html[data-vx-tod] .cact-chart-tip { border-color: var(--bg-line); border-radius: 8px; background: var(--bg-card); box-shadow: 0 8px 24px -8px rgba(8, 14, 28, .35); }
+
+html[data-vx-tod] .cact-legend { gap: 2px 4px; margin-inline: -8px; border-top-color: var(--bg-line); }
+html[data-vx-tod] .cact-legend-chip { min-height: 36px; padding: 4px 10px 4px 8px; border: 0; border-radius: 8px; background: none; font-size: 1rem; }
+html[data-vx-tod] .cact-legend-chip:hover { background: var(--nd-fill); }
+html[data-vx-tod] .cact-legend-chip.off { opacity: 1; color: var(--text-mute); text-decoration: line-through; }
+html[data-vx-tod] .cact-legend-chip.off :is(.cact-legend-sw, .cact-legend-icon) { opacity: .5; }
+html[data-vx-tod] :is(.cact-legend-icon, .cact-share-icon) { background: var(--bg-deep); }
+
+html[data-vx-tod] .cact-share-sub { font-size: 1rem; }
+html[data-vx-tod] .cact-share-row { padding: 6px 0; font-size: 1rem; }
+html[data-vx-tod] :is(.cact-share-count, .cact-share-delta) { opacity: 1; }
+html[data-vx-tod] .cact-method { margin-inline: 0; max-width: 75ch; font-size: 1rem; }
+
+@media (max-width: 1099.98px) {
+  html[data-vx-tod] :is(.cact-periods, .cact-views) button,
+  html[data-vx-tod] .cact-legend-chip { min-height: 44px; }
+}
+@media (max-width: 760px) {
+  html[data-vx-tod] .cact-main { max-width: none; padding-inline: 16px; }
+  html[data-vx-tod] :is(.cact-chart-card, .cact-share-card) { padding-inline: 14px; }
+  html[data-vx-tod] .cact-chart-controls { display: flex; width: 100%; }
+  html[data-vx-tod] .cact-periods { display: flex; flex-wrap: nowrap; width: 100%; }
+  html[data-vx-tod] .cact-periods button { flex: 1; padding-inline: 4px; }
 }

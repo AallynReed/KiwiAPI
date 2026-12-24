@@ -387,9 +387,20 @@
   }
   // Small "?" affordance with a hover/focus tooltip (concise format explainer).
   function helpIcon(txt) {
-    return h("span", { class: "gb-help", tabindex: "0", role: "note", "aria-label": txt },
-      h("i", { class: "fa-solid fa-circle-question", "aria-hidden": "true" }),
-      h("span", { class: "gb-help-tip" }, txt));
+    const tip = h("span", { class: "gb-help-tip" }, txt);
+    const icon = h("span", { class: "gb-help", tabindex: "0", role: "note", "aria-label": txt },
+      h("i", { class: "fa-solid fa-circle-question", "aria-hidden": "true" }), tip);
+    // Slides the tip left when it would run past the table or the screen.
+    const place = () => {
+      tip.style.left = "0";
+      const box = (icon.closest(".gb-table-wrap") || document.documentElement).getBoundingClientRect();
+      const r = tip.getBoundingClientRect();
+      const over = r.right - (box.right - 8);
+      if (over > 0) tip.style.left = -Math.min(over, Math.max(0, r.left - box.left - 8)) + "px";
+    };
+    icon.addEventListener("mouseenter", place);
+    icon.addEventListener("focus", place);
+    return icon;
   }
   function copyLayout(text) {
     window.BTTUtil.copy(text).then((ok) => toast(ok ? t("Layout copied") + ": " + text : text));

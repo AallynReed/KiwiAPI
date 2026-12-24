@@ -48,3 +48,17 @@
 }
 .browse-links a:hover { color: var(--accent-blue); border-bottom-color: var(--accent-blue); }
 .browse-empty { color: var(--text-mute); }
+
+/* New design */
+html[data-vx-tod] .browse-head { margin-bottom: 0; }
+html[data-vx-tod] .browse-section:first-of-type { margin-top: 0; }
+html[data-vx-tod] .browse-section h2 { font-size: 1.5rem; font-weight: 800; }
+html[data-vx-tod] .browse-count { font-size: .9375rem; border: 0; background: none; padding: 0; }
+html[data-vx-tod] .browse-links a:hover { border-bottom-color: transparent; text-decoration: underline; text-underline-offset: .2em; }
+@media (max-width: 1099.98px) {
+  html[data-vx-tod] .browse-links li { margin: 0; }
+  html[data-vx-tod] .browse-links a { display: flex; align-items: center; min-height: 44px; border: 0; overflow-wrap: anywhere; }
+}
+@media (max-width: 760px) {
+  html[data-vx-tod] .browse-wrap { width: 100%; padding-inline: 16px; }
+}

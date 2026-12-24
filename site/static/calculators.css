@@ -177,3 +177,62 @@
 .gem-toast { background: var(--bg-card-hi); border: 1px solid color-mix(in oklab, var(--accent-blue) 45%, var(--bg-line)); border-radius: var(--radius-sm, 8px); padding: 10px 16px; color: var(--text); font-size: .88rem; box-shadow: var(--shadow-soft, 0 8px 24px rgba(0,0,0,.4)); transition: opacity .3s, transform .3s; }
 .gem-toast.error { border-color: color-mix(in oklab, var(--accent-red) 55%, var(--bg-line)); }
 .gem-toast.out { opacity: 0; transform: translateY(8px); }
+
+/* New design */
+html[data-vx-tod] .calc-shell { padding: 0; border: 0; border-radius: 0; background: none; }
+html[data-vx-tod] .calc-tabs { gap: 8px; margin-bottom: 20px; padding-bottom: 0; border-bottom: 0; }
+html[data-vx-tod] .calc-tab,
+html[data-vx-tod] .calc-sync-btn { min-height: 44px; background: var(--bg-card); font-size: 1rem; }
+html[data-vx-tod] .calc-tab i { margin-right: 4px; }
+html[data-vx-tod] .calc-tab.active { border-color: var(--accent); background: var(--accent); color: var(--vx-accent-ink); }
+html[data-vx-tod] .calc-tab.active i { color: inherit !important; }
+html[data-vx-tod] .calc-header { padding: 0 0 18px; border: 0; border-bottom: 1px solid var(--bg-line); border-radius: 0; background: none; }
+html[data-vx-tod] .calc-total-label { font-size: 1rem; letter-spacing: 0; }
+html[data-vx-tod] .calc-total-value { font-size: 2.5rem; font-weight: 800; color: var(--text); }
+html[data-vx-tod] .calc-summary-strip { gap: 6px 20px; }
+html[data-vx-tod] .calc-chip { padding: 0; border: 0; background: none; font-size: 1rem; }
+html[data-vx-tod] .calc-chip b { font-weight: 400; }
+html[data-vx-tod] .calc-chip { color: var(--text); font-weight: 600; }
+html[data-vx-tod] .calc-mastery-strip { gap: 10px 24px; }
+html[data-vx-tod] .calc-mastery-label { font-size: 1rem; }
+html[data-vx-tod] .calc-item { padding: 14px 16px; border-color: var(--bg-line); border-radius: 12px; background: var(--bg-card); }
+html[data-vx-tod] .calc-item-header { font-size: 1rem; flex-wrap: wrap; }
+html[data-vx-tod] .calc-badge { padding: 0; background: none; font-size: .9375rem; }
+html[data-vx-tod] .calc-slider { min-width: 60px; }
+html[data-vx-tod] .calc-slider::-webkit-slider-thumb { width: 20px; height: 20px; background: var(--bg-card); }
+html[data-vx-tod] .calc-slider::-moz-range-thumb { width: 18px; height: 18px; background: var(--bg-card); }
+html[data-vx-tod] .calc-slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
+html[data-vx-tod] .calc-number { width: 84px; min-height: 44px; background: var(--bg-deep); font-size: 1rem; }
+html[data-vx-tod] .calc-sc-input,
+html[data-vx-tod] .calc-pvp-input { width: 100%; }
+html[data-vx-tod] .calc-pvp-select { width: auto; }
+html[data-vx-tod] .calc-sc-breakdown { font-size: .9375rem; }
+html[data-vx-tod] .calc-switch-track { background: color-mix(in srgb, var(--text-mute) 75%, var(--bg-card)); }
+html[data-vx-tod] .calc-switch-track::after { background: var(--bg-card); }
+html[data-vx-tod] .calc-error { font-size: 1rem; text-align: left; padding: 0; }
+html[data-vx-tod] .calc-pvp-mode { min-height: 40px; border-radius: 8px; background: var(--bg-card); font-size: 1rem; }
+html[data-vx-tod] .calc-pvp-mode.active { border-color: var(--accent); background: var(--accent); color: var(--vx-accent-ink); }
+html[data-vx-tod] .calc-pvp-intro { margin-top: 0; font-size: 1rem; }
+html[data-vx-tod] .calc-pvp-role { margin-bottom: 10px; font-size: 1rem; }
+html[data-vx-tod] .calc-pvp-field > span:first-child { font-size: .9375rem; letter-spacing: 0; }
+html[data-vx-tod] .calc-pvp-arrow { padding-bottom: 14px; font-size: .9375rem; }
+html[data-vx-tod] .calc-pvp-fill { background: var(--accent); }
+html[data-vx-tod] .calc-pvp-note { font-size: .9375rem; }
+html[data-vx-tod] .gem-toast-host { bottom: calc(20px + var(--vx-bar, 0px)); width: max-content; max-width: calc(100vw - 32px); }
+html[data-vx-tod] .gem-toast { font-size: 1rem; }
+@media (max-width: 1099.98px) {
+  html[data-vx-tod] .calc-pvp-mode { min-height: 44px; }
+  html[data-vx-tod] .calc-switch { min-width: 44px; min-height: 44px; align-items: center; }
+  html[data-vx-tod] .calc-item-header { margin-bottom: 4px; }
+}
+@media (max-width: 760px) {
+  html[data-vx-tod] .calc-sync-btn { margin-left: 0; }
+  html[data-vx-tod] .calc-summary-strip,
+  html[data-vx-tod] .calc-mastery-strip,
+  html[data-vx-tod] .calc-pvp-modes { margin-left: 0; }
+  html[data-vx-tod] .calc-mastery-box { align-items: flex-start; }
+  html[data-vx-tod] .calc-header { gap: 10px 20px; }
+}
+@media (max-width: 1099.98px) {
+  html[data-vx-tod] input.calc-slider { box-sizing: border-box; height: 44px; margin-block: -10px; padding: 19px 0; background-clip: content-box; }
+}

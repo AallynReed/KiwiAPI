@@ -44,8 +44,10 @@
     '#2dd4bf', '#f472b6', '#facc15', '#38bdf8', '#fb923c', '#c084fc',
     '#4ade80', '#f87171', '#60a5fa', '#fbbf24', '#34d399', '#e879f9',
   ];
-  const color = (i) =>
-    CLASS_COLORS[i] || PALETTE[((i % PALETTE.length) + PALETTE.length) % PALETTE.length];
+  // The new look sets --class-N where the classic colour is too faint on its cards.
+  const color = (i) => (CLASS_COLORS[i]
+    ? `var(--class-${i}, ${CLASS_COLORS[i]})`
+    : PALETTE[((i % PALETTE.length) + PALETTE.length) % PALETTE.length]);
 
   const state = {
     period: '7d',
@@ -465,10 +467,9 @@
     const size = 240, cx = size / 2, cy = size / 2, r = 92, sw = 30;
     const C = 2 * Math.PI * r;
     const svg = svgEl('svg', { viewBox: `0 0 ${size} ${size}`, role: 'img' });
-    // Background ring. Literal rgba (presentation attributes don't resolve
-    // var()/color-mix) - a faint muted gray that reads on the dark card.
+    // Background ring, a faint muted gray.
     svg.appendChild(svgEl('circle', {
-      cx, cy, r, fill: 'none', 'stroke-width': sw, stroke: 'rgba(154,164,178,0.16)',
+      cx, cy, r, fill: 'none', 'stroke-width': sw, stroke: 'var(--class-ring, rgba(154,164,178,0.16))',
     }));
     const g = svgEl('g', { transform: `rotate(-90 ${cx} ${cy})` });
     let acc = 0;

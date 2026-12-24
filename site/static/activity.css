@@ -56,7 +56,7 @@
   align-self: center;
   width: 10px; height: 10px;
   border-radius: 50%;
-  background: #5dd078;
+  background: var(--nd-green, #5dd078);
   box-shadow: 0 0 10px rgba(93, 208, 120, .75);
   animation: act-pulse 2s ease-in-out infinite;
 }
@@ -65,7 +65,7 @@
   font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
   font-size: clamp(1.8rem, 4vw, 2.6rem);
   font-weight: 700;
-  color: #8ee5a0;
+  color: var(--nd-green, #8ee5a0);
 }
 .act-now-label { color: var(--text-mute); font-size: .98rem; }
 
@@ -77,14 +77,14 @@
   gap: 6px;
   padding: 6px 12px;
   border-radius: 999px;
-  background: rgba(63, 185, 80, .10);
-  border: 1px solid rgba(63, 185, 80, .22);
+  background: var(--nd-green-bg, rgba(63, 185, 80, .10));
+  border: 1px solid var(--nd-green-line, rgba(63, 185, 80, .22));
   cursor: help;
 }
 .act-roll-num {
   font-family: SFMono-Regular, Consolas, monospace;
   font-weight: 700;
-  color: #8ee5a0;
+  color: var(--nd-green, #8ee5a0);
 }
 .act-roll-label { color: var(--text-mute); font-size: .82rem; }
 
@@ -133,7 +133,7 @@
   color: #06210f;
 }
 .act-periods button:focus-visible {
-  outline: 2px solid rgba(93, 208, 120, .6);
+  outline: 2px solid var(--nd-green-line, rgba(93, 208, 120, .6));
   outline-offset: 2px;
 }
 .act-chart-range {
@@ -165,7 +165,7 @@
   font-size: 11px;
   font-family: SFMono-Regular, Consolas, monospace;
 }
-.act-line { stroke: #5dd078; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.act-line { stroke: var(--nd-green, #5dd078); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .act-area { stroke: none; }
 /* Bridge over a stretch we captured nothing for: dashed, thinner and desaturated
    so it can't be mistaken for a measured trend. No fill sits under it either. */
@@ -177,9 +177,9 @@
 }
 /* A single bucket marooned between two gaps - a path of one point draws
    nothing, so it gets a dot instead of vanishing. */
-.act-point { fill: #5dd078; }
-.act-guide { stroke: rgba(93, 208, 120, .45); stroke-width: 1; stroke-dasharray: 3 3; }
-.act-dot { fill: #8ee5a0; stroke: var(--bg-deep, #0a0e14); stroke-width: 2; }
+.act-point { fill: var(--nd-green, #5dd078); }
+.act-guide { stroke: var(--nd-green-line, rgba(93, 208, 120, .45)); stroke-width: 1; stroke-dasharray: 3 3; }
+.act-dot { fill: var(--nd-green, #8ee5a0); stroke: var(--bg-deep, #0a0e14); stroke-width: 2; }
 /* Reset markers: faint dashed verticals at each daily 11:00 UTC reset; the
    weekly (Monday) reset is amber + a touch bolder so it reads as the bigger one. */
 .act-reset-line { stroke: rgba(230, 237, 243, .20); stroke-width: 1; stroke-dasharray: 4 4; }
@@ -203,7 +203,7 @@
   z-index: 3;
 }
 .act-chart-tip[hidden] { display: none; }
-.act-chart-tip strong { color: #8ee5a0; font-weight: 700; font-size: 1rem; }
+.act-chart-tip strong { color: var(--nd-green, #8ee5a0); font-weight: 700; font-size: 1rem; }
 .act-tip-unit { color: var(--text-mute); font-size: .7rem; }
 .act-tip-when { color: var(--text-mute); font-size: .7rem; }
 
@@ -235,7 +235,7 @@
   font-weight: 700;
   color: var(--text);
 }
-.act-stat-peak { color: #8ee5a0; }
+.act-stat-peak { color: var(--nd-green, #8ee5a0); }
 .act-stat-low { color: var(--accent-yellow); }
 .act-stat-sub { color: var(--text-mute); font-size: .78rem; }
 
@@ -252,4 +252,56 @@
   .act-stats { grid-template-columns: 1fr; }
   .act-chart, .act-loading, .act-empty { min-height: 240px; }
   .act-live { gap: 10px 18px; }
+}
+
+/* New design */
+html[data-vx-tod] {
+  --nd-green: var(--accent-green);
+  --nd-green-bg: color-mix(in srgb, var(--accent-green) 12%, transparent);
+  --nd-green-line: color-mix(in srgb, var(--accent-green) 40%, transparent);
+}
+html[data-vx-tod] :is(.act-roll-label, .act-chart-range, .act-axis-y, .act-chart-tip, .act-tip-unit, .act-tip-when,
+  .act-stat-label, .act-stat-sub),
+html[data-vx-tod] :is(.act-periods button, .act-axis-x text) { font-size: .875rem; }
+
+html[data-vx-tod] { --act-fill: var(--accent-green); }
+html[data-vx-tod] .act-hero { padding-bottom: 0; }
+html[data-vx-tod] .act-live { justify-content: flex-start; margin: 0 0 24px; }
+html[data-vx-tod] .act-now { flex-wrap: wrap; }
+html[data-vx-tod] .act-now-dot { box-shadow: none; }
+html[data-vx-tod] .act-now-label { font-size: 1rem; color: var(--text); }
+html[data-vx-tod] .act-roll { padding: 0; border: 0; background: none; }
+html[data-vx-tod] :is(.act-roll-num, .act-chart-range, .act-axis-y, .act-axis-x text) { font-family: 'Inter', system-ui, sans-serif; }
+html[data-vx-tod] .act-roll-label { font-size: 1rem; }
+
+html[data-vx-tod] .act-chart-card { border-color: var(--bg-line); }
+html[data-vx-tod] .act-periods { padding: 3px; border-color: var(--bg-line); border-radius: 8px; background: var(--bg-base); }
+html[data-vx-tod] .act-periods button { min-height: 36px; min-width: 52px; border-radius: 6px; font-size: 1rem; letter-spacing: 0; }
+html[data-vx-tod] .act-periods button.active { background: var(--accent); color: var(--vx-accent-ink); }
+html[data-vx-tod] .act-periods button:focus-visible { outline-color: var(--accent); }
+html[data-vx-tod] :is(.act-axis-y, .act-axis-x text) { font-size: 14px; }
+html[data-vx-tod] .act-dot { stroke: var(--bg-card); }
+html[data-vx-tod] .act-guide { stroke: var(--text-mute); }
+html[data-vx-tod] .act-line-gap { opacity: 1; }
+html[data-vx-tod] .act-reset-line { stroke: var(--bg-line); }
+html[data-vx-tod] .act-reset-weekly { stroke: var(--accent-yellow); }
+html[data-vx-tod] .act-chart-tip { border-color: var(--bg-line); border-radius: 8px; background: var(--bg-card); box-shadow: 0 8px 24px -8px rgba(8, 14, 28, .35); }
+
+html[data-vx-tod] .act-stats { gap: 0; border: 1px solid var(--bg-line); border-radius: 12px; background: var(--bg-card); }
+html[data-vx-tod] .act-stat { border: 0; border-radius: 0; background: none; }
+html[data-vx-tod] .act-stat + .act-stat { border-left: 1px solid var(--bg-line); }
+html[data-vx-tod] .act-stat-label { font-size: 1rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .act-method { margin-inline: 0; max-width: 75ch; font-size: 1rem; }
+
+@media (max-width: 1099.98px) {
+  html[data-vx-tod] .act-periods button { min-height: 44px; }
+}
+@media (max-width: 760px) {
+  html[data-vx-tod] .act-main { max-width: none; padding-inline: 16px; }
+  html[data-vx-tod] .act-chart-card { padding-inline: 14px; }
+}
+@media (max-width: 640px) {
+  html[data-vx-tod] .act-stat { grid-template-columns: 1fr auto; column-gap: 12px; padding: 12px 14px; }
+  html[data-vx-tod] .act-stat + .act-stat { border-left: 0; border-top: 1px solid var(--bg-line); }
+  html[data-vx-tod] .act-stat-num { grid-area: 1 / 2 / 3 / 3; align-self: center; font-size: 1.375rem; }
 }

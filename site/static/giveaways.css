@@ -40,12 +40,12 @@
 .gw-badge {
   display: inline-block; font-size: .7rem; text-transform: uppercase;
   letter-spacing: .05em; font-weight: 700; padding: 3px 9px; border-radius: 999px;
-  background: rgba(255,255,255,.08); color: var(--text-mute);
+  background: var(--nd-fill-2, rgba(255,255,255,.08)); color: var(--text-mute);
 }
-.gw-badge-open { background: rgba(63,185,80,.16); color: var(--accent-green); }
-.gw-badge-scheduled { background: rgba(88,166,255,.16); color: var(--accent-blue); }
-.gw-badge-drawn { background: rgba(163,113,247,.16); color: color-mix(in srgb, var(--accent-purple) 75%, white); }
-.gw-badge-closed { background: rgba(255,255,255,.08); color: var(--text-mute); }
+.gw-badge-open { background: var(--nd-green-bg, rgba(63,185,80,.16)); color: var(--accent-green); }
+.gw-badge-scheduled { background: var(--nd-blue-bg, rgba(88,166,255,.16)); color: var(--accent-blue); }
+.gw-badge-drawn { background: var(--nd-purple-bg, rgba(163,113,247,.16)); color: color-mix(in srgb, var(--accent-purple) 75%, var(--nd-lift, white)); }
+.gw-badge-closed { background: var(--nd-fill-2, rgba(255,255,255,.08)); color: var(--text-mute); }
 
 .gw-prize { font-size: 1.4rem; margin: 12px 0 4px; color: var(--text); }
 .gw-name { font-size: .95rem; color: var(--text-mute); margin: 0; }
@@ -75,11 +75,65 @@
 .gw-btn.primary { background: var(--accent); color: var(--bg-base, #06080d); border-color: transparent; }
 .gw-btn.primary:hover { filter: brightness(1.08); }
 .gw-btn.entered {
-  background: rgba(63,185,80,.14); color: var(--accent-green);
+  background: var(--nd-green-bg, rgba(63,185,80,.14)); color: var(--accent-green);
   border-color: transparent; cursor: default;
 }
 .gw-btn:disabled { cursor: default; }
 
 @media (max-width: 560px) {
   .gw-grid { grid-template-columns: 1fr; }
+}
+
+/* New design */
+html[data-vx-tod] {
+  --nd-blue-bg: color-mix(in srgb, var(--accent) 12%, transparent);
+  --nd-fill-2: color-mix(in srgb, var(--text) 9%, transparent);
+  --nd-green-bg: color-mix(in srgb, var(--accent-green) 12%, transparent);
+  --nd-lift: var(--text);
+  --nd-purple-bg: color-mix(in srgb, var(--accent-purple) 12%, transparent);
+}
+html[data-vx-tod] :is(.gw-badge, .gw-stat-l) { font-size: .875rem; }
+
+html[data-vx-tod] .gw-main { display: flex; flex-direction: column; padding-top: var(--page-top); }
+html[data-vx-tod] :is(.gw-hero, .gw-hero-inner, #gw-list) { display: contents; }
+html[data-vx-tod] .gw-subtitle { order: 2; max-width: 75ch; margin-top: 32px; font-size: 1rem; }
+html[data-vx-tod] .gw-section:has(.gw-card:is(.status-scheduled, .status-drawn, .status-closed)) { order: 1; }
+html[data-vx-tod] .gw-main:has(.gw-card.status-open) .gw-section:has(.gw-card:is(.status-scheduled, .status-drawn, .status-closed)) { order: 3; }
+html[data-vx-tod] .gw-main:has(.gw-card.status-open) .gw-subtitle { margin-top: 20px; }
+html[data-vx-tod] :is(.gw-loading, .gw-empty) { margin: 0; padding: 0; }
+html[data-vx-tod] .gw-section { margin-top: 0; }
+html[data-vx-tod] .gw-section + .gw-section { margin-top: 40px; }
+html[data-vx-tod] .gw-section-title { font-size: 1.25rem; }
+html[data-vx-tod] .gw-card { border-radius: 12px; }
+html[data-vx-tod] .gw-badge { padding: 3px 10px; border-radius: 8px; letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .gw-badge::first-letter { text-transform: uppercase; }
+html[data-vx-tod] :is(.gw-name, .gw-desc) { font-size: 1rem; }
+html[data-vx-tod] .gw-stat-l { letter-spacing: 0; text-transform: none; }
+html[data-vx-tod] .gw-btn { min-height: 44px; border-radius: 8px; background: none; font-family: inherit; font-size: 1rem; }
+html[data-vx-tod] .gw-btn:hover { border-color: var(--accent); }
+html[data-vx-tod] .gw-btn.primary { background: var(--accent); color: var(--vx-accent-ink); }
+html[data-vx-tod] .gw-btn.primary:hover { filter: none; }
+html[data-vx-tod] .gw-btn.entered { background: var(--nd-green-bg); }
+
+html[data-vx-tod] .gw-grid:has(.gw-card:is(.status-scheduled, .status-drawn, .status-closed)) { grid-template-columns: 1fr; gap: 0; max-width: 60rem; }
+html[data-vx-tod] .gw-card:is(.status-scheduled, .status-drawn, .status-closed) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 24px;
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--bg-line);
+  border-radius: 0;
+  background: none;
+}
+html[data-vx-tod] .gw-card:is(.status-scheduled, .status-drawn, .status-closed) .gw-badge { display: none; }
+html[data-vx-tod] .gw-card:is(.status-scheduled, .status-drawn, .status-closed) .gw-prize { margin: 0; font-size: 1.0625rem; }
+html[data-vx-tod] .gw-card.status-scheduled .gw-stat { flex-direction: column-reverse; align-items: flex-end; }
+html[data-vx-tod] .gw-card.status-scheduled .gw-stat-n { font-size: 1.0625rem; }
+html[data-vx-tod] .gw-winner { overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+  html[data-vx-tod] .gw-main { max-width: none; padding-inline: 16px; }
+  html[data-vx-tod] .gw-card:is(.status-drawn, .status-closed) { grid-template-columns: 1fr; }
 }

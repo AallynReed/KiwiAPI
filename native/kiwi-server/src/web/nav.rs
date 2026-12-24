@@ -150,6 +150,21 @@ pub fn nav_is_active(path: &str, flags: &Flags) -> bool {
     })
 }
 
+/// The section a page belongs to, listed in the menus or not; "" outside them.
+pub fn nav_section(path: &str) -> &'static str {
+    let under = |base: &str| path == base || path.strip_prefix(base).is_some_and(|r| r.starts_with('/'));
+    if under("/player") {
+        return "Live";
+    }
+    PAGES
+        .iter()
+        .filter(|d| under(d.path))
+        .max_by_key(|d| d.path.len())
+        .map(|d| d.group)
+        .filter(|g| NAV_GROUPS.contains(g))
+        .unwrap_or("")
+}
+
 pub struct Hub {
     pub path: &'static str,
     title: &'static str,

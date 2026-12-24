@@ -30,6 +30,8 @@
   // Translate a JS-built string via the shared i18n runtime (English fallback).
   const t = (s) => (window.BTTi18n && window.BTTi18n.t ? window.BTTi18n.t(s) : s);
 
+  const newDesign = !!document.documentElement.dataset.vxTod;
+
   const slug = (file) => file.replace(/\.md$/i, '');
   const urlFor = (file) => (slug(file) === 'README' ? '/swf-docs' : '/swf-docs/' + slug(file));
   const TITLE = 'Trove UI (Flash) Reference';
@@ -107,7 +109,9 @@
     currentFile = file;
     const meta = byFile.get(file);
     if (cache.has(file)) { render(cache.get(file), meta); return; }
-    content.innerHTML = '<div class="doc-loading"><i class="fa-solid fa-spinner fa-spin"></i> ' + escapeHtml(t('Loading…')) + '</div>';
+    // The new design's land hangs under the title, so the old page stays until the next one is ready.
+    if (newDesign && content.querySelector('.md-body')) content.setAttribute('aria-busy', 'true');
+    else content.innerHTML = '<div class="doc-loading"><i class="fa-solid fa-spinner fa-spin"></i> ' + escapeHtml(t('Loading…')) + '</div>';
     try {
       const res = await fetch(BASE + encodeURIComponent(file), { cache: 'no-cache' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -116,6 +120,7 @@
       cache.set(file, html);
       render(html, meta);
     } catch (err) {
+      content.removeAttribute('aria-busy');
       content.innerHTML = '<div class="doc-error"><i class="fa-solid fa-triangle-exclamation"></i> ' + escapeHtml(t('Could not load this document.')) + ' ' + escapeHtml(String(err.message || err)) + '</div>';
     }
   }
@@ -134,6 +139,10 @@
       '<div class="md-body">' + html + '</div>' +
       '<div class="doc-foot"><span>' + escapeHtml(t('Trove UI (Flash) decompile reference')) + '</span><span><a href="/swf-docs">' + escapeHtml(t('Overview')) + '</a> · <a href="/">' + escapeHtml(t('Home')) + '</a></span></div>';
     rewriteDocLinks();
+    content.removeAttribute('aria-busy');
+    const title = newDesign && content.querySelector('.md-body > h1:first-child');
+    const metaRow = content.querySelector('.doc-meta');
+    if (title && metaRow) title.after(metaRow);
     content.scrollIntoView({ block: 'start' });
     window.scrollTo({ top: 0 });
   }

@@ -11,6 +11,7 @@ use axum::{
     body::Body,
     extract::{Request, State},
     http::{HeaderMap, HeaderValue, Method, StatusCode, Uri, header},
+    middleware::Next,
     response::{IntoResponse, Response},
     routing::get,
 };
@@ -18,7 +19,7 @@ use chrono::Timelike;
 use minijinja::Value;
 use serde_json::Value as Json;
 
-use super::{Gate, Web, flags::Flags, nav};
+use super::{Gate, Web, flags::Flags, nav, scene};
 use crate::error::{ApiError, http_exception};
 use crate::middleware::pyurl::{header_value, query_param, quote, scope_path, url_path};
 
@@ -30,7 +31,7 @@ pub fn router() -> Router<Arc<Web>> {
         .route("/embed/viewer", get(embed_viewer))
         .route("/app", get(app_showcase))
         .route("/browse", get(browse))
-        .route("/documentation", get(plain("docs.html")))
+        .route("/documentation", get(documentation))
         .route("/swf-docs", get(swf_docs_index))
         .route("/swf-docs/{doc}", get(swf_doc))
         .route("/support", get(support))
@@ -116,17 +117,48 @@ pub fn render(
     }
     m.insert("nav_menu".to_owned(), nav::nav_menu(flags));
     m.insert("nav_active".to_owned(), Value::from(nav::nav_is_active(&path, flags)));
-    let (design, theme, tod) = appearance(headers, chrono::Utc::now());
+    m.insert("nav_section".to_owned(), Value::from(nav::nav_section(&path)));
+    let now = chrono::Utc::now();
+    let (design, theme, tod) = appearance(headers, now);
+    let land = flags.0.get(scene::KEY).and_then(Json::as_str).unwrap_or_else(|| scene::season(now));
+    let look = (design != "classic")
+        .then(|| format!(r#"<html lang="en" data-vx-tod="{tod}" data-vx-theme="{theme}" data-vx-land="{land}""#));
     m.insert("design".to_owned(), Value::from(design));
     m.insert("theme".to_owned(), Value::from(theme));
     m.insert("vx_tod".to_owned(), Value::from(tod));
     match web.templates.render(template, Value::from_iter(m)) {
-        Ok(html) => html_response(html),
+        Ok(html) => {
+            let mut res = html_response(match look {
+                Some(tag) => html.replacen(r#"<html lang="en""#, &tag, 1),
+                None => html,
+            });
+            res.headers_mut().insert(header::VARY, HeaderValue::from_static("Cookie"));
+            res
+        }
         Err(e) => {
             tracing::error!("template {template}: {e:#}");
             ApiError::internal().into_response()
         }
     }
+}
+
+/// The 404 page in the new design. Classic keeps the plain page from `error`.
+pub async fn not_found_page(State(web): State<Arc<Web>>, req: Request, next: Next) -> Response {
+    let (uri, headers) = (req.uri().clone(), req.headers().clone());
+    let res = next.run(req).await;
+    if res.extensions().get::<crate::error::NotFoundPage>().is_none()
+        || appearance(&headers, chrono::Utc::now()).0 == "classic"
+    {
+        return res;
+    }
+    let mut flags = web.flags.get().await;
+    flags.0.insert(scene::KEY.to_owned(), scene::current(&web.api).await.into());
+    let mut page = render(&web, &flags, &uri, &headers, "404.html", vec![]);
+    if !page.status().is_success() {
+        return res;
+    }
+    *page.status_mut() = StatusCode::NOT_FOUND;
+    page
 }
 
 pub fn html_response(html: String) -> Response {
@@ -221,7 +253,13 @@ fn discord_install(web: &Web) -> Value {
 
 async fn app_showcase(Gate(flags): Gate, State(web): State<Arc<Web>>, uri: Uri, headers: HeaderMap) -> Response {
     let ctx = vec![("discord_install_url", discord_install(&web))];
-    render(&web, &flags, &uri, &headers, "app.html", ctx)
+    let classic = appearance(&headers, chrono::Utc::now()).0 == "classic";
+    render(&web, &flags, &uri, &headers, if classic { "app.html" } else { "app_voxel.html" }, ctx)
+}
+
+async fn documentation(Gate(flags): Gate, State(web): State<Arc<Web>>, uri: Uri, headers: HeaderMap) -> Response {
+    let classic = appearance(&headers, chrono::Utc::now()).0 == "classic";
+    render(&web, &flags, &uri, &headers, if classic { "docs.html" } else { "docs_voxel.html" }, Vec::new())
 }
 
 /// `re.sub(r"^\W+", "", title or slug or "").lower()`.

@@ -432,16 +432,38 @@
     showSection(SECTIONS.includes(hash) ? hash : 'overview');
     window.addEventListener('hashchange', () => {
       const h = location.hash.replace(/^#/, '');
-      if (SECTIONS.includes(h)) showSection(h);
+      if (!SECTIONS.includes(h)) return;
+      showSection(h);
+      if (newDesign) window.scrollTo(0, 0);
     });
   }
+  const newDesign = !!document.documentElement.dataset.vxTod;
+  // New design: the open section's title stands above the sidebar and the content.
+  function placeTitle(name) {
+    let head = $('dash-head');
+    if (!head) {
+      head = document.createElement('header');
+      head.id = 'dash-head';
+      $body.prepend(head);
+    }
+    const last = head.firstElementChild;
+    if (last) document.querySelector(`.dash-section[data-pane="${last.dataset.home}"]`).prepend(last);
+    const title = document.querySelector(`.dash-section[data-pane="${name}"] > .dash-section-title`);
+    if (title) { title.dataset.home = name; head.append(title); }
+  }
+  function centerTab() {
+    const b = newDesign && document.querySelector('.dash-nav-item.active');
+    if (b) b.parentElement.scrollLeft = b.offsetLeft - (b.parentElement.clientWidth - b.offsetWidth) / 2;
+  }
   function showSection(name) {
+    if (newDesign) placeTitle(name);
     document.querySelectorAll('.dash-nav-item').forEach((b) => {
       const on = b.dataset.section === name;
       b.classList.toggle('active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
       b.tabIndex = on ? 0 : -1;   // roving tabindex: only the selected tab is tabbable
     });
+    centerTab();
     document.querySelectorAll('.dash-section').forEach((s) => { s.hidden = s.dataset.pane !== name; });
     if (location.hash.replace(/^#/, '') !== name) history.replaceState(null, '', '#' + name);
     // Lazy-load the Discord Bot section the first time it's opened so users
@@ -867,7 +889,9 @@
 
   // Views (area) and visitors (line) per day.
   function msChart(series) {
-    const W = 720, H = 160, padL = 8, padR = 8, padT = 10, padB = 22;
+    // Drawn at its real width in the new design, so the dates keep their size on a phone.
+    const W = (newDesign && $('mods-stats-body').clientWidth) || 720, H = 160;
+    const padL = newDesign ? 20 : 8, padR = padL, padT = 10, padB = newDesign ? 26 : 22;
     const n = series.length;
     if (n < 2) return '';
     const max = Math.max(1, ...series.map((s) => s.views)) * 1.1;
@@ -875,10 +899,10 @@
     const y = (v) => padT + (H - padT - padB) * (1 - v / max);
     const line = (k) => series.map((s, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(s[k]).toFixed(1)}`).join(' ');
     const area = `${line('views')} L${x(n - 1).toFixed(1)} ${H - padB} L${x(0).toFixed(1)} ${H - padB} Z`;
-    const every = Math.max(1, Math.ceil(n / 6));
+    const every = Math.max(1, Math.ceil(n / (newDesign ? Math.min(6, Math.floor(W / 80)) : 6)));
     let labels = '', dots = '';
     series.forEach((s, i) => {
-      if (i % every === 0 || i === n - 1) {
+      if (newDesign ? (n - 1 - i) % every === 0 : i % every === 0 || i === n - 1) {
         labels += `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(s.bucket.slice(5))}</text>`;
       }
       dots += `<circle cx="${x(i).toFixed(1)}" cy="${y(s.views).toFixed(1)}" r="9" fill="transparent"><title>${esc(s.bucket)}: ${s.views.toLocaleString()} ${esc(t('views'))}, ${s.visitors.toLocaleString()} ${esc(t('visitors'))}</title></circle>`;
@@ -1052,6 +1076,7 @@
     if ($wonBadge) {
       $wonBadge.hidden = won === 0;
       $wonBadge.textContent = String(won);
+      centerTab();
     }
     if (!items.length) {
       $gwList.innerHTML = `<p class="dash-empty">${esc(t("You haven't entered any giveaways yet."))} <a href="/giveaways">${esc(t('Browse giveaways'))}</a>.</p>`;
@@ -1183,7 +1208,10 @@
     '#4cc9f0', '#f72585', '#43aa8b', '#f8961e', '#b5179e',
     '#4361ee', '#f9c74f', '#7209b7',
   ];
-  function chartColor(i) { return CHART_COLORS[i % CHART_COLORS.length]; }
+  const CHART_TOKENS = ['--el-water', '--el-fire', '--accent-green', '--el-cosmic', '--el-air', '--tier-silver'];
+  function chartColor(i) {
+    return newDesign ? `var(${CHART_TOKENS[i % CHART_TOKENS.length]})` : CHART_COLORS[i % CHART_COLORS.length];
+  }
 
   // Discord Bot section. Master-detail: side-menu of servers the bot is in +
   // a detail panel whose per-server config is split into tabs (Announcements,

@@ -204,3 +204,88 @@
 .gem-toast { background: var(--bg-card-hi); border: 1px solid color-mix(in oklab, var(--accent-blue) 45%, var(--bg-line)); border-radius: var(--radius-sm, 8px); padding: 10px 16px; color: var(--text); font-size: .88rem; box-shadow: var(--shadow-soft, 0 8px 24px rgba(0,0,0,.4)); opacity: 1; transition: opacity .3s, transform .3s; }
 .gem-toast.error { border-color: color-mix(in oklab, var(--accent-red) 55%, var(--bg-line)); }
 .gem-toast.out { opacity: 0; transform: translateY(8px); }
+
+/* New design */
+html[data-vx-tod] .ge-panel { border-radius: 12px; }
+html[data-vx-tod] .ge-panel-head { font-size: 1.25rem; font-weight: 800; }
+html[data-vx-tod] .ge-panel-head i { display: none; }
+html[data-vx-tod] .ge-mode-tab { min-height: 44px; font-size: 1rem; }
+html[data-vx-tod] .ge-mode-tab.active { background: var(--accent); color: var(--vx-accent-ink); }
+html[data-vx-tod] .ge-mode-intro,
+html[data-vx-tod] .ge-field-label,
+html[data-vx-tod] .ge-toggle,
+html[data-vx-tod] .ge-proc-summary { font-size: 1rem; }
+html[data-vx-tod] .ge-field-label { font-weight: 500; }
+html[data-vx-tod] .ge-select,
+html[data-vx-tod] .ge-input { min-height: 44px; font-size: 1rem; }
+html[data-vx-tod] .ge-toggle { min-height: 40px; }
+html[data-vx-tod] .ge-toggle-mark { width: 38px; height: 22px; border-radius: 11px; background: color-mix(in srgb, var(--text-mute) 75%, var(--bg-card)); }
+html[data-vx-tod] .ge-toggle-mark::after { width: 18px; height: 18px; background: var(--bg-card); }
+html[data-vx-tod] .ge-stat-list { gap: 0; }
+html[data-vx-tod] .ge-stat-block { padding: 12px 0; border: 0; border-top: 1px solid var(--bg-line); border-radius: 0; background: none; }
+html[data-vx-tod] .ge-stat-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+html[data-vx-tod] .ge-proc-cap,
+html[data-vx-tod] .ge-range-hint { font-size: .9375rem; flex-wrap: wrap; }
+html[data-vx-tod] .ge-range-hint b { color: var(--text); }
+html[data-vx-tod] .ge-range-hint.out b { color: var(--accent-orange); }
+html[data-vx-tod] .ge-proc-select { width: 72px; }
+html[data-vx-tod] .ge-calc-btn { min-height: 48px; color: var(--vx-accent-ink); }
+html[data-vx-tod] .ge-calc-btn:hover:not(:disabled) { filter: none; background: color-mix(in srgb, var(--accent) 86%, var(--text)); }
+html[data-vx-tod] .ge-calc-btn:disabled { opacity: 1; background: var(--bg-deep); color: var(--text-mute); }
+html[data-vx-tod] .ge-history-head { font-size: 1rem; color: var(--text); }
+html[data-vx-tod] .ge-history-head span i { margin-right: 4px; color: var(--text-mute); }
+html[data-vx-tod] .ge-history-clear { min-width: 40px; min-height: 40px; border-radius: 8px; font-size: 1rem; }
+html[data-vx-tod] .ge-history-empty { font-size: 1rem; font-style: normal; }
+html[data-vx-tod] .ge-history-restore { min-width: 0; font-family: inherit; }
+html[data-vx-tod] .ge-history-title { flex-wrap: wrap; font-size: 1rem; }
+html[data-vx-tod] .ge-history-mode { padding: 0; border: 0; background: none; font-size: .875rem; font-weight: 500; letter-spacing: 0; }
+html[data-vx-tod] .ge-history-sub,
+html[data-vx-tod] .ge-history-stats { font-size: .9375rem; }
+html[data-vx-tod] .ge-history-del { min-width: 44px; }
+html[data-vx-tod] .ge-placeholder { padding: 40px 0; }
+html[data-vx-tod] .ge-placeholder i { color: var(--text-mute); opacity: .5; }
+html[data-vx-tod] .ge-headline { padding: 0 0 14px; border: 0; border-bottom: 1px solid var(--bg-line); border-radius: 0; background: none; }
+html[data-vx-tod] .ge-metric span,
+html[data-vx-tod] .ge-meta span { font-size: 1rem; letter-spacing: 0; }
+html[data-vx-tod] .ge-metric strong { font-size: 1.75rem; line-height: 1.2; }
+html[data-vx-tod] .ge-headline-tags { gap: 4px 14px; }
+html[data-vx-tod] .ge-tag { padding: 0; border: 0; background: none; font-size: 1rem; }
+html[data-vx-tod] .ge-meta { padding: 0; border: 0; background: none; }
+html[data-vx-tod] .ge-warning { background: color-mix(in srgb, var(--accent-orange) 10%, var(--bg-card)); color: var(--text); font-size: 1rem; }
+html[data-vx-tod] .ge-total-cost { display: block; font-size: 1rem; }
+html[data-vx-tod] .ge-total-cost i { margin-right: 8px; }
+html[data-vx-tod] .ge-focus-card { padding: 14px 0 0; border: 0; border-top: 1px solid var(--bg-line); border-radius: 0; background: none; }
+html[data-vx-tod] .ge-focus-title { font-size: 1.125rem; }
+html[data-vx-tod] .ge-focus-empty span { font-size: 1rem; }
+html[data-vx-tod] .ge-focus-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+html[data-vx-tod] .ge-focus-tile { padding: 14px; background: var(--bg-deep); }
+html[data-vx-tod] .ge-focus-tile-head { flex-wrap: wrap; }
+html[data-vx-tod] .ge-focus-label,
+html[data-vx-tod] .ge-focus-total { font-size: 1rem; }
+html[data-vx-tod] .ge-focus-chips,
+html[data-vx-tod] .ge-recipe-chips { flex-direction: column; gap: 4px; }
+html[data-vx-tod] .ge-focus-chip,
+html[data-vx-tod] .ge-recipe-chip { padding: 0; background: none; font-size: 1rem; }
+html[data-vx-tod] .ge-focus-chip img,
+html[data-vx-tod] .ge-recipe-chip img { width: 20px; height: 20px; }
+html[data-vx-tod] .ge-recipe-chip.flux span { color: var(--text); }
+html[data-vx-tod] .ge-stat-table { background: none; }
+html[data-vx-tod] .ge-stat-tr { font-size: 1rem; }
+html[data-vx-tod] .ge-stat-th { font-size: .9375rem; letter-spacing: 0; background: var(--bg-deep); }
+html[data-vx-tod] .ge-stat-tr.invalid { background: color-mix(in srgb, var(--accent-orange) 10%, var(--bg-card)); }
+html[data-vx-tod] .gem-toast-host { bottom: calc(20px + var(--vx-bar, 0px)); width: max-content; max-width: calc(100vw - 32px); }
+html[data-vx-tod] .gem-toast { font-size: 1rem; }
+@media (max-width: 1099.98px) {
+  html[data-vx-tod] .ge-toggle,
+  html[data-vx-tod] .ge-history-clear { min-width: 44px; min-height: 44px; }
+}
+@media (max-width: 480px) {
+  html[data-vx-tod] .ge-stat-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  html[data-vx-tod] .ge-stat-tr { grid-template-columns: 1.6fr 1fr .7fr 1fr; padding-inline: 10px; }
+  html[data-vx-tod] .ge-stat-th { font-size: .875rem; }
+  html[data-vx-tod] .ge-stat-tr > * { min-width: 0; overflow-wrap: anywhere; }
+}
+html[data-vx-tod] .btt-dd-trigger:disabled { border-style: dashed; background: none; color: var(--text-mute); opacity: 1; }
+@media (max-width: 480px) {
+  html[data-vx-tod] .ge-row-2:has(input[type="number"][placeholder]) { grid-template-columns: 2fr 1fr; }
+}

@@ -88,3 +88,12 @@
 @media (prefers-reduced-motion: reduce) {
   .art-mode { transition: none; }
 }
+
+/* New design */
+html[data-vx-tod] .art-mode { min-height: 48px; background: var(--bg-card); }
+html[data-vx-tod] .art-mode:has(input:checked) { border-color: var(--accent); background: var(--accent); color: var(--vx-accent-ink); }
+html[data-vx-tod] .art-mode:focus-within { box-shadow: 0 0 0 2px var(--bg-base), 0 0 0 4px var(--accent); }
+html[data-vx-tod] :is(.art-crop-canvas, .art-preview) { background: repeating-conic-gradient(var(--bg-line) 0 25%, var(--bg-card) 0 50%) 0 0 / 16px 16px; }
+html[data-vx-tod] .art-ready { border-color: var(--bg-line); border-radius: var(--radius); background: var(--bg-card); }
+html[data-vx-tod] .art-ready-info { font-size: 1rem; }
+html[data-vx-tod] .art-slot-status:not(.is-bad, .is-good) { color: var(--text); }
