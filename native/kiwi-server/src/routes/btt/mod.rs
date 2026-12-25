@@ -3,6 +3,7 @@
 //! mirror (`app/steam_workshop`) and the mod blocklist (`app/btt_blocklist`).
 
 mod blocklist;
+mod captures;
 mod github;
 mod releases;
 pub mod site;
@@ -17,7 +18,7 @@ use axum::{
     Router,
     http::{HeaderValue, header},
     response::{IntoResponse, Response},
-    routing::{delete, get},
+    routing::{delete, get, post},
 };
 use chrono::{DateTime, Utc};
 use futures::TryStreamExt;
@@ -46,6 +47,10 @@ pub fn router() -> Router<AppState> {
         .route("/v1/btt/changelog", get(releases::changelog))
         .route("/v1/btt/workshop", get(workshop::catalog))
         .route("/v1/btt/mod-blocklist", get(blocklist::public))
+        .route(
+            "/v1/btt/captures",
+            post(captures::upload).fallback(|| async { crate::error::method_not_allowed("POST") }),
+        )
         .route(
             "/admin/btt/mod-blocklist",
             get(blocklist::admin_list).post(blocklist::admin_add).fallback(|| async { first_route_405("GET") }),

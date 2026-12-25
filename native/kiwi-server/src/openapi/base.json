@@ -15367,6 +15367,68 @@
     ]
    }
   },
+  "/v1/btt/captures": {
+   "post": {
+    "tags": [
+     "btt"
+    ],
+    "summary": "Upload a capture",
+    "description": "Used by the Better Trove Tools capture service. The body is a gzipped pcap file of raw IP packets, kept as received.\n\nAnswers only once the capture is saved, with the SHA-256 of the body as received. Sending the same capture again is safe.\n\nLimits: 8 MB per capture, 120 per hour per IP.",
+    "operationId": "upload_btt_capture_v1_btt_captures_post",
+    "requestBody": {
+     "content": {
+      "application/gzip": {
+       "schema": {
+        "type": "string",
+        "format": "binary"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Saved",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "sha256": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "sha256"
+         ]
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Bad request",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Rate limit exceeded",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     }
+    },
+    "x-tokenless": true
+   }
+  },
   "/v1/leaderboards/cheaters": {
    "get": {
     "tags": [

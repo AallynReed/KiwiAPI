@@ -2640,6 +2640,12 @@
   ]
  },
  {
+  "path": "/v1/btt/captures",
+  "methods": [
+   "POST"
+  ]
+ },
+ {
   "path": "/v1/leaderboards/cheaters",
   "methods": [
    "GET"

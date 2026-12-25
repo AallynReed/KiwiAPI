@@ -149,6 +149,8 @@ settings! {
     int unlock_debug_max_request_body_bytes = 160 * 1024 * 1024;
     int drops_max_request_body_bytes = 512 * 1024 * 1024;
     str drops_store_dir = "data/drops";
+    str captures_store_dir = "data/captures";
+    int captures_store_max_bytes = 200 * 1024 * 1024 * 1024;
     str custom_art_workspace = "data/custom-art";
     str custom_art_remote = "data/troveui.git";
     str custom_art_lib_remote = "https://github.com/AallynReed/KiwiZUI.git";

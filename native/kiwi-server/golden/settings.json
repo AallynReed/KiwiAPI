@@ -79,6 +79,8 @@
   "unlock_debug_max_request_body_bytes": 167772160,
   "drops_max_request_body_bytes": 536870912,
   "drops_store_dir": "data/drops",
+  "captures_store_dir": "data/captures",
+  "captures_store_max_bytes": 214748364800,
   "custom_art_workspace": "data/custom-art",
   "custom_art_remote": "data/troveui.git",
   "custom_art_lib_remote": "https://github.com/AallynReed/KiwiZUI.git",
