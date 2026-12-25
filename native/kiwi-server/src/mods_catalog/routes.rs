@@ -486,13 +486,28 @@ pub async fn upload_previews(State(s): State<AppState>, req: Request) -> Respons
         Ok(x) => x,
         Err(r) => return r,
     };
-    let files = match upload_files(items) {
+    let replace = items.iter().find_map(|(k, v)| match v {
+        FormValue::Text(t) if k == "replace" && !t.is_empty() => Some(t.clone()),
+        _ => None,
+    });
+    let mut files = match upload_files(items) {
         Ok(f) => f,
         Err(e) => return e.into_response(),
     };
     let p = P(crate::admin::path_params(&parts));
     let r = async {
         let mut proj = require_owned(&s, &p, &w.user).await?;
+        if let Some(old) = replace {
+            if files.len() != 1 {
+                return Err(ApiError::bad_request("Send one image to replace a preview."));
+            }
+            if !proj.preview_shas.contains(&old) {
+                return Err(ApiError::not_found("No such preview image"));
+            }
+            let sha = writes::store_image(&s, &w.user, files.remove(0)).await?;
+            writes::replace_preview(&s, &mut proj, &w.user, &old, &sha).await?;
+            return Ok(json!({"preview_shas": proj.preview_shas}));
+        }
         for data in files {
             let sha = writes::store_image(&s, &w.user, data).await?;
             writes::add_preview(&s, &mut proj, &w.user, &sha).await?;

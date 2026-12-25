@@ -3703,5 +3703,10 @@
   "Winter": "Зима",
   "Spring": "Весна",
   "Summer": "Лето",
-  "Autumn": "Осень"
+  "Autumn": "Осень",
+  "Image options": "Параметры изображения",
+  "Make main image": "Сделать главным изображением",
+  "Move earlier": "Сдвинуть к началу",
+  "Move later": "Сдвинуть к концу",
+  "Could not remove that image.": "Не удалось удалить изображение."
 }

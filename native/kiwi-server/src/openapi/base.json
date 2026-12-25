@@ -21801,6 +21801,18 @@
       },
       "type": "array",
       "title": "Files"
+     },
+     "replace": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Replace",
+      "description": "Sha of a current preview: the one file sent takes its place."
      }
     },
     "type": "object",
@@ -33026,6 +33038,22 @@
       ],
       "title": "Branch Order",
       "description": "Display order of variants (branch names); unlisted branches fall to the end."
+     },
+     "preview_order": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array",
+        "maxItems": 100
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preview Order",
+      "description": "Display order of preview images (their sha values); the first is the main image and unlisted images fall to the end."
      },
      "discord_url": {
       "anyOf": [

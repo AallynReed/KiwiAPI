@@ -520,11 +520,7 @@
     });
     w('mp-commit', openCommit);
     w('mp-release', openRelease);
-    w('mp-add-previews', openPreviews);
-    document.querySelectorAll('[data-prev-del]').forEach((b) =>
-      b.addEventListener('click', () => removePreview(b.getAttribute('data-prev-del'))));
-    document.querySelectorAll('[data-zoom]').forEach((img) =>
-      img.addEventListener('click', () => lightbox(img.getAttribute('data-zoom'))));
+    wirePreviews();
   }
 
   // `optional`: the files layout stacks About above the panels that actually do
@@ -562,9 +558,21 @@
 
   function previewsHTML(d) {
     const shas = d.preview_shas || [];
-    const cells = shas.map((sha) => `<div class="mp-preview">
-      <img src="${imageUrl(sha, 708)}" alt="" data-zoom="${imageUrl(sha)}" loading="lazy" decoding="async">
-      ${d.is_owner ? `<button type="button" class="mp-preview-del" data-prev-del="${esc(sha)}" aria-label="${esc(t('Remove'))}"><i class="fa-solid fa-xmark"></i></button>` : ''}
+    const last = shas.length - 1;
+    const item = (act, icon, label, danger) => `<button type="button" class="mp-menu-item${danger ? ' mp-menu-item-danger' : ''}" data-prev-act="${act}"><i class="fa-solid fa-${icon}"></i> ${esc(label)}</button>`;
+    const menu = (i) => `<details class="mp-relmenu mp-preview-menu">
+        <summary class="mp-relmenu-btn" aria-label="${esc(t('Image options'))} ${i + 1}" title="${esc(t('Image options'))}"><i class="fa-solid fa-ellipsis"></i></summary>
+        <div class="mp-relmenu-body">
+          ${i > 0 ? item('first', 'image', t('Make main image')) : ''}
+          ${i > 1 ? item('earlier', 'arrow-left', t('Move earlier')) : ''}
+          ${i < last ? item('later', 'arrow-right', t('Move later')) : ''}
+          ${item('replace', 'arrows-rotate', t('Replace'))}
+          ${item('remove', 'trash', t('Remove'), true)}
+        </div>
+      </details>`;
+    const cells = shas.map((sha, i) => `<div class="mp-preview${d.is_owner ? ' is-owner' : ''}" data-prev="${i}"${d.is_owner && last ? ' draggable="true"' : ''}>
+      <img src="${imageUrl(sha, 708)}" alt="" data-zoom="${imageUrl(sha)}" loading="lazy" decoding="async"${d.is_owner ? ' draggable="false"' : ''}>
+      ${d.is_owner ? menu(i) : ''}
     </div>`).join('');
     const addBtn = d.is_owner
       ? `<button type="button" class="mp-btn mp-btn-sm" id="mp-add-previews"><i class="fa-solid fa-plus"></i> ${esc(t('Add previews'))}</button>` : '';
@@ -572,6 +580,96 @@
       <div class="mp-section-head"><h2 class="mp-section-title"><i class="fa-solid fa-images"></i> ${esc(t('Previews'))}</h2>${addBtn}</div>
       ${cells ? `<div class="mp-previews">${cells}</div>` : `<p class="mp-muted">${esc(t('No previews yet.'))}</p>`}
     </section>`;
+  }
+
+  function wirePreviews() {
+    const sec = document.getElementById('mp-previews-section');
+    if (!sec) return;
+    sec.querySelectorAll('[data-zoom]').forEach((img) =>
+      img.addEventListener('click', () => lightbox(img.getAttribute('data-zoom'))));
+    const add = sec.querySelector('#mp-add-previews');
+    if (add) add.addEventListener('click', openPreviews);
+    let dragged = null;
+    sec.querySelectorAll('.mp-preview.is-owner').forEach((cell) => {
+      const i = Number(cell.dataset.prev);
+      const menu = cell.querySelector('.mp-preview-menu');
+      const body = menu.querySelector('.mp-relmenu-body');
+      menu.addEventListener('toggle', () => {
+        body.classList.remove('is-start', 'is-up');
+        if (!menu.open) return;
+        const at = body.getBoundingClientRect();
+        // The side column scrolls on its own, so it cuts off whatever hangs below it.
+        const rail = menu.closest('.mp-doc-side');
+        const clip = rail && getComputedStyle(rail).overflowY !== 'visible' ? rail.getBoundingClientRect() : { top: 0, left: 0, bottom: Infinity };
+        const floor = Math.min(window.innerHeight - 72, clip.bottom);
+        const room = menu.getBoundingClientRect().top - Math.max(72, clip.top);
+        if (at.left < Math.max(8, clip.left)) body.classList.add('is-start');
+        if (at.bottom > floor && room > at.height + 6) body.classList.add('is-up');
+        body.scrollIntoView({ block: 'nearest' });
+      });
+      menu.querySelectorAll('[data-prev-act]').forEach((b) => b.addEventListener('click', () => {
+        menu.querySelector('summary').focus();
+        const act = b.dataset.prevAct;
+        if (act === 'first') movePreview(i, 0);
+        else if (act === 'earlier') movePreview(i, i - 1);
+        else if (act === 'later') movePreview(i, i + 1);
+        else if (act === 'replace') replacePreview(i);
+        else removePreview(i);
+      }));
+      cell.addEventListener('dragstart', (e) => {
+        dragged = i;
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('application/x-preview', String(i));
+        cell.classList.add('is-dragging');
+      });
+      cell.addEventListener('dragend', () => { dragged = null; cell.classList.remove('is-dragging'); });
+      cell.addEventListener('dragover', (e) => {
+        if (dragged === null || dragged === i) return;
+        e.preventDefault();
+        cell.classList.add('is-drop');
+      });
+      cell.addEventListener('dragleave', () => cell.classList.remove('is-drop'));
+      cell.addEventListener('drop', (e) => {
+        if (dragged === null) return;
+        e.preventDefault();
+        cell.classList.remove('is-drop');
+        if (dragged !== i) movePreview(dragged, i);
+      });
+    });
+  }
+
+  // One gallery change at a time; only that section repaints, and focus stays on
+  // the image at `focus`.
+  let previewsBusy = false;
+  async function changePreviews(send, done, fallback, focus) {
+    const sec = document.getElementById('mp-previews-section');
+    if (previewsBusy || !sec) return;
+    previewsBusy = true;
+    sec.setAttribute('aria-busy', 'true');
+    let r = null;
+    try { r = await send(); } catch (_) { /* offline: reported below */ }
+    previewsBusy = false;
+    if (!r || !r.ok || !r.data) {
+      sec.removeAttribute('aria-busy');
+      toast(errMsg(r, fallback), true);
+      return;
+    }
+    state.detail.preview_shas = r.data.preview_shas || [];
+    const live = document.getElementById('mp-previews-section');
+    if (!live) return;
+    live.outerHTML = previewsHTML(state.detail);
+    wirePreviews();
+    const menus = document.querySelectorAll('#mp-previews-section .mp-preview-menu > summary');
+    const target = menus[Math.min(focus, menus.length - 1)] || document.getElementById('mp-add-previews');
+    if (target) target.focus();
+    toast(done);
+  }
+
+  function movePreview(from, to) {
+    const order = state.detail.preview_shas.slice();
+    order.splice(to, 0, order.splice(from, 1)[0]);
+    return changePreviews(() => apiJSON('/v1/mods/hub/projects/' + PROJ_PATH,
+      { method: 'PATCH', json: { preview_order: order } }), t('Saved.'), t('Could not save.'), to);
   }
 
   // Variant (branch) display order: the owner-set order first, then any variants
@@ -2403,10 +2501,21 @@
       else showFormError(f, errMsg(r, 'Upload failed.'));
     });
   }
-  async function removePreview(sha) {
-    const r = await apiJSON('/v1/mods/hub/projects/' + PROJ_PATH + '/previews/' + encodeURIComponent(sha), { method: 'DELETE' });
-    if (r.ok || r.status === 200) { toast(t('Removed.')); await loadDetail(); }
-    else toast(errMsg(r, 'Could not remove that image.'), true);
+  function replacePreview(i) {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/png,image/jpeg,image/webp,image/gif';
+    inp.addEventListener('change', () => {
+      if (!inp.files.length) return;
+      const fd = new FormData();
+      fd.append('replace', state.detail.preview_shas[i]);
+      fd.append('files', inp.files[0]);
+      changePreviews(() => apiForm('/v1/mods/hub/projects/' + PROJ_PATH + '/previews', fd), t('Uploaded.'), t('Upload failed.'), i);
+    });
+    inp.click();
+  }
+  function removePreview(i) {
+    const path = '/v1/mods/hub/projects/' + PROJ_PATH + '/previews/' + encodeURIComponent(state.detail.preview_shas[i]);
+    return changePreviews(() => apiJSON(path, { method: 'DELETE' }), t('Removed.'), t('Could not remove that image.'), i);
   }
 
   // ─── Studio: commit files ──────────────────────────────────────────

@@ -372,6 +372,9 @@ pub async fn update_project(
     if let Some(v) = &req.branch_order {
         p.branch_order = dedup_stripped(v);
     }
+    if let Some(v) = &req.preview_order {
+        order_previews(&mut p.preview_shas, v);
+    }
     if let Some(v) = &req.discord_url {
         p.discord_url = clean_url(v, "Discord invite")?;
     }
@@ -827,6 +830,40 @@ pub async fn add_preview(state: &AppState, p: &mut Project, actor: &SiteUser, sh
         save_project(state, p).await?;
     }
     Ok(())
+}
+
+/// Unknown images are ignored; unlisted ones keep their order at the end.
+pub fn order_previews(shas: &mut [String], order: &[String]) {
+    shas.sort_by_key(|s| order.iter().position(|o| o == s).unwrap_or(usize::MAX));
+}
+
+/// Puts `new` where `old` was. An image that was already in the gallery moves there.
+pub fn swap_preview(shas: &mut Vec<String>, old: &str, new: &str) -> bool {
+    if !shas.iter().any(|s| s == old) {
+        return false;
+    }
+    if old != new {
+        shas.retain(|s| s != new);
+        for s in shas.iter_mut().filter(|s| *s == old) {
+            *s = new.to_owned();
+        }
+    }
+    true
+}
+
+pub async fn replace_preview(
+    state: &AppState,
+    p: &mut Project,
+    actor: &SiteUser,
+    old: &str,
+    new: &str,
+) -> Result<(), ApiError> {
+    require_owner(p, actor)?;
+    if !swap_preview(&mut p.preview_shas, old, new) {
+        return Err(not_found("No such preview image"));
+    }
+    p.updated_at = dt::now();
+    save_project(state, p).await
 }
 
 pub async fn remove_preview(state: &AppState, p: &mut Project, actor: &SiteUser, sha: &str) -> Result<(), ApiError> {

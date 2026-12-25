@@ -3703,5 +3703,10 @@
   "Winter": "Invierno",
   "Spring": "Primavera",
   "Summer": "Verano",
-  "Autumn": "Otoño"
+  "Autumn": "Otoño",
+  "Image options": "Opciones de la imagen",
+  "Make main image": "Usar como imagen principal",
+  "Move earlier": "Mover antes",
+  "Move later": "Mover después",
+  "Could not remove that image.": "No se pudo quitar la imagen."
 }

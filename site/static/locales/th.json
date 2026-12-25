@@ -3546,5 +3546,10 @@
   "Winter": "ฤดูหนาว",
   "Spring": "ฤดูใบไม้ผลิ",
   "Summer": "ฤดูร้อน",
-  "Autumn": "ฤดูใบไม้ร่วง"
+  "Autumn": "ฤดูใบไม้ร่วง",
+  "Image options": "ตัวเลือกรูปภาพ",
+  "Make main image": "ตั้งเป็นรูปหลัก",
+  "Move earlier": "ย้ายไปก่อนหน้า",
+  "Move later": "ย้ายไปถัดไป",
+  "Could not remove that image.": "ไม่สามารถนำรูปภาพออกได้"
 }

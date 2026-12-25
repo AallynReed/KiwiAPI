@@ -3703,5 +3703,10 @@
   "Winter": "겨울",
   "Spring": "봄",
   "Summer": "여름",
-  "Autumn": "가을"
+  "Autumn": "가을",
+  "Image options": "이미지 옵션",
+  "Make main image": "대표 이미지로 설정",
+  "Move earlier": "앞으로 이동",
+  "Move later": "뒤로 이동",
+  "Could not remove that image.": "이미지를 제거하지 못했습니다."
 }

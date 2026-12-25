@@ -473,10 +473,21 @@
 .mp-previews { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .mp-preview { position: relative; border: 1px solid var(--bg-line); border-radius: var(--radius); overflow: hidden; aspect-ratio: 16/10; background: var(--bg-deep); }
 .mp-preview img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
-.mp-preview-del {
-  position: absolute; top: 6px; right: 6px; border: 0; cursor: pointer;
-  background: rgba(4,7,12,.7); color: var(--accent-red); border-radius: 6px; padding: 4px 7px; font-size: .8rem;
+.mp-preview.is-owner { overflow: visible; }
+.mp-preview.is-owner img { border-radius: inherit; }
+.mp-preview.is-owner[draggable="true"] img { cursor: grab; }
+.mp-preview.is-dragging { opacity: .5; }
+.mp-preview.is-drop { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+#mp-previews-section[aria-busy="true"] .mp-previews { opacity: .55; pointer-events: none; }
+.mp-preview > .mp-preview-menu { position: absolute; top: 6px; right: 6px; }
+.mp-preview-menu > summary {
+  display: grid; place-items: center; min-width: 32px; min-height: 32px; padding: 0; cursor: pointer;
+  border: 1px solid rgba(255,255,255,.28); border-radius: 8px; background: rgba(10,14,22,.86); color: #fff;
 }
+.mp-preview-menu > summary:hover { background: #0a0e16; border-color: #fff; }
+.mp-preview-menu .mp-relmenu-body { scroll-margin-block: 84px; }
+.mp-preview-menu .mp-relmenu-body.is-start { right: auto; left: 0; }
+.mp-preview-menu .mp-relmenu-body.is-up { top: auto; bottom: calc(100% + 6px); }
 
 /* Releases - grouped by branch = variant */
 .mp-variant { margin-bottom: 18px; }
@@ -1033,17 +1044,6 @@ html[data-vx-tod] .mp-banner-edit {
 }
 @media (hover: none) { html[data-vx-tod] .mp-banner-edit { opacity: 1; } }
 
-html[data-vx-tod] .mp-meta { gap: 8px 18px; font-size: 1rem; }
-html[data-vx-tod] .mp-author-link { color: var(--text); font-weight: 600; }
-html[data-vx-tod] .mp-author-link:hover { color: var(--accent); }
-html[data-vx-tod] .mp-summary { max-width: 62ch; color: var(--text); font-size: 1.0625rem; }
-html[data-vx-tod] .mp-install { margin: 0; }
-html[data-vx-tod] .mp-install-summary { min-height: 44px; font-size: 1rem; }
-html[data-vx-tod] .mp-install-body { background: var(--bg-card); font-size: 1rem; }
-html[data-vx-tod] .mp-install-body code { background: var(--bg-deep); font-size: .9em; }
-
-html[data-vx-tod] .mp-btn {
-  min-height: 44px;
 /* The whole page is one two-column grid under the title: what the mod is on the left,
    and its banner with the panels below it on the right. The last row takes the slack,
    so a tall right column never opens gaps between the lines beside it. */
@@ -1068,6 +1068,17 @@ html[data-vx-tod] .mp-btn {
   html[data-vx-tod] .mp-header:has(.mp-banner-wrap:not(.is-editable) .placeholder) ~ .mp-doc:not(:has(> .mp-doc-side > :not([hidden]))) > .mp-doc-main { grid-column: 1 / -1; }
 }
 
+html[data-vx-tod] .mp-meta { gap: 8px 18px; font-size: 1rem; }
+html[data-vx-tod] .mp-author-link { color: var(--text); font-weight: 600; }
+html[data-vx-tod] .mp-author-link:hover { color: var(--accent); }
+html[data-vx-tod] .mp-summary { max-width: 62ch; color: var(--text); font-size: 1.0625rem; }
+html[data-vx-tod] .mp-install { margin: 0; }
+html[data-vx-tod] .mp-install-summary { min-height: 44px; font-size: 1rem; }
+html[data-vx-tod] .mp-install-body { background: var(--bg-card); font-size: 1rem; }
+html[data-vx-tod] .mp-install-body code { background: var(--bg-deep); font-size: .9em; }
+
+html[data-vx-tod] .mp-btn {
+  min-height: 44px;
   border-radius: var(--radius-sm);
   background: var(--bg-card);
   font-size: 1rem;
@@ -1190,7 +1201,7 @@ html[data-vx-tod] .mp-markdown a { text-decoration: underline; text-underline-of
 html[data-vx-tod] .mp-markdown blockquote { border-left: 0; border-radius: var(--radius-sm); background: var(--bg-deep); padding: 10px 14px; }
 
 html[data-vx-tod] .mp-preview { border-radius: var(--radius-sm); }
-html[data-vx-tod] .mp-preview-del { background: rgba(10, 14, 22, .86); color: #ff9aa3; min-width: 32px; min-height: 32px; }
+html[data-vx-tod] .mp-doc-side .mp-preview:first-child { max-width: none; }
 
 html[data-vx-tod] .mp-variant-name { font: 700 1.0625rem/1.4 'Inter', system-ui, sans-serif; }
 html[data-vx-tod] .mp-release { padding: 14px 0; border-width: 1px 0 0; border-radius: 0; }
@@ -1225,6 +1236,7 @@ html[data-vx-tod] .mp-gt-new p { color: var(--accent-green); font-size: 1rem; }
 
 html[data-vx-tod] .mp-forklist { gap: 0; }
 html[data-vx-tod] .mp-fork-item { min-height: 44px; padding: 8px 0; border-width: 1px 0 0; border-radius: 0; }
+html[data-vx-tod] .mp-fork-item > span { min-width: 0; overflow-wrap: anywhere; }
 html[data-vx-tod] .mp-fork-item:first-child { border-top: 0; }
 html[data-vx-tod] .mp-fork-item:hover { background: none; color: var(--accent); }
 html[data-vx-tod] .mp-related { margin-top: 36px; padding: 0; border: 0; background: none; }
@@ -1236,7 +1248,6 @@ html[data-vx-tod] :is(.mp-commit-meta, .mp-commit-full) { font-size: .875rem; }
 
 html[data-vx-tod] .mp-modal-card { border-radius: var(--radius); box-shadow: var(--shadow-soft); }
 html[data-vx-tod] .mp-modal-close { display: grid; place-items: center; width: 44px; height: 44px; top: 8px; right: 8px; border-radius: var(--radius-sm); }
-html[data-vx-tod] .mp-fork-item > span { min-width: 0; overflow-wrap: anywhere; }
 html[data-vx-tod] .mp-modal-close:hover { background: var(--bg-deep); }
 html[data-vx-tod] .mp-modal-title { padding-right: 40px; font-size: 1.375rem; }
 html[data-vx-tod] .mp-form-field > span { color: var(--text); font-size: 1rem; }
@@ -1291,7 +1302,7 @@ html[data-vx-tod] .vs-opt { border-radius: 6px; }
 @media (max-width: 1099.98px) {
   html[data-vx-tod] :is(.mp-btn, .mp-btn-sm, .mp-linkbtn, .mp-langtab, .mp-catchip, .mp-issue-tab) { min-height: 44px; }
   html[data-vx-tod] :is(.mp-release-log, .mp-variant-older, .mp-3d-details, .mp-3d-parts) > summary { min-height: 44px; display: inline-flex; align-items: center; }
-  html[data-vx-tod] :is(.mp-iconbtn, .mp-icon-btn, .mp-issue-del, .mp-preview-del, .mp-dropitem button) { min-width: 44px; min-height: 44px; }
+  html[data-vx-tod] :is(.mp-iconbtn, .mp-icon-btn, .mp-issue-del, .mp-preview-menu > summary, .mp-dropitem button) { min-width: 44px; min-height: 44px; }
   html[data-vx-tod] .mp-tree-row { min-height: 48px; }
 }
 @media (max-width: 720px) {

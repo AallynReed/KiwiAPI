@@ -112,6 +112,10 @@ website.
 - Write calls are the `/v1/mods/hub/projects/*` family, e.g.
   `POST /v1/mods/hub/projects/{handle}/{slug}/releases` (cut a release),
   `PATCH /v1/mods/hub/projects/{handle}/{slug}` (edit, incl. `visibility` and `is_beta`).
+- **Preview images**: `POST /v1/mods/hub/projects/{handle}/{slug}/previews` adds `files`; with a
+  `replace` form field (the sha of a current preview) the one file sent takes its place instead.
+  `PATCH …/projects/{handle}/{slug}` with `{"preview_order": ["<sha>", …]}` reorders them; the first
+  is the mod's main image. `DELETE …/previews/{sha}` removes one.
 - **Release lifecycle**: `PATCH /v1/mods/hub/releases/{release_id}` with `{"status": "published"}` /
   `{"status": "draft"}` publishes or unpublishes a build (it also takes `title` / `changelog`);
   `DELETE /v1/mods/hub/releases/{release_id}` removes one build for good - the mod, its files and its

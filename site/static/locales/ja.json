@@ -3703,5 +3703,10 @@
   "Winter": "冬",
   "Spring": "春",
   "Summer": "夏",
-  "Autumn": "秋"
+  "Autumn": "秋",
+  "Image options": "画像のオプション",
+  "Make main image": "メイン画像にする",
+  "Move earlier": "前へ移動",
+  "Move later": "後ろへ移動",
+  "Could not remove that image.": "画像を削除できませんでした。"
 }

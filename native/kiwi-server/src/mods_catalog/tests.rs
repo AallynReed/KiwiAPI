@@ -532,6 +532,28 @@ fn write_allowlist_matches_python() {
 }
 
 #[test]
+fn preview_gallery_order() {
+    let list = |s: &str| s.chars().map(String::from).collect::<Vec<_>>();
+    let ordered = |shas: &str, order: &str| {
+        let mut v = list(shas);
+        writes::order_previews(&mut v, &list(order));
+        v.concat()
+    };
+    assert_eq!(ordered("abcd", "dbac"), "dbac");
+    assert_eq!(ordered("abcd", "cx"), "cabd");
+    assert_eq!(ordered("abcd", ""), "abcd");
+
+    let swapped = |old: &str, new: &str| {
+        let mut v = list("abcd");
+        writes::swap_preview(&mut v, old, new).then(|| v.concat())
+    };
+    assert_eq!(swapped("a", "x").as_deref(), Some("xbcd"));
+    assert_eq!(swapped("c", "a").as_deref(), Some("bad"));
+    assert_eq!(swapped("b", "b").as_deref(), Some("abcd"));
+    assert_eq!(swapped("z", "x"), None);
+}
+
+#[test]
 fn popularity_scores() {
     let raw = service::raw_scores(&[(0, 0, 0), (3, 1, 10), (100, 0, 0)]).unwrap();
     assert_eq!(raw[0], 0.0);
