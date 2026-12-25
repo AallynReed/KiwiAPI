@@ -684,7 +684,7 @@ html:is([data-vx-tod="night"], [data-vx-tod="dusk"]) .nav-more-link.nav-support 
    Trove land (land.js), then the content on the plain page ground. */
 :root { --land-strip: 112px; --land-gap: 28px; }
 .vx-land { position: absolute; top: 0; left: 0; right: 0; z-index: -1; pointer-events: none; }
-body:not(.vx-home) main > :is(section, header):first-of-type,
+body:not(.vx-home) main > :is(section, header):first-of-type:where(:has(h1)),
 body:not(.vx-home) main > :first-of-type > [class*="hero-inner"] {
   justify-items: start;
   align-items: start;

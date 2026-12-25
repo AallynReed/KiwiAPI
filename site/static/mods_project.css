@@ -960,9 +960,10 @@
 
 /* New design */
 html[data-vx-tod] .mp-main,
-html[data-vx-tod] .mp-main.mp-has-hero { --page-w: 1512px; padding-top: var(--page-top); }
-html[data-vx-tod] :is(.modpack-project-page .mp-main, .mp-main:has(.mp-header.is-doc)) {
-  --page-w: 1180px;
+html[data-vx-tod] .mp-main.mp-has-hero {
+  --page-w: 100vw;
+  --mp-rail: clamp(340px, 36%, 760px);
+  padding-top: var(--page-top);
 }
 html[data-vx-tod] .mp-back,
 html[data-vx-tod] .mp-has-hero .mp-back {
@@ -1043,6 +1044,30 @@ html[data-vx-tod] .mp-install-body code { background: var(--bg-deep); font-size:
 
 html[data-vx-tod] .mp-btn {
   min-height: 44px;
+/* The whole page is one two-column grid under the title: what the mod is on the left,
+   and its banner with the panels below it on the right. The last row takes the slack,
+   so a tall right column never opens gaps between the lines beside it. */
+@media (min-width: 1041px) {
+  html[data-vx-tod] .mp-header,
+  html[data-vx-tod] .mp-root:has(> :is(.mp-doc, .mp-layout)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--mp-rail);
+    grid-template-rows: repeat(15, auto) 1fr;
+    column-gap: 36px;
+  }
+  html[data-vx-tod] .mp-root > :is(.mp-doc, .mp-layout),
+  html[data-vx-tod] .mp-header:has(~ :is(.mp-doc, .mp-layout)) { display: contents; }
+  html[data-vx-tod] .mp-header:has(.mp-banner-wrap:not(.is-editable) .placeholder) .mp-header-body > :not(.mp-titlerow, .mpk-head-titlerow) { grid-column: 1; }
+  html[data-vx-tod] :is(.mp-doc-main, .mp-col-main) { grid-area: 16 / 1; margin-top: 24px; }
+  html[data-vx-tod] :is(.mp-doc-side, .mp-col-side) {
+    grid-area: 2 / 2 / -1 / 3;
+    align-self: start;
+    margin-top: calc(56.25% + 22px);   /* below the 16:9 banner */
+  }
+  html[data-vx-tod] .mp-header:has(.mp-banner-wrap:not(.is-editable) .placeholder) ~ * > :is(.mp-doc-side, .mp-col-side) { margin-top: 0; }
+  html[data-vx-tod] .mp-header:has(.mp-banner-wrap:not(.is-editable) .placeholder) ~ .mp-doc:not(:has(> .mp-doc-side > :not([hidden]))) > .mp-doc-main { grid-column: 1 / -1; }
+}
+
   border-radius: var(--radius-sm);
   background: var(--bg-card);
   font-size: 1rem;
@@ -1203,7 +1228,7 @@ html[data-vx-tod] .mp-fork-item { min-height: 44px; padding: 8px 0; border-width
 html[data-vx-tod] .mp-fork-item:first-child { border-top: 0; }
 html[data-vx-tod] .mp-fork-item:hover { background: none; color: var(--accent); }
 html[data-vx-tod] .mp-related { margin-top: 36px; padding: 0; border: 0; background: none; }
-html[data-vx-tod] .mp-related-list { gap: 0 28px; }
+html[data-vx-tod] .mp-related-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 0 28px; }
 html[data-vx-tod] .mp-related-list .mp-fork-item:first-child { border-top: 1px solid var(--bg-line); }
 
 html[data-vx-tod] .mp-commit-msg { font-size: 1rem; }
@@ -1211,6 +1236,7 @@ html[data-vx-tod] :is(.mp-commit-meta, .mp-commit-full) { font-size: .875rem; }
 
 html[data-vx-tod] .mp-modal-card { border-radius: var(--radius); box-shadow: var(--shadow-soft); }
 html[data-vx-tod] .mp-modal-close { display: grid; place-items: center; width: 44px; height: 44px; top: 8px; right: 8px; border-radius: var(--radius-sm); }
+html[data-vx-tod] .mp-fork-item > span { min-width: 0; overflow-wrap: anywhere; }
 html[data-vx-tod] .mp-modal-close:hover { background: var(--bg-deep); }
 html[data-vx-tod] .mp-modal-title { padding-right: 40px; font-size: 1.375rem; }
 html[data-vx-tod] .mp-form-field > span { color: var(--text); font-size: 1rem; }

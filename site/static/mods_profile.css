@@ -98,7 +98,7 @@
 }
 
 /* New design */
-html[data-vx-tod] .mpf-main { position: relative; padding-top: var(--page-top); --mp-pad: clamp(14px, 4vw, 40px); --page-w: 1240px; }
+html[data-vx-tod] .mpf-main { position: relative; padding-top: var(--page-top); --mp-pad: clamp(14px, 4vw, 40px); --page-w: 100vw; }
 html[data-vx-tod] .mpf-root { margin-top: 0; }
 html[data-vx-tod] .mpf-header {
   display: grid;
