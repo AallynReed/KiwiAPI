@@ -2796,7 +2796,7 @@
     "error": [
      403,
      "forbidden",
-     "You can only push to your own mods",
+     "You can only push to mods you own or collaborate on",
      {}
     ]
    }
@@ -2868,7 +2868,7 @@
     "error": [
      403,
      "forbidden",
-     "You can only push to your own mods",
+     "You can only push to mods you own or collaborate on",
      {}
     ]
    }
@@ -2945,7 +2945,7 @@
     "error": [
      403,
      "forbidden",
-     "You can only push to your own mods",
+     "You can only push to mods you own or collaborate on",
      {}
     ]
    }
@@ -3017,7 +3017,7 @@
     "error": [
      403,
      "forbidden",
-     "You can only push to your own mods",
+     "You can only push to mods you own or collaborate on",
      {}
     ]
    }
@@ -3081,12 +3081,7 @@
    "other",
    true,
    {
-    "error": [
-     403,
-     "forbidden",
-     "You can only push to your own mods",
-     {}
-    ]
+    "ok": true
    }
   ]
  ],

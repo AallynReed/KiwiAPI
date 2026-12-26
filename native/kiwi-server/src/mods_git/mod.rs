@@ -17,6 +17,8 @@ pub mod tokens;
 pub mod write_auth;
 
 #[cfg(test)]
+mod store_tests;
+#[cfg(test)]
 mod tests;
 
 use axum::{
@@ -786,9 +788,11 @@ pub fn authorize_decision(
         });
     };
     if push {
-        let Some(u) = user else { return Err(challenge("A git access token is required to push")) };
-        if p.owner_id() != Some(u.id) {
-            return Err(e(ApiError::forbidden("You can only push to your own mods")));
+        if user.is_none() {
+            return Err(challenge("A git access token is required to push"));
+        }
+        if !project::can_edit(p, user) {
+            return Err(e(ApiError::forbidden("You can only push to mods you own or collaborate on")));
         }
     } else if !source_visible {
         return Err(match user {

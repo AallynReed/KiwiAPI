@@ -446,10 +446,10 @@ The website-internal hub surface (`/v1/mods/hub/*` + the same-origin `/site/mods
 not in this public reference** - it's driven by the website. The documented, app-facing read API is the **Mods
 catalog** section above (`/v1/mods`, `/v1/mods/{slug}`, `/v1/mods/popular`, `/v1/mods/lookup`).
 
-**git access.** Each mod is a real git repo: ``git clone https://api.aallyn.net/git/mods/<slug>.git`` (public &
-unlisted clone anonymously; drafts need the owner). To push, generate a **git access token** in the User
-Dashboard and use it as the git *password* (any username) - a web "Commit files" and a ``git push`` share one
-history.
+**git access.** Each mod is a real git repo: ``git clone https://api.aallyn.net/git/mods/<handle>/<slug>.git``
+(public & unlisted clone anonymously; drafts need the owner or a collaborator). The owner and collaborators can
+push: generate a **git access token** in the User Dashboard and use it as the git *password* (any username) - a
+web "Commit files" and a ``git push`` share one history.
 
 ### Modpacks catalog (`mods:read`, tokenless) - curated bundles of hub mods
 
