@@ -4,16 +4,21 @@
 
 use axum::{
     body::Body,
-    http::{Request, StatusCode},
+    http::{Request, StatusCode, header},
 };
 use mongodb::bson::{Document, doc, oid::ObjectId};
+use serde_json::{Value, json};
 use tower::ServiceExt;
 
 use super::{
     access,
     model::{Doc, PROJECT, RELEASE, V},
 };
-use crate::{config::Settings, state::AppState};
+use crate::{
+    auth::{jwt, models::SiteUser},
+    config::Settings,
+    state::AppState,
+};
 
 async fn state() -> AppState {
     AppState::new(Settings::from_env().unwrap()).await.unwrap()
@@ -122,4 +127,69 @@ async fn save_sets_every_model_field() {
     assert_eq!(back.get_str("title").unwrap(), "T");
     assert_eq!(back.get_i32("extra").unwrap(), 1);
     assert_eq!(back.get_str("release_format").unwrap(), "tmod");
+}
+
+#[tokio::test]
+#[ignore = "writes to MONGO_URI and MODS_STORE_DIR"]
+async fn collaborators_manage_releases() {
+    let state = state().await;
+    let db = state.mongo();
+    let (project, release) = seed(&state, "public", "draft", &tmod()).await;
+    let mut auth = Vec::new();
+    for (name, id) in [("owner", project.oid("owner_id").unwrap()), ("collab", ObjectId::new()), ("other", ObjectId::new())]
+    {
+        let username = format!("{name}-{}", id.to_hex());
+        let user: SiteUser =
+            mongodb::bson::from_document(doc! {"_id": id, "username": username, "is_verified": true}).unwrap();
+        db.collection::<SiteUser>("site_users").insert_one(&user).await.unwrap();
+        let ttl = chrono::Duration::minutes(15);
+        let key = &state.settings().secret_key;
+        let t = jwt::create_site_access_token_at(key, &id.to_hex(), 0, None, ttl, chrono::Utc::now());
+        auth.push((id, format!("Bearer {t}")));
+    }
+    let [(_, owner), (collab_id, collab), (_, other)]: [_; 3] = auth.try_into().unwrap();
+    db.collection::<Document>(access::PROJECTS)
+        .update_one(
+            doc! {"_id": project.id},
+            doc! {"$set": {"collaborators": [{"user_id": collab_id, "username": "collab"}]}},
+        )
+        .await
+        .unwrap();
+
+    let app = super::router().with_state(state.clone());
+    let call = |method: &'static str, uri: String, auth: String, body: Value| {
+        let app = app.clone();
+        async move {
+            let req = Request::builder()
+                .method(method)
+                .uri(uri)
+                .header(header::AUTHORIZATION, auth)
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(body.to_string()))
+                .unwrap();
+            let res = app.oneshot(req).await.unwrap();
+            let status = res.status().as_u16();
+            let bytes = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
+            (status, serde_json::from_slice::<Value>(&bytes).unwrap_or(Value::Null))
+        }
+    };
+    let id = release.id.to_hex();
+    let uri = format!("/v1/mods/hub/releases/{id}");
+    let files = format!("/site/mods/releases/{id}/files");
+
+    for (who, status) in [(&owner, 200), (&collab, 200), (&other, 404)] {
+        assert_eq!(call("GET", files.clone(), who.clone(), Value::Null).await.0, status);
+        let edit = json!({"title": "V7", "changelog": "fixed", "changelog_i18n": {"de": "behoben"}});
+        let (st, v) = call("PATCH", uri.clone(), who.clone(), edit).await;
+        assert_eq!(st, status, "{v}");
+        if status == 200 {
+            assert_eq!((&v["title"], &v["changelog"]), (&json!("V7"), &json!("fixed")));
+        }
+    }
+    let (st, v) = call("PATCH", uri.clone(), collab.clone(), json!({"status": "published", "silent": true})).await;
+    assert_eq!((st, &v["status"]), (200, &json!("published")), "{v}");
+    assert_eq!(call("DELETE", uri.clone(), other, Value::Null).await.0, 404);
+    assert_eq!(call("DELETE", uri.clone(), collab, Value::Null).await.0, 204);
+    assert!(access::get_release(&state, &id).await.unwrap().is_none());
+    assert_eq!(call("PATCH", uri, owner, json!({"title": "x"})).await.0, 404);
 }

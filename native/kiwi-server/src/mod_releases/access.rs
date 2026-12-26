@@ -126,8 +126,7 @@ pub async fn release_with_project(
     let release = get_release(state, release_id).await?.ok_or_else(release_not_found)?;
     let project = project_by_id(state, release.oid("project_id")).await?;
     let project = project.filter(|p| can_view(state, p, viewer)).ok_or_else(release_not_found)?;
-    let is_owner = viewer.is_some_and(|v| project.oid("owner_id") == Some(v.id));
-    if release.str("status") != "published" && !is_owner {
+    if release.str("status") != "published" && !can_edit(&project, viewer) {
         return Err(release_not_found());
     }
     Ok((release, project))

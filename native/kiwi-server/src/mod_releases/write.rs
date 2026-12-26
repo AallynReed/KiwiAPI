@@ -928,9 +928,9 @@ async fn update_release(
     Ok(Value::Object(release_dto(&release)))
 }
 
-async fn owned_release(state: &AppState, id: &str, user: &SiteUser) -> Result<(Doc, Doc), ApiError> {
+async fn editable_release(state: &AppState, id: &str, user: &SiteUser) -> Result<(Doc, Doc), ApiError> {
     let (release, project) = release_and_project(state, id).await?;
-    if project.oid("owner_id") != Some(user.id) {
+    if !can_edit(&project, Some(user)) {
         return Err(ApiError::not_found("Release not found"));
     }
     Ok((release, project))
@@ -956,7 +956,7 @@ pub async fn update(State(s): State<AppState>, req: Request) -> Response {
         Err(e) => return e.into_response(),
     };
     let r = async {
-        let (release, project) = owned_release(&s, &id, &wu.user).await?;
+        let (release, project) = editable_release(&s, &id, &wu.user).await?;
         update_release(&s, release, project, &wu.user, req).await
     };
     reply(StatusCode::OK, wu.rate_limit, r.await)
@@ -974,13 +974,10 @@ pub async fn delete(State(s): State<AppState>, req: Request) -> Response {
         Err(e) => return e.into_response(),
     };
     let r = async {
-        let (release, project) = owned_release(&s, &id, &wu.user).await?;
-        if !can_edit(&project, Some(&wu.user)) {
-            return Err(forbidden_edit());
-        }
+        let (release, _) = editable_release(&s, &id, &wu.user).await?;
         let db = s.inner.db.mongo.as_ref().ok_or_else(|| internal("no mongo"))?;
         db.collection::<Document>(RELEASES).delete_one(doc! {"_id": release.id}).await.map_err(internal)?;
-        Ok(())
+        Ok::<(), ApiError>(())
     };
     match r.await {
         Ok(()) => StatusCode::NO_CONTENT.into_response(),
