@@ -136,7 +136,6 @@
     const isDds = /\.dds$/i.test(path);
     if (!isDds) {
       const img = new Image();
-      img.loading = 'lazy';
       img.alt = '';
       img.onload = () => { host.innerHTML = ''; host.appendChild(img); };
       img.onerror = () => {};   // keep placeholder
