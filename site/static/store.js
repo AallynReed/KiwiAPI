@@ -157,6 +157,12 @@
     return (host, path) => { q.push(() => paintArt(host, path)); pump(); };
   }
   const enqueueArt = makeArtQueue(6);
+  // Art loads as its card nears the screen: hundreds at once trip the rate limit.
+  const artWatch = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (!e.isIntersecting) return;
+    artWatch.unobserve(e.target);
+    enqueueArt(e.target, e.target.getAttribute('data-art'));
+  }), { rootMargin: '400px' });
 
   // ── badges ──────────────────────────────────────────────────────────────
   function badges(p) {
@@ -207,8 +213,7 @@
     grid.insertAdjacentHTML('beforeend', galleryItems.slice(from, from + n).map(cardHTML).join(''));
     Array.from(grid.children).slice(from).forEach((card) => {
       const art = card.querySelector('.st-art');
-      const path = art.getAttribute('data-art');
-      if (path) enqueueArt(art, path);
+      if (art.getAttribute('data-art')) artWatch.observe(art);
       card.addEventListener('click', () => openDetail(card.getAttribute('data-code')));
     });
     galleryShown = grid.children.length;
@@ -253,6 +258,7 @@
   function renderGallery() {
     galleryItems = filtered();
     if (state.category != null) galleryItems = galleryItems.filter((p) => (p.categories || []).includes(state.category));
+    artWatch.disconnect();
     $('st-grid').innerHTML = '';
     $('st-empty').hidden = galleryItems.length > 0;
     addCards(batched() ? BATCH : galleryItems.length);
