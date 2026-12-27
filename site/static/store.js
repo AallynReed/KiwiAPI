@@ -117,6 +117,18 @@
   }
   function texUrl(path) { return apiUrl(`/site/store/texture?path=${encodeURIComponent(path)}`); }
 
+  // Over the rate limit the edge answers without CORS headers, so fetch throws: wait and retry.
+  async function fetchArt(path) {
+    for (let wait = 1500; ; wait *= 2) {
+      try {
+        return await fetch(texUrl(path), { credentials: 'omit' });
+      } catch (e) {
+        if (wait > 6000) throw e;
+        await new Promise((r) => setTimeout(r, wait));
+      }
+    }
+  }
+
   // Paint a product's art into `host` (a .st-thumb / .st-d-art element).
   async function paintArt(host, path) {
     host.innerHTML = '<i class="fa-solid fa-store st-thumb-ph"></i>';
@@ -134,7 +146,7 @@
     const decodeDDS = await ensureDDS();
     if (!decodeDDS) return;
     try {
-      const res = await fetch(texUrl(path), { credentials: 'omit' });
+      const res = await fetchArt(path);
       if (!res.ok) return;
       const buf = await res.arrayBuffer();
       const img = decodeDDS(buf);
