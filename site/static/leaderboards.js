@@ -242,7 +242,7 @@
     try {
       await selectDay(startIdx);
 
-      const initialBoard = hash.board != null && state.boards.find((b) => b.uuid === hash.board);
+      const initialBoard = hash.board == null ? firstBoard() : state.boards.find((b) => b.uuid === hash.board);
       if (initialBoard) selectBoard(initialBoard.uuid);
 
       wireEvents();
@@ -1435,6 +1435,10 @@
     return out;
   }
 
+  function firstBoard() {
+    return boardCategories().get(state.category)?.[0];
+  }
+
   function renderBoardList() {
     if (!state.boards.length) {
       $cats.hidden = true;
@@ -2161,14 +2165,6 @@
     }, 0);
   }
 
-  // Deselect the current board (Back to a no-board entry).
-  function clearBoard() {
-    if (state.selectedUuid == null) return;
-    state.selectedUuid = null;
-    resetEntries();
-    for (const btn of $boardList.querySelectorAll('[data-uuid]')) btn.classList.remove('active');
-  }
-
   // Close the player-history panel (shared by the ✕ button and Back).
   function closePlayerPanel() {
     $playerPanel.hidden = true;
@@ -2192,10 +2188,9 @@
       const idx = state.days.findIndex((d) => d.anchor === h.anchor);
       if (idx >= 0) await selectDay(idx);
     }
-    const targetBoard = h.board != null ? h.board : null;
+    const targetBoard = h.board ?? firstBoard()?.uuid;
     if (targetBoard !== state.selectedUuid) {
-      if (targetBoard != null && state.boards.find((b) => b.uuid === targetBoard)) selectBoard(targetBoard);
-      else if (targetBoard == null) clearBoard();
+      if (state.boards.some((b) => b.uuid === targetBoard)) selectBoard(targetBoard);
     }
     const targetPlayer = h.player || null;
     if (targetPlayer !== (state.player || null)) {
