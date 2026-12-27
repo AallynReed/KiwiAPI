@@ -19389,7 +19389,7 @@
      "activity"
     ],
     "summary": "Time-series of estimated active players over recent captures",
-    "description": "**Tokenless.** Time-series of active-player estimates over the last\n``days`` days, one point per consecutive capture pair. ``estimate_24h``\n(distinct players active in the 24h up to that capture) is the value a\nchart should plot - it doesn't depend on how often captures land.\n``estimate_per_hour`` is kept for older clients. Points persist on each\ningest, so the series survives restarts.",
+    "description": "**Tokenless.** Time-series of active-player estimates over the last\n``days`` days, one point per consecutive capture pair. ``estimate`` is\nthe distinct players active in that window (about one hour with the hourly\ncaptures), ``estimate_24h`` those active in the 24h up to that capture.\n``estimate_per_hour`` is kept for older clients. Points persist on each\ningest, so the series survives restarts.",
     "operationId": "get_activity_history_v1_activity_history_get",
     "security": [
      {
@@ -19489,8 +19489,8 @@
     "tags": [
      "activity"
     ],
-    "summary": "Bucketed daily active-player series for a period (7d / 1m)",
-    "description": "**Tokenless.** Downsampled daily-activity series for one period - the\ndata behind the Player Activity page's chart. Each bucket is the average\nnumber of players active in the 24h up to each capture it spans (6-hourly\nbuckets for 7d, daily for 1m, never narrower than the capture cadence);\nalso returns the period peak / quietest / average / latest for stat\ncards.",
+    "summary": "Bucketed hourly active-player series for a period (1d / 7d / 1m)",
+    "description": "**Tokenless.** Downsampled hourly-activity series for one period - the\ndata behind the Player Activity page's chart. Each bucket is the average\nnumber of players active per hour (hourly buckets for 1d and 7d, daily for\n1m, never narrower than the capture cadence); also returns the period peak / quietest / average / latest for stat\ncards.",
     "operationId": "get_activity_series_v1_activity_series_get",
     "security": [
      {
@@ -19820,8 +19820,8 @@
     "tags": [
      "class-activity"
     ],
-    "summary": "Bucketed per-class daily active-player series for a period (7d … all)",
-    "description": "**Tokenless.** Downsampled per-class daily-activity series for one period -\nthe data behind the Class Activity page's multi-line chart. Each value is the\naverage number of players active on the class in the 24h up to each capture in\nthe bucket. `buckets` is the shared time axis; each class line's `values` align\nto it (null where that class had no measurable 24h in a bucket - e.g. the day\nafter the weekly reset).",
+    "summary": "Bucketed per-class hourly active-player series for a period (1d … all)",
+    "description": "**Tokenless.** Downsampled per-class hourly-activity series for one period -\nthe data behind the Class Activity page's multi-line chart. Each value is the\naverage number of players active on the class per hour in the bucket. `buckets` is the shared time axis; each class line's `values` align\nto it (null where that class had no measurable hour in a bucket).",
     "operationId": "get_class_activity_series_v1_class_activity_series_get",
     "security": [
      {
@@ -19922,7 +19922,7 @@
      "class-activity"
     ],
     "summary": "Backfill the per-class activity history (master)",
-    "description": "**Master only.** Rebuild the per-class activity history (incl. the 24h\ncounts the chart plots) from the stored Postgres captures. Accepted **202**\nimmediately and run in the BACKGROUND (memory-safe streaming; only the 18\nEffort boards + the clean-view gate boards load per anchor). `reset=true`\nwipes first.",
+    "description": "**Master only.** Rebuild the per-class activity history (hourly\nand 24h counts) from the stored Postgres captures. Accepted **202**\nimmediately and run in the BACKGROUND (memory-safe streaming; only the 18\nEffort boards + the clean-view gate boards load per anchor). `reset=true`\nwipes first.",
     "operationId": "backfill_class_activity_history_v1_class_activity_backfill_post",
     "security": [
      {
@@ -20542,7 +20542,7 @@
      "estimate_per_hour"
     ],
     "title": "ActivityHistoryPoint",
-    "description": "One point on the activity time-series, per consecutive capture pair:\n\n* ``estimate_24h`` - distinct players active in the 24h up to\n  ``window_end``; the value to chart. Null where a capture gap stretches\n  that span past 36h.\n* ``estimate`` - distinct players active in ``(window_start, window_end]``.\n* ``estimate_per_hour`` - ``estimate`` / duration. Kept for older clients;\n  it under-counts on long windows, since the same players stay active."
+    "description": "One point on the activity time-series, per consecutive capture pair:\n\n* ``estimate_24h`` - distinct players active in the 24h up to\n  ``window_end``. Null where a capture gap stretches\n  that span past 36h.\n* ``estimate`` - distinct players active in ``(window_start, window_end]``.\n* ``estimate_per_hour`` - ``estimate`` / duration. Kept for older clients;\n  it under-counts on long windows, since the same players stay active."
    },
    "ActivityHistoryResponse": {
     "properties": {
@@ -20772,7 +20772,7 @@
      "samples"
     ],
     "title": "ActivitySeriesPoint",
-    "description": "One bucket on the activity chart. ``active`` is the average number of\nplayers active in the 24h up to each capture in the bucket (the period's\nbusiest / quietest bucket plots its true extreme instead); ``peak`` is the\nbusiest capture in it."
+    "description": "One bucket on the activity chart. ``active`` is the average number of\nplayers active per hour in the bucket (the period's\nbusiest / quietest bucket plots its true extreme instead); ``peak`` is the\nbusiest hour in it."
    },
    "ActivitySeriesResponse": {
     "properties": {
@@ -20856,7 +20856,7 @@
      "methodology"
     ],
     "title": "ActivitySeriesResponse",
-    "description": "Bucketed daily-activity series for one period (7d / 1m). Buckets are\nsized to the period and never narrower than the capture cadence;\n``peak`` / ``low`` / ``average`` / ``latest`` summarise it for stat\ncards. Empty ``points`` when nothing is stored in range."
+    "description": "Bucketed hourly-activity series for one period (1d / 7d / 1m). Buckets are\nsized to the period and never narrower than the capture cadence;\n``peak`` / ``low`` / ``average`` / ``latest`` summarise it for stat\ncards. Empty ``points`` when nothing is stored in range."
    },
    "AnalyzedBoardInfo": {
     "properties": {
@@ -23827,7 +23827,7 @@
      "methodology"
     ],
     "title": "ClassActivitySeriesResponse",
-    "description": "Per-class bucketed series for the Class Activity chart. ``buckets`` is the\nshared x-axis (one timestamp per bucket); each line's ``values`` (raw) and\n``values_clean`` (the clean/established view) align to it - the average of\neach capture's 24h active-player count in the bucket - with ``null`` where that\nclass had no measurable 24h in the bucket. ``power_rank_threshold`` /\n``effort_threshold`` / ``xp_threshold`` are the current clean-view floors (for\ndisplay; the XP floor reads the global XP board, 21005, 0 = off)."
+    "description": "Per-class bucketed series for the Class Activity chart. ``buckets`` is the\nshared x-axis (one timestamp per bucket); each line's ``values`` (raw) and\n``values_clean`` (the clean/established view) align to it - the average\nhourly active-player count in the bucket - with ``null`` where that\nclass had no measurable hour in the bucket. ``power_rank_threshold`` /\n``effort_threshold`` / ``xp_threshold`` are the current clean-view floors (for\ndisplay; the XP floor reads the global XP board, 21005, 0 = off)."
    },
    "ClassList": {
     "properties": {

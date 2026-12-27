@@ -698,7 +698,11 @@ pub async fn status_view(api: &InternalApi) -> Json {
 pub async fn activity_view(api: &InternalApi) -> Json {
     let data = cached(api, "/site/leaderboards/activity", &[], 120.0).await;
     let d = dict(data.as_deref());
-    let rollups: Vec<Json> = [("in the last 7 days", d.get("estimate_7d"))]
+    let hour = d.get("duration_hours").and_then(Json::as_f64).is_some_and(kiwi_core::activity_calc::is_hourly);
+    let rollups: Vec<Json> = [
+        ("in the last hour", d.get("estimate").filter(|_| hour)),
+        ("in the last 7 days", d.get("estimate_7d")),
+    ]
         .into_iter()
         .filter(|(_, v)| is_num(*v))
         .map(|(label, v)| json!({"label": label, "value": num(v)}))

@@ -37,6 +37,14 @@ class activity (a \
 player active on several classes counts in each), not distinct players. Lower \
 bound: players outside a board's top-N aren't seen.";
 
+const SERIES_METHODOLOGY: &str = "Per class, distinct top-N players whose score rose (or who first appear) on \
+its Effort board in each hour, averaged per time bucket. The 'clean' \
+(established) view keeps only players who clear every configured floor - Power \
+Rank (1000+i board), Effort (4000+i) and XP (board 21005). An hour without a \
+capture, and the hour of the weekly reset (Mon 11:00 UTC), is left out. A \
+player active on several classes counts in each. Lower bound: players outside \
+a board's top-N aren't seen.";
+
 pub const DONUT_METHODOLOGY: &str = "Per-class player share from the latest leaderboard snapshot - a direct \
 headcount, NOT the activity pipeline. RAW counts the players present on a \
 class's Effort board at the most recent capture (Paragon is excluded as \
@@ -51,8 +59,9 @@ per view; skipped when a weekly reset falls in that span. Lower bound: players \
 outside a board's top-N aren't seen.";
 
 /// `_SERIES_PERIODS`: period -> (days, minimum bucket); `None` = all / dynamic.
-pub const PERIODS: [(&str, Option<i64>, Option<i64>); 6] = [
-    ("7d", Some(7), Some(6 * 3600)),
+pub const PERIODS: [(&str, Option<i64>, Option<i64>); 7] = [
+    ("1d", Some(1), Some(3600)),
+    ("7d", Some(7), Some(3600)),
     ("1m", Some(30), Some(DAY)),
     ("3m", Some(90), Some(DAY)),
     ("6m", Some(180), Some(2 * DAY)),
@@ -375,12 +384,15 @@ pub fn series_payload(
 ) -> Value {
     let rows: Vec<ClassSeriesRow> = rows
         .iter()
+        .filter(|r| {
+            calc::is_hourly(r.duration_hours) && !calc::reset_crossed(ResetKind::Weekly, r.window_start, r.window_end)
+        })
         .map(|r| ClassSeriesRow {
             class_index: i64::from(r.class_index),
             window_end: r.window_end,
             duration_hours: r.duration_hours,
-            estimate_24h: r.estimate_24h.map(i64::from),
-            estimate_24h_clean: r.estimate_24h_clean.map(i64::from),
+            active: i64::from(r.estimate),
+            clean: r.estimate_clean.map(i64::from),
         })
         .collect();
     let s = calc::class_series(&rows, bucket, now, window_start);
@@ -409,7 +421,7 @@ pub fn series_payload(
         "xp_threshold": t.xp,
         "buckets": s.buckets,
         "classes": classes,
-        "methodology": METHODOLOGY,
+        "methodology": SERIES_METHODOLOGY,
     })
 }
 

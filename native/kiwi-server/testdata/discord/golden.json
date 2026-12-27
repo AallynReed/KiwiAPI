@@ -1602,12 +1602,12 @@
          },
          {
           "name": "Peak · Last 7 days",
-          "value": "21,120 (<t:1791900000:d>)",
+          "value": "21,120/h (<t:1791900000:d>)",
           "inline": true
          },
          {
           "name": "Average",
-          "value": "17,480",
+          "value": "17,480/h",
           "inline": true
          }
         ],
@@ -2545,12 +2545,12 @@
          },
          {
           "name": "Pic · 7 derniers jours",
-          "value": "21,120 (<t:1791900000:d>)",
+          "value": "21,120/h (<t:1791900000:d>)",
           "inline": true
          },
          {
           "name": "Moyenne",
-          "value": "17,480",
+          "value": "17,480/h",
           "inline": true
          }
         ],
@@ -3507,12 +3507,12 @@
          },
          {
           "name": "ピーク · 過去7日間",
-          "value": "21,120 (<t:1791900000:d>)",
+          "value": "21,120/h (<t:1791900000:d>)",
           "inline": true
          },
          {
           "name": "平均",
-          "value": "17,480",
+          "value": "17,480/h",
           "inline": true
          }
         ],
@@ -4469,12 +4469,12 @@
          },
          {
           "name": "Spitze · Letzte 7 Tage",
-          "value": "21,120 (<t:1791900000:d>)",
+          "value": "21,120/h (<t:1791900000:d>)",
           "inline": true
          },
          {
           "name": "Durchschnitt",
-          "value": "17,480",
+          "value": "17,480/h",
           "inline": true
          }
         ],
@@ -5431,12 +5431,12 @@
          },
          {
           "name": "최고치 · 지난 7일",
-          "value": "21,120 (<t:1791900000:d>)",
+          "value": "21,120/h (<t:1791900000:d>)",
           "inline": true
          },
          {
           "name": "평균",
-          "value": "17,480",
+          "value": "17,480/h",
           "inline": true
          }
         ],
@@ -6393,12 +6393,12 @@
          },
          {
           "name": "Пик · Последние 7 дней",
-          "value": "21,120 (<t:1791900000:d>)",
+          "value": "21,120/h (<t:1791900000:d>)",
           "inline": true
          },
          {
           "name": "Среднее",
-          "value": "17,480",
+          "value": "17,480/h",
           "inline": true
          }
         ],
@@ -7355,12 +7355,12 @@
          },
          {
           "name": "峰值 · 近 7 天",
-          "value": "21,120 (<t:1791900000:d>)",
+          "value": "21,120/h (<t:1791900000:d>)",
           "inline": true
          },
          {
           "name": "平均",
-          "value": "17,480",
+          "value": "17,480/h",
           "inline": true
          }
         ],
@@ -8317,12 +8317,12 @@
          },
          {
           "name": "สูงสุด · 7 วันที่ผ่านมา",
-          "value": "21,120 (<t:1791900000:d>)",
+          "value": "21,120/h (<t:1791900000:d>)",
           "inline": true
          },
          {
           "name": "เฉลี่ย",
-          "value": "17,480",
+          "value": "17,480/h",
           "inline": true
          }
         ],
@@ -9279,12 +9279,12 @@
          },
          {
           "name": "Pico · Últimos 7 dias",
-          "value": "21,120 (<t:1791900000:d>)",
+          "value": "21,120/h (<t:1791900000:d>)",
           "inline": true
          },
          {
           "name": "Média",
-          "value": "17,480",
+          "value": "17,480/h",
           "inline": true
          }
         ],
@@ -10241,12 +10241,12 @@
          },
          {
           "name": "Pico · Últimos 7 días",
-          "value": "21,120 (<t:1791900000:d>)",
+          "value": "21,120/h (<t:1791900000:d>)",
           "inline": true
          },
          {
           "name": "Promedio",
-          "value": "17,480",
+          "value": "17,480/h",
           "inline": true
          }
         ],
@@ -11203,12 +11203,12 @@
          },
          {
           "name": "Pico · Últimos 7 dias",
-          "value": "21,120 (<t:1791900000:d>)",
+          "value": "21,120/h (<t:1791900000:d>)",
           "inline": true
          },
          {
           "name": "Média",
-          "value": "17,480",
+          "value": "17,480/h",
           "inline": true
          }
         ],
@@ -13557,12 +13557,12 @@
          },
          {
           "name": "Peak · Last 7 days",
-          "value": "21,120 (<t:1791900000:d>)",
+          "value": "21,120/h (<t:1791900000:d>)",
           "inline": true
          },
          {
           "name": "Average",
-          "value": "17,480",
+          "value": "17,480/h",
           "inline": true
          }
         ],
@@ -14259,12 +14259,12 @@
          },
          {
           "name": "Pic · 7 derniers jours",
-          "value": "21,120 (<t:1791900000:d>)",
+          "value": "21,120/h (<t:1791900000:d>)",
           "inline": true
          },
          {
           "name": "Moyenne",
-          "value": "17,480",
+          "value": "17,480/h",
           "inline": true
          }
         ],
@@ -14930,12 +14930,12 @@
          },
          {
           "name": "Peak · Last month",
-          "value": "21,120 (<t:1791900000:d>)",
+          "value": "21,120/h (<t:1791900000:d>)",
           "inline": true
          },
          {
           "name": "Average",
-          "value": "17,480",
+          "value": "17,480/h",
           "inline": true
          }
         ],
@@ -14990,12 +14990,12 @@
          },
          {
           "name": "Pic · 7 derniers jours",
-          "value": "21,120 (<t:1791900000:d>)",
+          "value": "21,120/h (<t:1791900000:d>)",
           "inline": true
          },
          {
           "name": "Moyenne",
-          "value": "17,480",
+          "value": "17,480/h",
           "inline": true
          }
         ],
@@ -18001,12 +18001,12 @@
       },
       {
        "name": "Peak · Last 7 days",
-       "value": "21,120 (<t:1791900000:d>)",
+       "value": "21,120/h (<t:1791900000:d>)",
        "inline": true
       },
       {
        "name": "Average",
-       "value": "17,480",
+       "value": "17,480/h",
        "inline": true
       }
      ],
@@ -18554,12 +18554,12 @@
       },
       {
        "name": "Pic · 7 derniers jours",
-       "value": "21,120 (<t:1791900000:d>)",
+       "value": "21,120/h (<t:1791900000:d>)",
        "inline": true
       },
       {
        "name": "Moyenne",
-       "value": "17,480",
+       "value": "17,480/h",
        "inline": true
       }
      ],
@@ -19107,12 +19107,12 @@
       },
       {
        "name": "최고치 · 지난 7일",
-       "value": "21,120 (<t:1791900000:d>)",
+       "value": "21,120/h (<t:1791900000:d>)",
        "inline": true
       },
       {
        "name": "평균",
-       "value": "17,480",
+       "value": "17,480/h",
        "inline": true
       }
      ],

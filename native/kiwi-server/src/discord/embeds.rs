@@ -318,12 +318,12 @@ pub fn activity_embed(l: Lang, asset: &str, period: &str, live: &Value, series: 
         let when = if truthy(get(&peak, "t")) { format!(" ({})", ts(req(&peak, "t")?, "d")?) } else { String::new() };
         fields.push(field(
             l.f("Peak · {label}", &[("label", &label)]),
-            format!("{}{when}", thousands(round_num(req(&peak, "active")?)?)),
+            format!("{}/h{when}", thousands(round_num(req(&peak, "active")?)?)),
             true,
         ));
     }
     if is_num(get(series, "average")) {
-        fields.push(field(l.t("Average"), thousands(round_num(req(series, "average")?)?), true));
+        fields.push(field(l.t("Average"), format!("{}/h", thousands(round_num(req(series, "average")?)?)), true));
     }
     let cb = [get(live, "computed_at"), get(series, "window_end")]
         .into_iter()

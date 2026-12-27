@@ -225,11 +225,11 @@ fn helpers() {
     assert_eq!(super::text::thousands(-1234567), "-1,234,567");
     assert_eq!(super::activity_period(""), "7d");
     assert_eq!(super::activity_period("1M"), "1m");
-    assert_eq!(super::activity_period("1d"), "7d");
+    assert_eq!(super::activity_period("1d"), "1d");
     assert_eq!(super::normalize_lang("pt-PT"), "pt-PT");
     assert_eq!(super::normalize_lang("pt"), "en");
-    assert_eq!(activity::trove_label(1792708167.0, true), "Thu");
-    assert_eq!(activity::trove_label(1792103367.0, false), "Oct 15");
+    assert_eq!(activity::trove_label(1792708167.0, "7d"), "Thu");
+    assert_eq!(activity::trove_label(1792103367.0, "1m"), "Oct 15");
 }
 
 fn json_file(name: &str) -> Value {

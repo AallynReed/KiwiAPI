@@ -3099,8 +3099,8 @@ class Handler(SimpleHTTPRequestHandler):
             import math
             qs = parse_qs(url.query)
             period = (qs.get("period", ["7d"])[0]).lower()
-            # /activity exposes 7d (6-hourly buckets) and 1m (daily).
-            spec = {"7d": (6 * 3600, 28), "1m": (86400, 30)}.get(period, (6 * 3600, 28))
+            # /activity exposes 1d and 7d (hourly buckets) and 1m (daily).
+            spec = {"1d": (3600, 24), "7d": (3600, 168), "1m": (86400, 30)}.get(period, (3600, 168))
             bucket, count = spec
             end = STUB_ANCHOR
             start = end - bucket * count
@@ -3112,10 +3112,10 @@ class Handler(SimpleHTTPRequestHandler):
                 if count // 3 <= i < count // 3 + max(2, count // 10) or i in (count - 5, count - 3):
                     continue
                 ti = start + i * bucket
-                base = 17500 + 2500 * math.sin(i / 3.0) + (i * 40)
-                active = max(900, round(base))
+                base = 550 + 90 * math.sin(i * bucket / 14000.0) + i * 0.5
+                active = max(90, round(base))
                 points.append({"t": ti, "active": float(active),
-                               "peak": float(active + 420), "samples": 1})
+                               "peak": float(active + 42), "samples": 1})
             peak = max(points, key=lambda p: p["active"])
             avg = round(sum(p["active"] for p in points) / len(points), 1)
             return self._send_json({
@@ -3134,10 +3134,10 @@ class Handler(SimpleHTTPRequestHandler):
             qs = parse_qs(url.query)
             period = (qs.get("period", ["7d"])[0]).lower()
             spec = {
-                "7d": (6 * 3600, 28), "1m": (86400, 30),
+                "1d": (3600, 24), "7d": (3600, 168), "1m": (86400, 30),
                 "3m":  (86400, 90), "6m": (2 * 86400, 90), "1y": (7 * 86400, 52),
                 "all": (7 * 86400, 80),
-            }.get(period, (6 * 3600, 28))
+            }.get(period, (3600, 168))
             bucket, count = spec
             end = STUB_ANCHOR
             start = end - bucket * count

@@ -16,6 +16,12 @@ pub const ACTIVE_RETENTION: i64 = 11 * DAY;
 pub const CLASS_ACTIVE_RETENTION: i64 = 3 * DAY;
 /// `_SHORT_RESET_WINDOW_SECONDS`.
 pub const SHORT_RESET_WINDOW: i64 = 2 * 3600;
+/// A chart point counts one hour, so only a window about that long is plotted:
+/// a missed capture would read as a spike, an extra one as a dip.
+pub fn is_hourly(duration_hours: f64) -> bool {
+    (0.75..=1.5).contains(&duration_hours)
+}
+
 /// `_BACKFILL_ANCHOR_MARGIN`.
 pub const BACKFILL_ANCHOR_MARGIN: i64 = 2 * DAY;
 pub const XP_BOARD: i32 = 21005;
@@ -116,12 +122,12 @@ pub fn round_int(x: f64) -> i64 {
 // ---------------------------------------------------------------------------
 // Player activity chart
 
-/// One stored `activity_estimate` row with a 24h value.
+/// One hour's stored `activity_estimate` row.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SeriesRow {
     pub window_end: i64,
     pub duration_hours: f64,
-    pub estimate_24h: i64,
+    pub active: i64,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -167,7 +173,7 @@ pub fn activity_series(rows: &[SeriesRow], min_bucket: i64) -> Series {
     }
     let mut agg: BTreeMap<i64, Bucket> = BTreeMap::new();
     for r in rows {
-        let v = r.estimate_24h as f64;
+        let v = r.active as f64;
         let te = r.window_end;
         let b = te.div_euclid(bucket) * bucket;
         match agg.get_mut(&b) {
@@ -216,7 +222,7 @@ pub fn activity_series(rows: &[SeriesRow], min_bucket: i64) -> Series {
     let peak = peak_b.map(|b| Extreme { t: agg[&b].max_t, active: py_round(agg[&b].max, 1) });
     let low = low_b.map(|b| Extreme { t: agg[&b].min_t, active: py_round(agg[&b].min, 1) });
     let average = (!points.is_empty()).then(|| py_round(avg_running / points.len() as f64, 1));
-    let latest = rows.last().map(|r| r.estimate_24h as f64);
+    let latest = rows.last().map(|r| r.active as f64);
     Series { bucket, points, peak, low, average, latest }
 }
 
@@ -229,8 +235,8 @@ pub struct ClassSeriesRow {
     pub class_index: i64,
     pub window_end: i64,
     pub duration_hours: f64,
-    pub estimate_24h: Option<i64>,
-    pub estimate_24h_clean: Option<i64>,
+    pub active: i64,
+    pub clean: Option<i64>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -276,7 +282,6 @@ pub fn peak_preserve(avgs: &[Option<f64>], maxes: &[Option<f64>]) -> Vec<Option<
 /// The bucketing of `class_activity_series`. `bucket` is the period's
 /// minimum, or `None` for the dynamic "all" bucket over `now - window_start`.
 pub fn class_series(rows: &[ClassSeriesRow], bucket: Option<i64>, now: i64, window_start: i64) -> ClassSeries {
-    let rows: Vec<&ClassSeriesRow> = rows.iter().filter(|r| r.estimate_24h.is_some()).collect();
     let mut bucket = match bucket {
         Some(b) => b,
         None => {
@@ -286,7 +291,7 @@ pub fn class_series(rows: &[ClassSeriesRow], bucket: Option<i64>, now: i64, wind
     };
     let mut by_end: Vec<(i64, f64)> = Vec::new();
     let mut at: HashMap<i64, usize> = HashMap::new();
-    for r in &rows {
+    for r in rows {
         match at.get(&r.window_end) {
             Some(&i) => by_end[i].1 = r.duration_hours,
             None => {
@@ -299,8 +304,8 @@ pub fn class_series(rows: &[ClassSeriesRow], bucket: Option<i64>, now: i64, wind
         bucket = bucket.max(round_int(c) * 3600);
     }
     let mut agg: BTreeMap<i64, (i64, i64, HashMap<i64, ClassAgg>)> = BTreeMap::new();
-    for r in &rows {
-        let raw_v = r.estimate_24h.unwrap_or(0) as f64;
+    for r in rows {
+        let raw_v = r.active as f64;
         let b = r.window_end.div_euclid(bucket) * bucket;
         let bd = agg.entry(b).or_insert_with(|| (0, 0, HashMap::new()));
         bd.0 += r.window_end;
@@ -311,7 +316,7 @@ pub fn class_series(rows: &[ClassSeriesRow], bucket: Option<i64>, now: i64, wind
         if raw_v > c.raw_max {
             c.raw_max = raw_v;
         }
-        if let Some(cl) = r.estimate_24h_clean {
+        if let Some(cl) = r.clean {
             let v = cl as f64;
             c.clean_sum += v;
             c.clean_n += 1;

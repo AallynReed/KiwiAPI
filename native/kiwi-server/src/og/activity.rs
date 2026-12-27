@@ -116,11 +116,15 @@ pub fn resets(lo: i64, hi: i64) -> Vec<f64> {
     out
 }
 
-/// `_trove(ts, fmt)` for the axis formats ("%a" / "%b %d").
-pub fn trove_label(ts: f64, weekday: bool) -> String {
+/// The axis label at `ts`, in Trove time.
+pub fn trove_label(ts: f64, period: &str) -> String {
     let secs = (ts + TROVE_OFFSET as f64).floor() as i64;
     let d = DateTime::<Utc>::from_timestamp(secs, 0).unwrap_or_default();
-    if weekday { d.format("%a").to_string() } else { format!("{} {:02}", d.format("%b"), d.day()) }
+    match period {
+        "1d" => d.format("%H:%M").to_string(),
+        "7d" => d.format("%a").to_string(),
+        _ => format!("{} {:02}", d.format("%b"), d.day()),
+    }
 }
 
 /// `_dashed`.
@@ -232,7 +236,7 @@ pub fn draw(lib: &Library, fonts: &Fonts, inp: &Inputs, period: &str) -> Result<
         }
         d.line(&[(px0, py1), (px1, py1)], rgba(GRID, 255), 2, false)?;
 
-        if period == "7d" {
+        if period != "1m" {
             for r in resets(xmin, xmax) {
                 let x = fx(r);
                 if px0 - 1.0 <= x && x <= px1 + 1.0 {
@@ -260,7 +264,7 @@ pub fn draw(lib: &Library, fonts: &Fonts, inp: &Inputs, period: &str) -> Result<
 
         for frac in [0.0, 0.5, 1.0] {
             let tt = xmin as f64 + frac * xr as f64;
-            let lab = trove_label(tt, period == "7d");
+            let lab = trove_label(tt, period);
             let w = tx.w(&lab, 22, false)?;
             let shift = if frac == 0.0 {
                 0.0
@@ -271,7 +275,7 @@ pub fn draw(lib: &Library, fonts: &Fonts, inp: &Inputs, period: &str) -> Result<
             };
             tx.draw(&mut d, (fx(tt) - shift, py1 + 12.0), &lab, 22, false, rgba(MUTE, 255))?;
         }
-        let top = thousands((ymax / 1.15).trunc() as i64);
+        let top = format!("{}/h", thousands((ymax / 1.15).trunc() as i64));
         tx.draw(&mut d, (px0, py0 - 32.0), &top, 22, false, rgba(MUTE, 170))?;
     } else {
         tx.fit_text(
@@ -290,7 +294,11 @@ pub fn draw(lib: &Library, fonts: &Fonts, inp: &Inputs, period: &str) -> Result<
     let site = "trove.aallyn.net/activity";
     tx.draw(&mut d, (m, hf - 54.0), site, 24, false, rgba(MUTE, 255))?;
     let lw = tx.w(site, 24, false)?;
-    let label = if period == "1m" { "Last 30 days" } else { "Last 7 days" };
+    let label = match period {
+        "1d" => "Last 24 hours",
+        "1m" => "Last 30 days",
+        _ => "Last 7 days",
+    };
     let fr = format!("{label} · Trove server time (UTC−11)");
     tx.fit_text(
         &mut d,

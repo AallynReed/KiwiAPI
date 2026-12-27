@@ -78,6 +78,7 @@ async fn mod_stats(Gate(flags): Gate, State(web): State<Arc<Web>>, uri: Uri, hea
 async fn activity(Gate(flags): Gate, State(web): State<Arc<Web>>, uri: Uri, headers: HeaderMap) -> Response {
     let p = query_param(&uri, "period").unwrap_or_default().to_lowercase();
     let (p, label) = match p.as_str() {
+        "1d" => ("1d", Some("Last 24 hours")),
         "7d" => ("7d", Some("Last 7 days")),
         "1m" => ("1m", Some("Last 30 days")),
         _ => ("", None),
@@ -87,13 +88,13 @@ async fn activity(Gate(flags): Gate, State(web): State<Arc<Web>>, uri: Uri, head
         Some(l) => (
             format!("Trove Player Activity · {l}"),
             format!(
-                "How many players were active each day over the {}, from the leaderboard captures.",
+                "How many players were active each hour over the {}, from the leaderboard captures.",
                 l.to_lowercase()
             ),
         ),
         None => (
             "Trove Player Activity".to_owned(),
-            "How many players are active in Trove each day and week, from the leaderboard captures.".to_owned(),
+            "How many players are active in Trove each hour, day and week, from the leaderboard captures.".to_owned(),
         ),
     };
     let model = ssr::activity_view(&web.api).await;

@@ -162,10 +162,10 @@ pub fn activity_embed(tr: &Tr, live: &Value, series: &Value, asset: &str) -> Res
     if let Some(active) = round_num(get(&peak, "active")) {
         let when =
             if py_truthy(get(&peak, "t")) { format!(" ({})", ts(req(&peak, "t")?, "d")?) } else { String::new() };
-        fields.push(field(tr.tf("Peak · {label}", &[("label", &label)]), format!("{}{when}", thousands(active)), true));
+        fields.push(field(tr.tf("Peak · {label}", &[("label", &label)]), format!("{}/h{when}", thousands(active)), true));
     }
     if let Some(avg) = round_num(get(series, "average")) {
-        fields.push(field(tr.t("Average"), thousands(avg), true));
+        fields.push(field(tr.t("Average"), format!("{}/h", thousands(avg)), true));
     }
     let cb = activity_cache_buster(live, series);
     Ok(obj(json!({

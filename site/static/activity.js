@@ -7,7 +7,7 @@
 
   const { esc, fetchJSON, segmentGaps } = window.BTTUtil;
 
-  const PERIODS = ['7d', '1m'];   // every point is a 24h count, so no 1d chart
+  const PERIODS = ['1d', '7d', '1m'];
   const state = {
     period: '7d',
     series: {},          // period -> payload cache
@@ -48,6 +48,8 @@
         `<span class="act-roll-num">~${Number(n).toLocaleString()}</span>` +
         `<span class="act-roll-label">${esc(label)}</span></span>`;
       const chips = [];
+      if (d.estimate != null && d.duration_hours >= 0.75 && d.duration_hours <= 1.5)
+        chips.push(chip(t('in the last hour'), d.estimate, t('Active players in the last hour')));
       if (d.estimate_7d != null)
         chips.push(chip(t('in the last 7 days'), d.estimate_7d, t('Active players in the last 7 days')));
       if (chips.length) { roll.innerHTML = chips.join(''); roll.hidden = false; }
@@ -65,12 +67,13 @@
   function troveDate(unix) { return new Date((unix + TROVE_OFFSET_SEC) * 1000); }
   function fmtAxis(unix, period) {
     const dte = troveDate(unix);
+    if (period === '1d') return dte.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC', hourCycle: 'h23' });
     if (period === '7d') return dte.toLocaleDateString(undefined, { weekday: 'short', timeZone: 'UTC' });
     return dte.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
   }
   function fmtFull(unix, period) {
     const dte = troveDate(unix);
-    if (period === '7d')
+    if (period !== '1m')
       return dte.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC', hourCycle: 'h23' }) + ' server';
     return dte.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
   }
@@ -85,16 +88,16 @@
     const pts = (p && p.points) || [];
 
     if (peakEl) peakEl.textContent = p && p.peak ? intl(p.peak.active) : '—';
-    if (peakWhen) peakWhen.textContent = p && p.peak ? fmtFull(p.peak.t, p.period) : t('active players / day');
+    if (peakWhen) peakWhen.textContent = p && p.peak ? fmtFull(p.peak.t, p.period) : t('active players / hour');
     if (avgEl) avgEl.textContent = p && p.average != null ? intl(p.average) : '—';
 
-    // Quietest = the true minimum 24h count (server-provided, timestamped at
+    // Quietest = the true minimum hour (server-provided, timestamped at
     // the actual trough). Fall back to scanning the plotted points for older
     // cached payloads that predate the `low` field.
     let low = (p && p.low) || null;
     if (!low) for (const pt of pts) if (low === null || pt.active < low.active) low = pt;
     if (lowEl) lowEl.textContent = low ? intl(low.active) : '—';
-    if (lowWhen) lowWhen.textContent = low ? fmtFull(low.t, p.period) : t('active players / day');
+    if (lowWhen) lowWhen.textContent = low ? fmtFull(low.t, p.period) : t('active players / hour');
   }
 
   // ─── Chart ─────────────────────────────────────────────────────────
@@ -249,9 +252,9 @@
     }
 
     // Reset markers - vertical lines at each daily 11:00 UTC reset (Monday's
-    // is the weekly reset, drawn distinct). Only on 7d; on 1m they'd be a
+    // is the weekly reset, drawn distinct). Not on 1m, where they'd be a
     // forest of lines.
-    if (p.period === '7d') {
+    if (p.period !== '1m') {
       const rg = svgEl('g', { class: 'act-resets' });
       for (const r of resetLines(xMin, xMax)) {
         const x = xToPx(r.t);
@@ -297,7 +300,7 @@
       if (!tip) return;
       tip.innerHTML =
         `<strong>${intl(q.active)}</strong> ` +
-        `<span class="act-tip-unit">${esc(t('active in 24h'))}</span>` +
+        `<span class="act-tip-unit">${esc(t('active / hr'))}</span>` +
         `<span class="act-tip-when">${esc(fmtFull(q.t, p.period))}</span>`;
       tip.hidden = false;
       const cardW = host.clientWidth || W;
@@ -316,7 +319,7 @@
     overlay.addEventListener('touchend', onLeave);
 
     const last = points[points.length - 1];
-    const summary = t('Daily active-player trend for this period; latest ~{n} in 24 hours').replace('{n}', intl(last.active));
+    const summary = t('Active-player trend for this period; latest ~{n} per hour').replace('{n}', intl(last.active));
     svg.setAttribute('aria-label', summary);
     const liveEl = document.getElementById('act-live-status');
     if (liveEl) liveEl.textContent = summary;

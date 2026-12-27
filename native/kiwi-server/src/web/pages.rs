@@ -394,6 +394,6 @@ async fn clubs(Gate(flags): Gate, State(web): State<Arc<Web>>, uri: Uri, headers
 
 async fn activity_og(_: Gate, State(web): State<Arc<Web>>, uri: Uri) -> Response {
     let p = query_param(&uri, "period").unwrap_or_default().to_lowercase();
-    let qs = ["7d", "1m"].iter().find(|k| **k == p).map_or(String::new(), |k| format!("?period={k}"));
+    let qs = ["1d", "7d", "1m"].iter().find(|k| **k == p).map_or(String::new(), |k| format!("?period={k}"));
     redirect(&format!("{}/activity/og.png{qs}", web.api_base()), StatusCode::FOUND)
 }

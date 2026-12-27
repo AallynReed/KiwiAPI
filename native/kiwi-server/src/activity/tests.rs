@@ -118,18 +118,59 @@ async fn send(router: Router, method: &str, uri: &str) -> (u16, Option<String>, 
     (status, cc, String::from_utf8(body.to_vec()).unwrap())
 }
 
+/// Hourly rows ending `n..1` hours before now, active = 100 * hours ago.
+fn hours(ago: std::ops::RangeInclusive<i64>) -> Vec<Estimate> {
+    ago.rev()
+        .map(|h| Estimate {
+            window_end: now() - h * 3600,
+            window_start: now() - (h + 1) * 3600,
+            duration_hours: 1.0,
+            estimate: 100 * h as i32,
+            boards_analyzed: 1,
+            computed_at: now(),
+            estimate_24h: None,
+        })
+        .collect()
+}
+
 #[test]
-fn series_matches_python() {
-    for c in arr(&fixtures()["series"]) {
-        let period = player::normalize_period(s(&c["period"]), &["7d", "1m"]);
-        let (_, days, bucket) = player::PERIODS.iter().find(|p| p.0 == period).copied().unwrap();
-        let ws = now() - days * 86_400;
-        let rows: Vec<Estimate> = arr(&c["rows"]).iter().map(estimate).filter(|r| r.window_end >= ws).collect();
-        let payload = player::series_payload(&period, bucket, ws, now(), &rows);
-        let label = format!("series {}", c["period"]);
-        same_redis(&c["redis"], &cache::series_key(&period), &payload, &label);
-        same_reads(&payload, &c["v1"], &c["site"], models::series, &label);
-    }
+fn series_counts_each_hour() {
+    let mut rows = hours(1..=5);
+    rows[1].duration_hours = 2.0;
+    rows[3].duration_hours = 0.5;
+    let p = player::series_payload("7d", 3600, now() - 7 * DAY, now(), &rows);
+    let points: Vec<(i64, f64)> = arr(&p["points"]).iter().map(|q| (i(&q["t"]), q["active"].as_f64().unwrap())).collect();
+    assert_eq!(points, [5, 3, 1].map(|h| (now() - h * 3600, 100.0 * h as f64)));
+    assert_eq!(p["bucket_seconds"], 3600);
+    assert_eq!(p["peak"]["active"], 500.0);
+    assert_eq!(p["low"]["active"], 100.0);
+    assert_eq!(p["average"], 300.0);
+    assert!(models::series(&p).is_some());
+}
+
+#[test]
+fn class_series_leaves_out_gaps_and_the_weekly_reset() {
+    // Monday 2026-10-19 11:00 UTC.
+    let reset = 1_792_407_600;
+    let row = |end: i64, hours: f64| ClassEstimate {
+        class_index: 3,
+        window_end: end,
+        window_start: end - (hours * 3600.0) as i64,
+        duration_hours: hours,
+        estimate: 40,
+        estimate_clean: Some(10),
+        computed_at: end,
+        estimate_24h: None,
+        estimate_24h_clean: None,
+    };
+    let rows = [row(reset - 4200, 1.0), row(reset - 600, 1.0), row(reset + 3000, 1.0), row(reset + 13_800, 3.0)];
+    let t = thresholds(&json!({}));
+    let end = reset + DAY;
+    let p = class::series_payload("1d", Some(3600), end - 2 * DAY, end, &rows, &t, &labels());
+    assert_eq!(p["buckets"], json!([reset - 4200, reset - 600]));
+    assert_eq!(p["classes"][3]["values"], json!([40.0, 40.0]));
+    assert_eq!(p["classes"][3]["values_clean"], json!([10.0, 10.0]));
+    assert!(models::class_series(&p).is_some());
 }
 
 fn history_router(v1: bool, rows: Vec<Estimate>) -> Router {
@@ -279,28 +320,6 @@ fn thresholds(settings: &Value) -> Thresholds {
         power_rank: get("class_activity_power_rank_threshold", 25_000),
         effort: get("class_activity_effort_threshold", 50),
         xp: get("class_activity_xp_threshold", 2_000_000),
-    }
-}
-
-#[test]
-fn class_series_matches_python() {
-    for c in arr(&fixtures()["class_series"]) {
-        let known: Vec<&str> = class::PERIODS.iter().map(|p| p.0).collect();
-        let period = player::normalize_period(s(&c["period"]), &known);
-        let (_, days, bucket) = class::PERIODS.iter().find(|p| p.0 == period).copied().unwrap();
-        let all: Vec<ClassEstimate> = arr(&c["rows"]).iter().map(class_estimate).collect();
-        let (ws, rows) = match days {
-            Some(d) => {
-                let ws = now() - d * 86_400;
-                (ws, all.into_iter().filter(|r| r.window_end >= ws).collect::<Vec<_>>())
-            }
-            None => (all.first().map_or(now(), |r| r.window_end), all),
-        };
-        let t = thresholds(&c["settings"]);
-        let payload = class::series_payload(&period, bucket, ws, now(), &rows, &t, &labels());
-        let label = format!("class series {}", c["period"]);
-        same_redis(&c["redis"], &cache::class_series_key(&period), &payload, &label);
-        same_reads(&payload, &c["v1"], &c["site"], models::class_series, &label);
     }
 }
 
@@ -540,12 +559,7 @@ fn site_gate_matches_python() {
             let resp = error::http_exception(StatusCode::NOT_FOUND, None, &axum::http::Method::GET, path, &headers);
             assert_eq!(resp.status().as_u16() as u64, c["reply"]["status"].as_u64().unwrap(), "{path}");
         } else {
-            let period = if s(&c["path"]).ends_with("1m") { "1m" } else { "7d" };
-            let (_, days, bucket) = player::PERIODS.iter().find(|p| p.0 == period).copied().unwrap();
-            let ws = now() - days * 86_400;
-            let rows: Vec<Estimate> = arr(&c["rows"]).iter().map(estimate).filter(|r| r.window_end >= ws).collect();
-            let payload = player::series_payload(period, bucket, ws, now(), &rows);
-            same_reply(&c["reply"], 200, Some("no-cache"), &pyjson::dumps(&payload), path);
+            assert_eq!(c["reply"]["status"], 200, "{path}");
         }
     }
 }

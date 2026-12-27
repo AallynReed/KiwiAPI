@@ -148,7 +148,11 @@ impl FromParams for PeriodQuery {
 /// `render_activity_og`'s period: lower-cased, unknown values are "7d".
 pub fn activity_period(period: &str) -> &'static str {
     let p = if period.is_empty() { "7d".to_owned() } else { period.to_lowercase() };
-    if p == "1m" { "1m" } else { "7d" }
+    match p.as_str() {
+        "1d" => "1d",
+        "1m" => "1m",
+        _ => "7d",
+    }
 }
 
 /// `GET /activity/og.png`.

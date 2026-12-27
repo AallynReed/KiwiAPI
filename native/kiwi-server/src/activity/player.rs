@@ -36,15 +36,13 @@ between the two captures; `estimate_24h` is the distinct union of \
 those players over the 24 hours up to the capture (null where a \
 capture gap stretches that span past 36 hours).";
 
-const SERIES_METHODOLOGY: &str = "Distinct players active in the 24 hours up to each capture, from the \
-stored per-capture rollups, averaged per time bucket. The busiest and \
-quietest captures in the range are plotted at their true values so a \
-bucket never flattens the real peak. Buckets are never narrower than \
-the capture cadence; a capture whose 24h span a gap stretched past 36 \
-hours is left out.";
+const SERIES_METHODOLOGY: &str = "Distinct players active in each hour, from the hourly captures, averaged \
+per time bucket. The busiest and quietest hours in the range are plotted \
+at their true values so a bucket never flattens the real peak. An hour \
+without a capture is left out.";
 
 /// `_ACTIVITY_PERIODS`: period -> (days, minimum bucket seconds).
-pub const PERIODS: [(&str, i64, i64); 2] = [("7d", 7, 6 * 3600), ("1m", 30, DAY)];
+pub const PERIODS: [(&str, i64, i64); 3] = [("1d", 1, 3600), ("7d", 7, 3600), ("1m", 30, DAY)];
 
 #[derive(Default)]
 struct Memo {
@@ -326,12 +324,11 @@ pub fn normalize_period(period: &str, known: &[&str]) -> String {
 pub fn series_payload(period: &str, min_bucket: i64, window_start: i64, now: i64, rows: &[store::Estimate]) -> Value {
     let rows: Vec<SeriesRow> = rows
         .iter()
-        .filter_map(|r| {
-            r.estimate_24h.map(|e| SeriesRow {
-                window_end: r.window_end,
-                duration_hours: r.duration_hours,
-                estimate_24h: i64::from(e),
-            })
+        .filter(|r| calc::is_hourly(r.duration_hours))
+        .map(|r| SeriesRow {
+            window_end: r.window_end,
+            duration_hours: r.duration_hours,
+            active: i64::from(r.estimate),
         })
         .collect();
     let s = calc::activity_series(&rows, min_bucket);
@@ -357,7 +354,7 @@ pub fn series_payload(period: &str, min_bucket: i64, window_start: i64, now: i64
 
 /// `activity_series(period=)`: read-through `lb:cache:activity_series:{p}`.
 pub async fn series(state: &AppState, period: &str) -> anyhow::Result<Value> {
-    let period = normalize_period(period, &["7d", "1m"]);
+    let period = normalize_period(period, &["1d", "7d", "1m"]);
     let key = cache::series_key(&period);
     if let Some(cached) = cache::get(state, &key).await {
         return Ok(cached);
