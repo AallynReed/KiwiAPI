@@ -206,6 +206,12 @@
                         <dd id="vx-chaos"><strong>{{ ssr.chaos.name }}</strong><span data-i18n>Leaves the chest in</span> <b data-vx-cd="chaos" data-vx-at="{{ ssr.chaos.ends_unix or '' }}">—</b>.</dd>
                     </div>
                     {%- endif %}
+                    {%- if ssr and ssr.challenge %}
+                    <div class="vx-fact">
+                        <dt data-i18n>Hourly Challenge</dt>
+                        <dd id="vx-challenge"><strong>{% if not ssr.challenge.active %}None right now{% elif ssr.challenge.name %}{{ ssr.challenge.name }}{% else %}Not known yet{% endif %}</strong><span>{{ 'Ends in' if ssr.challenge.active else 'Next one in' }}</span> <b data-vx-cd="challenge" data-vx-at="{{ ssr.challenge.until }}">—</b>.</dd>
+                    </div>
+                    {%- endif %}
                     {% if server_status_enabled %}
                     <div class="vx-fact">
                         <dt data-i18n>Servers</dt>

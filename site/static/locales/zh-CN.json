@@ -3683,5 +3683,9 @@
   "{c} rename(s), most recent first.": "{c} 次改名,最新的在前。",
   "{c} shared name(s).": "{c} 个重复的名字。",
   "Other players also use this name": "还有其他玩家使用这个名字",
-  "Renames": "改名"
+  "Renames": "改名",
+  "Ends in": "结束倒计时",
+  "None right now": "当前没有",
+  "Next one in": "下一个倒计时",
+  "Not known yet": "尚未知晓"
 }

@@ -311,12 +311,28 @@ async fn chaos_chest(state: &AppState, now: i64) -> Result<Chaos, ApiError> {
     })
 }
 
+/// This window's hourly challenge and when the next one starts.
+async fn challenge(state: &AppState, now: i64) -> Result<Value, ApiError> {
+    let w = rot::challenge_window(now);
+    let doc = store::challenge_for_window(state.mongo(), w.starts_at).await.map_err(internal)?;
+    let name = doc.as_ref().map(|d| d.name.as_str());
+    Ok(json!({"starts_at": w.starts_at, "ends_at": w.ends_at, "next_at": next_challenge(w.starts_at), "name": name}))
+}
+
+/// Start of the challenge after the one at `start` (half-hourly on a trove Friday).
+pub fn next_challenge(start: i64) -> i64 {
+    let half = rot::challenge_window((start + 1800) * 1_000_000).starts_at;
+    if half > start { half } else { start + 3600 }
+}
+
 pub async fn route(_: SiteGate, State(state): State<AppState>) -> Result<Response, ApiError> {
     let now_dt = dt::now();
     let now = now_dt.timestamp_micros();
     let lux = store::latest_luxion(state.mongo()).await.map_err(internal)?;
     let chaos = chaos_chest(&state, now).await?;
-    Ok(cached(body(Gamedata::get(), now, now_dt, lux.as_ref(), &chaos), "public, max-age=30"))
+    let mut out = body(Gamedata::get(), now, now_dt, lux.as_ref(), &chaos);
+    out["challenge"] = challenge(&state, now).await?;
+    Ok(cached(out, "public, max-age=30"))
 }
 
 /// `yearly_calendar(...)` as its raw dict: each event carries only its own extras.

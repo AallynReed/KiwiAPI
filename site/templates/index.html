@@ -241,6 +241,14 @@
                         </div></div>
                     </div>
                     {%- endif %}
+                    {%- if ssr.challenge %}
+                    <div class="dash-buff dash-buff-chaos">
+                        <span class="dash-buff-kicker">Hourly Challenge</span>
+                        <div class="dash-chaos-row"><div class="dash-chaos-text">
+                            <div class="dash-chaos-time">{% if not ssr.challenge.active %}None right now{% elif ssr.challenge.name %}{{ ssr.challenge.name }}{% else %}Not known yet{% endif %}</div>
+                        </div></div>
+                    </div>
+                    {%- endif %}
                     {% else %}<p class="dash-loading" data-i18n>Loading…</p>{% endif %}
                 </div>
                 <div class="dash-merchants" id="dash-merchants">

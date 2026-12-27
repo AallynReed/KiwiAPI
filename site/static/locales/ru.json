@@ -3682,5 +3682,9 @@
   "{c} rename(s), most recent first.": "Смен имени: {c}, сначала новые.",
   "{c} shared name(s).": "Общих имён: {c}.",
   "Other players also use this name": "Это имя носят и другие игроки",
-  "Renames": "Смены имени"
+  "Renames": "Смены имени",
+  "Ends in": "Закончится через",
+  "None right now": "Сейчас нет",
+  "Next one in": "Следующее через",
+  "Not known yet": "Пока неизвестно"
 }

@@ -3682,5 +3682,9 @@
   "{c} rename(s), most recent first.": "{c} mudança(s) de nome, das mais recentes para as mais antigas.",
   "{c} shared name(s).": "{c} nome(s) partilhado(s).",
   "Other players also use this name": "Outros jogadores também usam este nome",
-  "Renames": "Mudanças de nome"
+  "Renames": "Mudanças de nome",
+  "Ends in": "Termina em",
+  "None right now": "Nenhum neste momento",
+  "Next one in": "Próximo em",
+  "Not known yet": "Ainda não se sabe"
 }

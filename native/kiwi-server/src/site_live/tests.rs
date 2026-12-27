@@ -240,6 +240,13 @@ fn ts(v: &Value) -> Option<chrono::DateTime<chrono::Utc>> {
 }
 
 #[test]
+fn next_challenge_is_half_hourly_on_trove_friday() {
+    // 2026-12-25 is a Friday: 12:00 UTC falls inside the trove day, 10:00 before it.
+    assert_eq!(rotations::next_challenge(1_798_200_000), 1_798_201_800);
+    assert_eq!(rotations::next_challenge(1_798_192_800), 1_798_196_400);
+}
+
+#[test]
 fn rotations_match_python() {
     let data = crate::routes::rotations::gamedata::Gamedata::load(&gamedata_dir());
     for case in fixture("rotations.json").as_array().unwrap() {

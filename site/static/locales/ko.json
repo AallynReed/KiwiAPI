@@ -3682,5 +3682,9 @@
   "{c} rename(s), most recent first.": "이름 변경 {c}건, 최신순입니다.",
   "{c} shared name(s).": "같은 이름 {c}개.",
   "Other players also use this name": "다른 플레이어도 이 이름을 씁니다",
-  "Renames": "이름 변경"
+  "Renames": "이름 변경",
+  "Ends in": "종료까지",
+  "None right now": "현재 없음",
+  "Next one in": "다음까지",
+  "Not known yet": "아직 알 수 없음"
 }

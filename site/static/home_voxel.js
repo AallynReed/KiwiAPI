@@ -575,6 +575,26 @@
     }
   }
 
+  // The server's answer can be older than the current window: past next_at a new
+  // challenge is running and its name arrives with the next fetch.
+  function challengeNow(t) {
+    var c = rotations && rotations.challenge;
+    if (!c) return null;
+    var s = t / 1000;
+    if (s >= c.next_at) return { active: true, name: null, start: c.next_at, until: c.next_at + (c.ends_at - c.starts_at) };
+    if (s < c.ends_at) return { active: true, name: c.name, start: c.starts_at, until: c.ends_at };
+    return { active: false, until: c.next_at };
+  }
+  function renderChallenge(t) {
+    var c = challengeNow(t), el = $("#vx-challenge");
+    if (!c || !el) return;
+    var name = !c.active ? tr("None right now") : c.name || tr("Not known yet"), when = c.active ? tr("Ends in") : tr("Next one in");
+    var strong = $("strong", el), span = $("span", el);
+    if (strong.textContent !== name) strong.textContent = name;
+    if (span.textContent !== when) span.textContent = when;
+    $("b", el).dataset.vxAt = c.until;
+  }
+
   // On phones the week strip scrolls sideways: start it at today.
   function showToday() {
     var week = $("#vx-week"), li = week && $("[aria-current]", week);
@@ -748,7 +768,7 @@
       var k = el.dataset.vxCd, ms = null;
       if (k === "daily") ms = untilDaily(t);
       else if (k === "weekly") ms = untilWeekly(t);
-      else if (k === "chaos") ms = el.dataset.vxAt ? el.dataset.vxAt * 1000 - t : null;
+      else if (k === "chaos" || k === "challenge") ms = el.dataset.vxAt ? el.dataset.vxAt * 1000 - t : null;
       else if (k === "giveaway") ms = targets.giveaway ? targets.giveaway - t : null;
       else if (k.indexOf("m:") === 0) {
         var m = merchants.filter(function (x) { return x.id === k.slice(2); })[0], ch = m && change(m);
@@ -763,7 +783,10 @@
     var hms = pad(s.getUTCHours()) + ":" + pad(s.getUTCMinutes()) + ":" + pad(s.getUTCSeconds());
     var clock = $("#vx-clock");
     if (clock) clock.textContent = hms;
+    renderChallenge(t);
     tickCountdowns();
+    var c = challengeNow(t);
+    if (c && c.active && !c.name && t / 1000 - c.start < 300 && t - lastSlow > 45e3) lastSlow = 0;
     if (s.getUTCMinutes() !== lastMinute) { lastMinute = s.getUTCMinutes(); renderTimeline(); }
     if (t - lastSlow > 5 * 60e3) {
       lastSlow = t;

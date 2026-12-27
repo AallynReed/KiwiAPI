@@ -3525,5 +3525,9 @@
   "{c} rename(s), most recent first.": "เปลี่ยนชื่อ {c} ครั้ง เรียงจากล่าสุด",
   "{c} shared name(s).": "ชื่อที่ซ้ำกัน {c} ชื่อ",
   "Other players also use this name": "มีผู้เล่นคนอื่นใช้ชื่อนี้ด้วย",
-  "Renames": "การเปลี่ยนชื่อ"
+  "Renames": "การเปลี่ยนชื่อ",
+  "Ends in": "สิ้นสุดใน",
+  "None right now": "ไม่มีในขณะนี้",
+  "Next one in": "ครั้งถัดไปใน",
+  "Not known yet": "ยังไม่ทราบ"
 }

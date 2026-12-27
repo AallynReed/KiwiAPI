@@ -422,6 +422,17 @@ fn chaos(c: Option<&Json>) -> Json {
     json!({"name": name, "ends_at": datetime_attr(ends), "ends_unix": unix})
 }
 
+fn challenge(c: Option<&Json>, now: i64) -> Json {
+    let Some(c) = c.and_then(Json::as_object) else { return Json::Null };
+    let at = |k: &str| c.get(k).and_then(Json::as_i64).unwrap_or(0);
+    let active = at("starts_at") <= now && now < at("ends_at");
+    json!({
+        "active": active,
+        "name": c.get("name").cloned().unwrap_or(Json::Null),
+        "until": if active { at("ends_at") } else { at("next_at") },
+    })
+}
+
 fn merchant(m: &Map<String, Json>) -> Json {
     let active = t(m.get("active"));
     let biomes: Vec<Json> = iter_py(m.get("biomes"))
@@ -563,6 +574,7 @@ pub async fn home_view(api: &InternalApi, flags: &Flags) -> Json {
     json!({
         "buffs": buffs(rot),
         "chaos": chaos(rot.get("chaos")),
+        "challenge": challenge(rot.get("challenge"), chrono::Utc::now().timestamp()),
         "merchants": merchants(rot),
         "days": days(rot.get("daily_rotation")),
         "island": island(rot),

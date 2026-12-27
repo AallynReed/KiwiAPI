@@ -3682,5 +3682,9 @@
   "{c} rename(s), most recent first.": "名前の変更 {c} 件(新しい順)。",
   "{c} shared name(s).": "重複する名前 {c} 件。",
   "Other players also use this name": "この名前は他のプレイヤーも使っています",
-  "Renames": "名前の変更"
+  "Renames": "名前の変更",
+  "Ends in": "終了まで",
+  "None right now": "現在なし",
+  "Next one in": "次まで",
+  "Not known yet": "まだ不明"
 }

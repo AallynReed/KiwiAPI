@@ -161,6 +161,7 @@
         if (db) buffs.appendChild(db);
         if (wb) buffs.appendChild(wb);
         if (d.chaos && d.chaos.ends_at) buffs.appendChild(chaosCard(d.chaos, nowU));
+        if (d.challenge) buffs.appendChild(challengeCard(d.challenge, nowU()));
         if (!buffs.children.length) buffs.appendChild(el("p", "dash-empty", "—"));
       }
 
@@ -200,6 +201,22 @@
         card.appendChild(row);
         return clickable(card, function () { chaosModal(chaos, now()); });
       }
+      function challengeCard(c, n) {
+        var active = n >= c.starts_at && n < c.ends_at;
+        var card = el("div", "dash-buff dash-buff-chaos");
+        card.appendChild(el("span", "dash-buff-kicker", tr("Hourly Challenge")));
+        card.appendChild(el("div", "dash-chaos-time", !active ? tr("None right now") : c.name || tr("Not known yet")));
+        var sub = el("div", "dash-chaos-sub"), left = el("span");
+        sub.appendChild(document.createTextNode((active ? tr("Ends in") : tr("Next one in")) + " "));
+        sub.appendChild(left);
+        card.appendChild(sub);
+        (function tick() {
+          var s = Math.max(0, (active ? c.ends_at : c.next_at) - nowU());
+          left.textContent = fmtIn(s);
+          if (s && card.isConnected !== false) setTimeout(tick, 1000);
+        })();
+        return card;
+      }
       function merchantCard(m, now) {
         var n = now();
         var card = el("div", "dash-merchant is-clickable" + (m.active ? " is-active" : " is-inactive"));
@@ -226,10 +243,16 @@
       }
     }
 
-    getJSON("/site/rotations").then(function (d) {
-      rotationsData = d;
-      renderRotations(d);
-    }).catch(function () {});
+    // Read again when the challenge starts or ends, 50 s late so its name is in.
+    function load() {
+      getJSON("/site/rotations").then(function (d) {
+        rotationsData = d;
+        renderRotations(d);
+        var c = d.challenge, n = (d.server_time || {}).now_unix;
+        if (c && n) setTimeout(load, (Math.max(5, (n < c.ends_at && c.name ? c.ends_at : c.next_at) - n) + 50) * 1000);
+      }).catch(function () {});
+    }
+    load();
 
     document.addEventListener("btt-lang-changed", function () {
       if (rotationsData) renderRotations(rotationsData);
