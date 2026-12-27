@@ -16,10 +16,10 @@ import { AnimTrackSampler, CurveSampler, DoubleCurveSampler, ShapeSampler, Turbu
 
 const FIELD_COMP = { float: 1, float2: 2, float3: 3, float4: 4, int: 1, int2: 2, int3: 3, int4: 4 };
 // Built-in fields every layer has, with default component counts. The __ fields are
-// runtime bookkeeping: per-particle random seed, spawner LifeRatio/EmittedCount/Age,
+// runtime bookkeeping: LifeRatio, per-particle random seed, spawner LifeRatio/EmittedCount/Age,
 // a flag + in-frame dt for particles still in their spawn frame, and the SelfID /
 // ribbon group (spawner or parent) that ribbons link by.
-const BUILTINS = { Life: 1, Age: 1, Position: 3, Velocity: 3, Size: 2, Color: 4, Rotation: 1, TextureID: 1, __rand: 1, __sLR: 1, __sEC: 1, __sAge: 1, __born: 1, __dt: 1, __sid: 1, __grp: 1 };
+const BUILTINS = { Life: 1, Age: 1, __lr: 1, Position: 3, Velocity: 3, Size: 2, Color: 4, Rotation: 1, TextureID: 1, __rand: 1, __sLR: 1, __sEC: 1, __sAge: 1, __born: 1, __dt: 1, __sid: 1, __grp: 1 };
 
 // Billboard mode -> renderer geometry program:
 // 0 screen-aligned, 1 viewpos-aligned, 2 axis-stretched, 3 axis-spheroidal, 4 planar, 5 capsule
@@ -60,6 +60,14 @@ export function buildEffect(doc, rng, { warn = consoleWarn } = {}) {
       const ty = toSym(a.props.AttributeType) || 'float', isInt = /^int/.test(ty);
       const v = (toNums(isInt ? a.props.DefaultValueI4 : a.props.DefaultValueF4) || []).slice(0, FIELD_COMP[ty] || 1);
       while (v.length < (FIELD_COMP[ty] || 1)) v.push(0);
+      // the declared limits hold for the default too (Trove: a default of 0 with a minimum of 1)
+      const limit = (has, name, f) => {
+        if (a.props[has] !== true) return;
+        const to = toNums(a.props[name + (isInt ? 'I4' : 'F4')]) || [];
+        v.forEach((x, k) => { v[k] = f(x, to[k] ?? 0); });
+      };
+      limit('HasMin', 'MinValue', Math.max);
+      limit('HasMax', 'MaxValue', Math.min);
       if (isInt) v.i = true;
       attributes[a.props.AttributeName] = v;
     }
@@ -69,6 +77,7 @@ export function buildEffect(doc, rng, { warn = consoleWarn } = {}) {
   // (trail spawner-evolvers and events). Layers reference children BY INDEX, so a
   // parent particle can spawn into its child layer at runtime.
   const ctx = { doc, rng, warn, globalSamplers, attributes, layers: [], indexByDesc: new Map(), groupCount: 0 };
+  ctx.ownFrames = doc.order.some((id) => doc.objects[id].className === 'CParticleEvolver_Localspace' && doc.objects[id].props.UseEffectTransforms === false);
   const rootSpawners = [];
   collectSpawners(doc, deref(doc, root.props.OnSpawn), rootSpawners, 0, [], null, ctx);
   for (const sp of rootSpawners) ensureLayer(ctx, deref(doc, sp.node.props.Descriptor), sp);
@@ -102,14 +111,15 @@ function findRoot(doc) {
 
 // Walk an action tree down to particle spawners, collecting each node's Delay and
 // RandomDelay (Delay * U[1-r, 1+r], rolled once per start of that node, so a folder's
-// children share its roll) down the chain as [delay, randomDelay, node id].
+// children share its roll) down the chain as [delay, randomDelay, node id, whether it is the spawner's own,
+// whether it is the tree's first node].
 // WithRandomChilds children become alternatives of a random group: at reset the
 // runtime picks ONE per group (weighted) instead of firing all of them.
 function collectSpawners(doc, node, out, depth, delays, group, ctx) {
   if (!node || depth > 32) return;
   const cn = node.className;
   const d = num(node.props.Delay, 0);
-  const chain = d > 0 ? delays.concat([[d, Math.min(Math.max(num(node.props.RandomDelay, 0), 0), 1), node.id]]) : delays;
+  const chain = d > 0 ? delays.concat([[d, Math.min(Math.max(num(node.props.RandomDelay, 0), 0), 1), node.id, cn === 'CActionFactoryParticleSpawnerBase', depth === 0]]) : delays;
   if (cn === 'CActionFactoryParticleSpawnerBase') {
     // an event reaching its layer through a folder gets no parent fields (FUN_1806cac90)
     out.push({ node, delays: chain, group, viaFolder: depth > 0 });
@@ -175,12 +185,16 @@ function buildLayer(ctx, desc, spawner) {
     if (fieldIndex[name]) {
       const f = fieldIndex[name];
       if (tf && f.tf !== tf) f.tf = f.tf ? 'full' : tf;
-      if (declaring && f.decl == null) f.decl = comp;
+      if (declaring && f.decl == null) {
+        f.decl = comp; f.int = !!isInt;
+        if (comp > f.comp) f.comp = fields.find((x) => x.name === name).comp = comp;
+      }
       return;
     }
     fieldIndex[name] = { offset: 0, comp, tf: tf || null, int: !!isInt, decl: declaring ? comp : null }; fields.push({ name, comp });
   };
   for (const [name, comp] of Object.entries(BUILTINS)) addField(name, comp);
+  if (ctx.ownFrames) addField('__own', 13);
   declaring = true;
   for (const ref of desc.props.CustomFields || []) {
     const f = deref(doc, ref); if (!f) continue;
@@ -230,6 +244,10 @@ function buildLayer(ctx, desc, spawner) {
     if (targets.length) events[ed.props.EventName] = (events[ed.props.EventName] || []).concat(targets);
   }
 
+  // the last piece of a life is only gone through where something can ask for it
+  const asks = (list) => list.some((e) => e.type === 'collide' || (e.type === 'spawner' && !e.localSpawn) || (e.children && asks(e.children)));
+  const endsInFull = (desc.props.CustomEvents || []).some((r) => deref(doc, r)?.props.EventName) || asks(evolvers);
+
   // ---- renderers (flattened) ----
   const renderers = [];
   collectRenderers(doc, deref(doc, desc.props.Renderer), renderers, fieldIndex);
@@ -261,12 +279,18 @@ function buildLayer(ctx, desc, spawner) {
     isChild: !spawner,
     fields, fieldIndex, stride,
     prevFields: [...prevFields].map(([name, pos]) => [pos, name]),   // [positionField, "__prev:<field>"]
-    samplers, spawnScript, evolvers, events, renderers,
+    samplers, spawnScript, evolvers, events, renderers, endsInFull, carried: carries(evolvers) === true,
     // PostEval runs after placement and inherited velocity (FUN_1807323f0)
     postEval: !!(spawnScript && spawnScript.prog.entry === 'Eval' && spawnScript.prog.funcs.has('PostEval')),
     spawn: spawner ? spawnSpec(ctx, spawner) : null,
     inheritVelocity: num(desc.props.InheritInitialVelocity, 0),
   };
+}
+
+// whether the last Localspace takes its particles along with the emitter
+function carries(list) {
+  const space = list.filter((e) => e.type === 'localspace').pop();
+  return space ? carries(space.children) ?? space.enterCur !== space.leaveCur : null;
 }
 
 function addSampler(doc, obj, into, rng) {
@@ -281,6 +305,7 @@ function makeSampler(doc, obj, rng) {
     case 'CParticleSamplerShape': {
       const s = new ShapeSampler(deref(doc, obj.props.Shape), rng, doc);
       s.volume = toSym(obj.props.SampleDimensionality) === 'Volume';
+      s.vertex = toSym(obj.props.SampleDimensionality) === 'Vertex';
       s.translate = obj.props.TransformTranslate !== false;
       s.rotate = obj.props.TransformRotate !== false;
       return s;
@@ -296,8 +321,13 @@ function samplerFor(doc, ref, rng) {
 }
 
 function addEvolver(lc, ev, out) {
-  if (!ev) return;
-  if (ev.props && ev.props.Active === false) return; // disabled in the editor
+  if (!ev || (ev.props && ev.props.Active === false)) return; // disabled in the editor
+  const n = out.length, every = { Rate_Half: 2, Rate_Quarter: 4, Rate_Eighth: 8 }[toSym(ev.props.UpdateRate)] ?? 1;
+  buildEvolver(lc, ev, out);
+  if (every > 1) for (const e of out.slice(n)) e.every = every;
+}
+
+function buildEvolver(lc, ev, out) {
   const { ctx, fieldIndex } = lc;
   const { doc, rng } = ctx;
   switch (ev.className) {
@@ -401,7 +431,7 @@ function addEvolver(lc, ev, out) {
         lc.addField(countField, 1);
         const posField = fieldName(ev.props.PositionField, 'Position');
         out.push({
-          type: 'spawner', child, posField, prevField: lc.prevOf(posField, ev.props.LocalSpaceSpawn === true),
+          type: 'spawner', child, localSpawn: ev.props.LocalSpaceSpawn === true, posField, prevField: lc.prevOf(posField, ev.props.LocalSpaceSpawn === true),
           metric: toSym(ev.props.SpawnMetric) || 'Distance',
           interval: Math.max(num(ev.props.SpawnInterval, 0.1), 1e-5),
           firstDelay: Math.min(Math.max(num(ev.props.FirstSpawnDelay, 1), 0), 1),   // fraction of one interval
@@ -428,9 +458,10 @@ function addEvolver(lc, ev, out) {
         enterCur: toSym(ev.props.ModeEnter) === 'WorldToLocal_Current',
         leaveCur: toSym(ev.props.ModeLeave) !== 'LocalToWorld_Previous',
         // UseEffectTransforms=false means the spawner's transforms: a root spawner shares
-        // the effect's live ones (FUN_180722120), a child layer's are static
+        // the effect's live ones (FUN_180722120), an event's are where it happened
         spawnerTf: ev.props.UseEffectTransforms === false,
         translate: ev.props.TransformTranslate !== false,
+        rotate: ev.props.TransformRotate !== false,
       });
       break;
     }
@@ -552,6 +583,7 @@ function collideSpec(p, physics, collider, lc) {
     stopFinal: p.StopIfFinalIterationHits === true,
     event: typeof p.EventOnCollide === 'string' && p.EventOnCollide ? p.EventOnCollide : 'OnCollide',
     eventPostVel: p.EventUsesPostContactVelocity === true,
+    eventFrame: toSym(p.EventTransformsMode) || 'ContactSurface',
     mass: physics ? num(p.Mass, 1) : num(p.DefaultMass, 1),
     posField,
     velField: fieldName(p.VelocityField, 'Velocity'),
@@ -590,7 +622,7 @@ function declareRendererFields(doc, node, addField, fieldIndex, depth = 0) {
       return;
     }
     case 'CParticleRenderer_Mesh':
-      addField(s(p.MeshIdField, ''), 1);
+      addField(s(p.MeshIdField, 'MeshId'), 1);
       addField(s(p.PositionField, 'Position'), 3, 'full');
       addField(s(p.PositionOffsetField, ''), 3);
       addField(s(p.ForwardAxisField, ''), 3, 'rotate');
@@ -628,7 +660,15 @@ function dissolveWidth(v) {
   return m ? parseFloat(m[1]) : 0;
 }
 
-function collectRenderers(doc, node, out, fieldIndex, depth = 0) {
+// a quad whose mode needs an axis the renderer doesn't name faces the screen instead
+function billboardMode(mode, props) {
+  const m = BB_MODE[mode] ?? 0;
+  return (m >= 2 && props.AxisField === '') || (m === 4 && !props.Axis2Field) ? 0 : m;
+}
+
+const draws = (material) => !/Distortion/i.test(toSym(material) || '');   // Trove never runs the distortion pass
+
+function collectRenderers(doc, node, out, fieldIndex, depth = 0, meshIndex = null) {
   if (!node || depth > 8) return;
   if (node.className === 'CParticleRenderer_List') {
     for (const ref of node.props.Renderers || []) collectRenderers(doc, deref(doc, ref), out, fieldIndex, depth + 1);
@@ -637,13 +677,13 @@ function collectRenderers(doc, node, out, fieldIndex, depth = 0) {
   if (node.className === 'CParticleRenderer_Billboard') {
     const mode = toSym(node.props.BillboardMode) || 'ScreenAlignedQuad';
     // the point billboarder is deprecated and has no kernel (CBillboarderPoint::vf20 is pure)
-    if (mode === 'ScreenPoint') return;
+    if (mode === 'ScreenPoint' || !draws(node.props.BillboardingMaterial)) return;
     out.push({
       kind: 'billboard',
       // PopcornFX v1 default billboard material is Additive (glow textures with a
       // black background omit BillboardingMaterial and rely on additive blending).
       material: toSym(node.props.BillboardingMaterial) || 'Additive',
-      mode: BB_MODE[mode] ?? 0,
+      mode: billboardMode(mode, node.props),
       modeName: mode,
       diffuse: node.props.Diffuse || null,
       atlas: node.props.AtlasDefinition || null,
@@ -670,6 +710,7 @@ function collectRenderers(doc, node, out, fieldIndex, depth = 0) {
     return;
   }
   if (node.className === 'CParticleRenderer_Ribbon') {
+    if (!draws(node.props.BillboardingMaterial)) return;
     // WidthField is a HALF width; the Width prop only applies when WidthField is "".
     const wf = node.props.WidthField;
     out.push({
@@ -700,7 +741,10 @@ function collectRenderers(doc, node, out, fieldIndex, depth = 0) {
   }
   if (node.className === 'CParticleRenderer_Mesh') {
     // Real .pkmm geometry (decoded client-side); box proxy if the mesh is missing.
-    const md = deref(doc, (node.props.Meshes || [])[0]);
+    // With several meshes the MeshId field picks one per particle.
+    const meshes = node.props.Meshes || [];
+    if (meshes.length > 1 && meshIndex === null) { meshes.forEach((_, k) => collectRenderers(doc, node, out, fieldIndex, depth, k)); return; }
+    const md = deref(doc, meshes[meshIndex ?? 0]);
     const mp = md ? md.props : {};
     // colour reaches a mesh only through a "DiffuseColor = <field>" material mapping
     let colorField = null;
@@ -711,6 +755,7 @@ function collectRenderers(doc, node, out, fieldIndex, depth = 0) {
     out.push({
       kind: 'mesh',
       mesh: mp.Mesh || null,
+      meshIdField: fieldName(node.props.MeshIdField, 'MeshId'), meshIndex: meshIndex ?? 0, meshCount: meshes.length,
       subMesh: num(mp.SubMeshId, -1),   // -1 draws every submesh
       diffuse: mp.Diffuse || null,
       material: toSym(mp.Material) || 'Solid',
@@ -727,6 +772,7 @@ function collectRenderers(doc, node, out, fieldIndex, depth = 0) {
       rotationAxisAngleField: fieldName(node.props.RotationAxisAngleField, null),
       staticOrientation: toNums(node.props.StaticOrientationOffset) || null,   // euler degrees
       staticPosition: toNums(node.props.StaticPositionOffset) || null,
+      positionOffsetField: fieldName(node.props.PositionOffsetField, null),
       drawOrder: num(node.props.DrawOrder, 0),
     });
     return;

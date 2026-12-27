@@ -207,13 +207,15 @@ export class ShapeSampler {
       ? (p.SubShapes || []).map((ref) => new ShapeSampler(deref(doc, ref), rng, doc))
       : null;
     if (this.subs) {
-      this.weights = (p.SubShapes || []).map((ref) => Math.max(0, num(deref(doc, ref)?.props?.Weight, 1)));
+      this.weights = (p.SubShapes || []).map((ref) => (p.UseSubShapeWeights === false ? 1 : Math.max(0, num(deref(doc, ref)?.props?.Weight, 1))));
       this.wsum = this.weights.reduce((x, y) => x + y, 0);
     }
     this.type = toSym(p.ShapeType) || 'BOX';
-    this.dim = toNums(p.BoxDimensions) || [0.5, 0.5, 0.5];
-    let R = num(p.Radius, 1), Ri = num(p.InnerRadius, 0);
-    if (R < Ri) [R, Ri] = [Ri, R];
+    this.dim = (toNums(p.BoxDimensions) || [0.5, 0.5, 0.5]).map(Math.abs);
+    // an InnerRadius above Radius gives way to NormalizedInnerRadius, 0 by default
+    const R = num(p.Radius, 1);
+    let Ri = num(p.InnerRadius, 0);
+    if (R < Ri) Ri = Math.min(R, R * num(p.NormalizedInnerRadius, 0));
     this.radius = R; this.inner = Ri;
     this.height = num(p.Height, 0);
     this.pos = toNums(p.Position) || [0, 0, 0];
@@ -221,32 +223,50 @@ export class ShapeSampler {
     this.hemisphere = this.type === 'COMPLEX_ELLIPSOID' && p.Hemisphere === true;
     const euler = toNums(p.EulerOrientation);
     this.rot = euler && (euler[0] || euler[1] || euler[2]) ? eulerMatrix(euler) : null;
-    // MESH: a .pkmm submesh the viewer loads (an .fbx path names the same baked mesh)
-    this.meshRes = this.type === 'MESH' && typeof p.MeshResource === 'string' && p.MeshResource ? p.MeshResource : null;
+    // MESH: a .pkmm submesh the viewer loads. The game finds no mesh under an .fbx name.
+    this.meshRes = this.type === 'MESH' && typeof p.MeshResource === 'string' && /\.pkmm$/i.test(p.MeshResource) ? p.MeshResource : null;
+    this.byIndex = toSym(p.MeshSamplingMode) === 'Fast';
     this.meshScale = toNums(p.MeshScale) || [1, 1, 1];
     this.subMesh = Math.max(0, num(p.SubMeshIndex, 0) | 0);
     this.mesh = null;
     // set per sampler (CParticleSamplerShape props)
     this.volume = false;
+    this.vertex = false;
     this.translate = true;
     this.rotate = true;
   }
-  meshResourceRef() { return this.meshRes ? this.meshRes.replace(/\.fbx$/i, '.pkmm') : null; }
+  meshResourceRef() { return this.meshRes; }
   loadMesh(m) {
     const b = m && m.blocks ? m.blocks[this.subMesh] : null;
-    if (b && b.indices.length >= 3) this.mesh = b;
+    if (!b || b.indices.length < 3) return;
+    this.mesh = b;
+    if (this.byIndex) return;
+    // running sum of the triangles' areas
+    const I = b.indices, P = b.positions, sum = this.areas = new Float64Array((I.length / 3) | 0);
+    const side = (a, c) => [0, 1, 2].map((k) => P[I[a] * 3 + k] - P[I[c] * 3 + k]);
+    const area = ([ax, ay, az], [bx, by, bz]) => Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
+    let all = 0;
+    for (let t = 0; t < sum.length; t++) sum[t] = all += area(side(t * 3 + 1, t * 3), side(t * 3 + 2, t * 3));
   }
   _u() { const r = this.rng; return [r(), r(), r()]; }
+  // the triangle that holds share u of the surface
+  _triangle(u, count) {
+    const sum = this.areas;
+    if (!sum || !(sum[count - 1] > 0)) return Math.min(count - 1, Math.floor(u * count));
+    let lo = 0, hi = count - 1;
+    for (const x = u * sum[hi]; lo < hi;) { const mid = (lo + hi) >> 1; if (sum[mid] > x) hi = mid; else lo = mid + 1; }
+    return lo;
+  }
   // local-space {p, n} for uniforms u, then the shape transform
   _eval(u) {
     if (this.subs) {
       if (!this.subs.length || !(this.wsum > 0)) return { p: this.pos.slice(), n: [0, 1, 0] };
-      // the first uniform picks the sub-shape by weight and is rescaled for it, so the
-      // same pcoords always land on the same point
+      // the first uniform picks the sub-shape by weight and is rescaled for it
       let x = u[0] * this.wsum, k = 0;
       while (k < this.subs.length - 1 && x >= this.weights[k]) x -= this.weights[k++];
       const s = this.subs[k];
       s.volume = this.volume;
+      s.vertex = false;
       return this._xf(s._eval([this.weights[k] > 0 ? Math.min(x / this.weights[k], 1 - 1e-7) : 0, u[1], u[2]]));
     }
     const [u0, u1, u2] = u;
@@ -255,7 +275,13 @@ export class ShapeSampler {
     switch (this.type) {
       case 'BOX': {
         const d = this.dim;
-        if (this.volume) { p = [(u0 - 0.5) * d[0], (u1 - 0.5) * d[1], (u2 - 0.5) * d[2]]; n = [0, 1, 0]; break; }
+        if (this.volume) {
+          p = [(u0 - 0.5) * d[0], (u1 - 0.5) * d[1], (u2 - 0.5) * d[2]];
+          // out through the face the point is nearest to, as a share of the box
+          const at = u.map((x) => x - 0.5), far = Math.max(...at.map(Math.abs)), k = at.findIndex((x) => Math.abs(x) === far);
+          n = [0, 0, 0]; n[k] = at[k] < 0 ? -1 : 1;
+          break;
+        }
         // face weighted by area; u0 picks face and side, u1/u2 place the point on it
         const ax = d[1] * d[2], ay = d[0] * d[2], az = d[0] * d[1], tot = 2 * (ax + ay + az) || 1;
         let x = u0 * tot, axis, a;
@@ -293,26 +319,30 @@ export class ShapeSampler {
         break;
       }
       case 'MESH': {
-        /* CShapeDescriptor_Mesh, MeshSamplingMode Fast (the default): a triangle picked
-           uniformly by index, not by area, then a uniform point in it (FUN_1806464b0),
-           scaled by MeshScale. Until the mesh is loaded the shape has no surface. */
+        /* A triangle picked by its area (by index when MeshSamplingMode is Fast), then a
+           uniform point in it, scaled by MeshScale; the normal is not. Vertex takes the
+           corners alone. Until the mesh is loaded the shape has no surface. */
         const m = this.mesh;
-        if (!m) { p = [0, 0, 0]; n = [0, 1, 0]; break; }
+        if (!m) { p = [0, 0, 0]; n = [0, 0, 0]; break; }
         const I = m.indices, P = m.positions, N = m.normals, S = this.meshScale, T = (I.length / 3) | 0;
-        const t = Math.min(T - 1, Math.floor(u0 * T)) * 3;
+        if (this.vertex) {
+          const v = Math.min(P.length / 3 - 1, Math.floor(u0 * (P.length / 3))) * 3;
+          p = [0, 1, 2].map((k) => P[v + k] * S[k]);
+          n = N ? [N[v], N[v + 1], N[v + 2]] : [0, 1, 0];
+          break;
+        }
+        const t = this._triangle(u0, T) * 3;
         const s = Math.sqrt(u1), a = 1 - s, b = s * u2, c = s - b;
         const i0 = I[t] * 3, i1 = I[t + 1] * 3, i2 = I[t + 2] * 3;
         p = [0, 1, 2].map((k) => (a * P[i0 + k] + c * P[i1 + k] + b * P[i2 + k]) * S[k]);
-        n = N ? vnorm([0, 1, 2].map((k) => (a * N[i0 + k] + c * N[i1 + k] + b * N[i2 + k]) / (S[k] || 1))) : [0, 1, 0];
+        n = N ? [0, 1, 2].map((k) => a * N[i0 + k] + c * N[i1 + k] + b * N[i2 + k]) : [0, 0, 0];
         break;
       }
       default: { // SPHERE, COMPLEX_ELLIPSOID (+ PLANE fallback)
         ({ p, n } = sphereSample(u0, u1, u2, R, Ri, this.volume));
-        if (this.hemisphere && p[1] < 0) { p[1] = -p[1]; n[1] = -n[1]; }
-        if (this.scale) {
-          p = [p[0] * this.scale[0], p[1] * this.scale[1], p[2] * this.scale[2]];
-          n = vnorm([n[0] / (this.scale[0] || 1), n[1] / (this.scale[1] || 1), n[2] / (this.scale[2] || 1)]);
-        }
+        // halved and stretched ellipsoids keep the whole ball's normals
+        if (this.hemisphere) p[1] = Math.abs(p[1]);
+        if (this.scale) p = p.map((x, k) => x * Math.abs(this.scale[k]));
       }
     }
     return this._xf({ p, n });
@@ -322,8 +352,10 @@ export class ShapeSampler {
     if (this.translate) p = [p[0] + this.pos[0], p[1] + this.pos[1], p[2] + this.pos[2]];
     return { p, n };
   }
-  samplePosition(pc) { return this._eval(pcoords(pc) || this._u()).p; }
-  sampleNormal(pc) { return this._eval(pcoords(pc) || this._u()).n; }
+  // a collection forgets the pcoords: every sample of it is a new point
+  _at(pc) { return (!this.subs || this.subs.length === 1) && pcoords(pc) || this._u(); }
+  samplePosition(pc) { return this._eval(this._at(pc)).p; }
+  sampleNormal(pc) { return this._eval(this._at(pc)).n; }
   // pcoords are opaque (our 3 uniforms, the engine's packed int3): .pc keeps int
   // declarations and int fields from truncating them
   samplePCoords() { const u = this._u(); u.pc = true; return u; }
@@ -438,7 +470,7 @@ function sphereSample(u0, u1, u2, R, Ri, volume) {
   // the engine's shell law (FUN_1806151e0); a plain cube root when there is no inner radius
   if (volume && R > Ri) rr = Ri + (R - Ri) * Math.pow(u2, (1 + Ri / R) / 3);
   else rr = Ri > 0 && u2 < Ri * Ri / (R * R + Ri * Ri) ? Ri : R;
-  return { p: [dir[0] * rr, dir[1] * rr, dir[2] * rr], n: dir };
+  return { p: dir.map((x) => x * rr), n: !volume && rr < R ? dir.map((x) => -x) : dir };
 }
 // Y axis, centred; surface is the side wall only (inner wall too when InnerRadius > 0)
 function cylinderSample(u0, u1, u2, R, Ri, H, volume) {

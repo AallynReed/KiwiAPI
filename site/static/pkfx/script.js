@@ -63,14 +63,14 @@ function tokenize(src) {
     if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(src[i + 1]))) {
       // digit swizzle after a value: `.rgb0`-style constant components (e.g. `.000x`)
       const last = toks[toks.length - 1];
-      if (c === '.' && last && (last.t === 'id' || (last.t === 'op' && last.v === ')'))) {
+      if (c === '.' && last && (last.t === 'id' || last.t === 'num' || (last.t === 'op' && last.v === ')'))) {
         let j = i + 1; while (j < n && /[0-9A-Za-z_]/.test(src[j])) j++;
         push('op', '.'); push('id', src.slice(i + 1, j)); i = j; continue;
       }
-      let j = i; while (j < n && /[0-9.eE]/.test(src[j]) || (/[+-]/.test(src[j]) && /[eE]/.test(src[j - 1]))) j++;
-      const text = src.slice(i, j);
-      let numv = Number(text);
-      if (Number.isNaN(numv)) numv = parseFloat(text) || 0; // tolerate typos like "0.5.0"
+      // one dot at most: "0.5.0" is the swizzle .0 of 0.5, so 0
+      const text = /^(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?/.exec(src.slice(i, i + 64))[0], numv = Number(text);
+      let j = i + text.length;
+      if (/[eE]/.test(src[j] || '')) j++;   // "0.5e" is 0.5
       const fsuf = j < n && (src[j] === 'f' || src[j] === 'F') && !/[A-Za-z0-9_]/.test(src[j + 1] || '');
       toks.push({ t: 'num', v: numv, int: !fsuf && !/[.eE]/.test(text) });
       if (fsuf) j++; // C float suffix
@@ -263,7 +263,7 @@ export function compileScript(src) {
   return { prog, run, runFn };
 }
 
-const NAMESPACES = new Set(['parent', 'spawner', 'scene', 'effect', 'view', 'fast', 'spatialLayers']);
+const NAMESPACES = new Set(['parent', 'spawner', 'scene', 'effect', 'view', 'fast', 'accurate', 'spatialLayers']);
 
 /** Names a program reads or writes that are not its own locals, constants or namespaces:
     the fields, attributes, samplers and events it needs from its layer. */
@@ -366,8 +366,9 @@ function evalExpr(e, ctx, locals, st) {
   throw new Error('script: bad node ' + e.k);
 }
 function evalId(name, ctx, locals) {
+  // a constant wins over a local of its name: `float phi = ...` still reads the golden ratio
+  if (name in CONSTS && !(ctx.hasField && ctx.hasField(name))) return CONSTS[name].slice();
   if (locals.has(name)) return locals.get(name);
-  if (name in CONSTS) return CONSTS[name].slice();
   const f = ctx.getField(name);
   if (f) return f;
   const a = ctx.attribute ? ctx.attribute(name) : null;
@@ -407,7 +408,7 @@ function evalMethod(e, ctx, locals, st) {
     return [0];
   }
   if (objName === 'view' && ctx.view) return ctx.view(e.member, args);
-  if (objName === 'scene' || objName === 'fast') {
+  if (objName === 'scene' || objName === 'fast' || objName === 'accurate') {
     const fn = SCENE[e.member] || INTRINSICS[e.member];
     if (fn) return fn(...args);
     return [0];
@@ -435,6 +436,8 @@ function evalCall(e, ctx, locals, st) {
   if (e.name === 'vrand') return ctx.vrand(args[0] ? args[0][0] : 1, args[1] ? args[1][0] : 1);
   // randsel(a, b[, p]): b with probability p (default 0.5)
   if (e.name === 'randsel') { const p = args[2] ? args[2][0] : 0.5; return (ctx.rand(0, 1) < p ? args[1] : args[0]) || [0]; }
+  // randsign([p]): 1 with probability p (default 0.5), else -1
+  if (e.name === 'randsign') return [ctx.rand(0, 1) < (args[0] ? args[0][0] : 0.5) ? 1 : -1];
   if (e.name === 'kill') { if (!args.length || args[0].some((x) => x)) ctx.kill(); return [0]; }
   if (e.name === 'trigger') { if (ctx.trigger) ctx.trigger(args); return [0]; }
   if (fn) return fn(...args);
@@ -509,8 +512,8 @@ const INTRINSICS = {
   distance: (a, b) => [vlen(vsub(a, b))],
   deg2rad: (a) => a.map((x) => x * PI / 180), rad2deg: (a) => a.map((x) => x * 180 / PI),
   rgb2hsv: (a) => keepAlpha(a, rgb2hsv(a)), hsv2rgb: (a) => keepAlpha(a, hsv2rgb(a)),
-  linear2srgb: (a) => a.map((x) => x <= 0.0031308 ? x * 12.92 : 1.055 * Math.pow(x, 1 / 2.4) - 0.055),
-  srgb2linear: (a) => a.map((x) => x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4)),
+  linear2srgb: (a) => keepAlpha(a, a.map((x) => x <= 0.0031308 ? x * 12.92 : 1.055 * Math.pow(x, 1 / 2.4) - 0.055)),
+  srgb2linear: (a) => keepAlpha(a, a.map((x) => x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4))),
   bias: (x, e) => ew(x, e, (v, k) => Math.pow(v, (1 - k) / (1 + k))),
   // select(a, b, c) = c ? b : a, per lane when c is a vector
   select: (a, b, c) => pickc(c, b, a),
@@ -520,6 +523,20 @@ const INTRINSICS = {
   wavesaw: (a) => a.map((x) => x - Math.floor(x)),
   wavetri: (a) => a.map((x) => Math.abs(Math.abs((x - 0.5) % 2) - 1) * 2),
   float3suf: (...a) => mkvec(a, 3),
+  float3sfu: (s, f, u) => [s[0], u[0], f[0]],
+  rcp: (a) => a.map((x) => 1 / x), rsqrt: (a) => a.map((x) => 1 / Math.sqrt(x)), cbrt: (a) => a.map(Math.cbrt),
+  exp2: (a) => a.map((x) => 2 ** x), log2: (a) => a.map(Math.log2),
+  step: (a, b) => ew(a, b, (x, y) => (y <= x ? 1 : 0)),
+  within: (x, lo, hi) => ew(ew(x, lo, (v, l) => (v >= l ? v : NaN)), hi, (v, h) => (v <= h ? 1 : 0)),
+  discretize: (x, by) => ew(x, by, (v, b) => (Math.abs(b) < 1e-6 ? v : Math.floor(v / b + 0.5) * b)),
+  reflect: (a, b) => { const d = 2 * vdot(a, b)[0]; return ew(a, b, (x, y) => x - d * y); },
+  linearstep: (a, b, x) => ew(vsub(b, a), vsub(x, a), (d, v) => clamp1(v / d, 0, 1)),
+  // remap(x, c, d) from 0..1, remap(x, a, b, c, d) from a..b
+  remap: (x, a, b, c, d) => (c ? vadd(vmul(vdiv(vsub(x, a), vsub(b, a)), vsub(d, c)), c) : vadd(vmul(x, vsub(b, a)), a)),
+  safe_normalize: (v, other = [0], eps = [1e-8]) => (vdot(v, v)[0] < eps[0] * eps[0] ? (other.length === 1 ? v.map(() => other[0]) : other) : vnorm(v)),
+  isfinite: (a) => a.map((x) => (Number.isFinite(x) ? 1 : 0)), isnan: (a) => a.map((x) => (Number.isNaN(x) ? 1 : 0)),
+  isinf: (a) => a.map((x) => (Math.abs(x) === Infinity ? 1 : 0)),
+  any: (a) => [a.some((x) => x) ? 1 : 0], all: (a) => [a.every((x) => x) ? 1 : 0],
 };
 function pickc(c, a, b) {
   if (c.length === 1) return c[0] ? a : b;

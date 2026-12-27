@@ -10,6 +10,7 @@
 // particles at even sub-frame instants, flux-modulated by an attribute and/or a curve.
 import { TurbulenceSampler } from './curves.js';
 
+const f32 = Math.fround;
 const MAX = 20000;      // per-layer particle cap
 
 // Collision surface properties the engine uses when the scene supplies none
@@ -64,6 +65,8 @@ export class System {
     // (La Creatura: the editor caps its legs at 10, which only the swap reproduces.)
     this.spatial = new Map();
     this._spatialNext = new Map();
+    // the engine's action clock: single precision, put right when it drifts by over 1 ms
+    this._from = this._now = this._exact = 0;
     this.nextId = 0;  // SelfIDs, and (negated) spawner-instance ids for ribbon grouping
     this.reset();
   }
@@ -78,7 +81,7 @@ export class System {
       const spec = l.L.spawn;
       if (!spec) continue;
       if (spec.group && picks.get(spec.group.id) !== spec.group.alt) continue;
-      l.queueEmission(spec, null, null, null, rolls);
+      l.queueEmission(spec, null, null, null, rolls, null, true);
     }
   }
 
@@ -86,6 +89,10 @@ export class System {
     this.dt = dt;
     this.time += dt;
     this.clock += dt;
+    this._from = this._now;
+    this._exact += f32(dt);
+    this._now = f32(this._now + f32(dt));
+    if (Math.abs(this._exact - this._now) > 1e-3) this._now = f32(this._exact);
     this.emitterDelta[0] = this.emitter[0] - this._emitterPrev[0];
     this.emitterDelta[1] = this.emitter[1] - this._emitterPrev[1];
     this.emitterDelta[2] = this.emitter[2] - this._emitterPrev[2];
@@ -93,11 +100,10 @@ export class System {
     for (const t of this._turb) t.time = this.time;
     const sp = this.spatial; this.spatial = this._spatialNext; this._spatialNext = sp; sp.clear();
 
-    for (const l of this.layers) l.spawnTick(dt);
+    for (const l of this.layers) { l._fresh = false; l.spawnTick(dt); }
     /* Events raised while layers evolve (script triggers, OnDeath, collisions) start their
        action at once: the executor runs an instance whose start time has come immediately
        (FUN_1805e81a0), so its particles spawn this frame and get their newborn evolve now. */
-    this._inFrame = true;
     for (const l of this.layers) l.update(dt, false);
     for (let pass = 0; pass < 4; pass++) {
       let any = false;
@@ -105,7 +111,6 @@ export class System {
       for (const l of this.layers) if (l._bornPending) { l._bornPending = false; any = true; l.update(dt, true); }
       if (!any) break;
     }
-    this._inFrame = false;
     let anyAlive = false, anyPending = false;
     for (const l of this.layers) {
       if (l.count > 0) anyAlive = true;
@@ -133,7 +138,7 @@ class LayerSim {
   tfFields() {
     return this._tfFields || (this._tfFields = this.L.fields.map((f) => f.name).filter((n) => {
       const fi = this.L.fieldIndex[n];
-      return n === 'Position' || (fi.comp >= 3 && (fi.tf === 'full' || fi.tf === 'translate'));
+      return n === 'Position' || (fi.comp === 3 && (fi.tf === 'full' || fi.tf === 'translate'));
     }));
   }
   offsetTf(i, o) {
@@ -148,71 +153,89 @@ class LayerSim {
       return n === 'Position' || (fi.comp >= 3 && (fi.tf === 'full' || fi.tf === 'rotate'));
     }));
   }
+  wideRotFields() {
+    return this._wideRotFields || (this._wideRotFields = this.rotFields().filter((n) => this.L.fieldIndex[n].comp === 4));
+  }
   // rows r0, r1, r2 are where local X, Y, Z land
   rotateTf(i, [r0, r1, r2]) {
     for (const n of this.rotFields()) {
       const v = this.getAt(i, n), x = v[0] || 0, y = v[1] || 0, z = v[2] || 0;
-      this.setAt(i, n, [x * r0[0] + y * r1[0] + z * r2[0], x * r0[1] + y * r1[1] + z * r2[1], x * r0[2] + y * r1[2] + z * r2[2]]);
+      this.setAt(i, n, [x * r0[0] + y * r1[0] + z * r2[0], x * r0[1] + y * r1[1] + z * r2[1], x * r0[2] + y * r1[2] + z * r2[2], 0]);
     }
   }
-  /* Oriented spawn matrix for a trail child (Y-up frame): FUN_180608690 with a forward
-     axis only, FUN_180608320 with forward + up. Z = normalize(forward); with no up axis,
-     Y = world Y minus its forward part (Z nudged by 0.01 so a vertical forward still
-     resolves), X = cross(Y, Z); with one, X = normalize(cross(up, Z)), Y = cross(Z, X).
-     No usable forward axis: the engine spawns unrotated. */
-  spawnBasis(i, ev) {
-    const fi = this.field(ev.fwdField);
-    if (!fi || fi.comp < 3) return null;
-    const f0 = this.getAt(i, ev.fwdField), fl = Math.hypot(f0[0], f0[1], f0[2]);
-    if (!(fl > 3.2e-7)) return null;
-    const f = [f0[0] / fl, f0[1] / fl, f0[2] / fl];
-    const ui = ev.upField && this.field(ev.upField);
-    const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
-    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-    if (ui && ui.comp >= 3) {
-      const u = norm(this.getAt(i, ev.upField));
-      const x = norm(cross(u, f));
-      return [x, cross(f, x), f];
+  // Where the event that led to particle i happened, as rows X, Y, Z and place; null when
+  // the spawner stands where the effect does
+  ownFrame(i) {
+    if (!this.field('__own')) return null;
+    const v = this.getAt(i, '__own');
+    return v[0] ? [1, 4, 7, 10].map((k) => [v[k], v[k + 1], v[k + 2]]) : null;
+  }
+  intoFrame(i, ev, [x, y, z, p]) {
+    const at = (r) => -(p[0] * r[0] + p[1] * r[1] + p[2] * r[2]);
+    this.outOfFrame(i, ev, [[x[0], y[0], z[0]], [x[1], y[1], z[1]], [x[2], y[2], z[2]], [at(x), at(y), at(z)]]);
+  }
+  outOfFrame(i, ev, [r0, r1, r2, p]) {
+    const moved = ev.translate ? this.tfFields() : [], turned = ev.rotate ? this.rotFields() : [];
+    for (const n of new Set([...turned, ...moved])) {
+      const v = this.getAt(i, n), [x, y, z] = v;
+      if (turned.includes(n)) for (let k = 0; k < 3; k++) v[k] = x * r0[k] + y * r1[k] + z * r2[k];
+      if (moved.includes(n)) for (let k = 0; k < 3; k++) v[k] += p[k];
+      this.setAt(i, n, v);
     }
-    const y = norm([-f[0] * f[1], (f[2] + 0.01) * f[2] + f[0] * f[0], -(f[2] + 0.01) * f[1]]);
-    return [cross(y, f), y, f];
+  }
+
+  // Spawn frame of an oriented trail's child, from the parent's axes
+  spawnBasis(i, ev) {
+    const axis = (n) => { const fi = n && this.field(n); return fi && fi.comp >= 3 && (fi.decl != null || n === 'Position') ? this.getAt(i, n) : null; };
+    const front = axis(ev.fwdField), up = axis(ev.upField);
+    return front ? facing(front, up) : up ? standing(up) : null;
   }
 
   // last frame's value of every position field a collision or trail spawner reads
   savePrev(i) { for (const [pf, name] of this._prev) this.setAt(i, name, this.getAt(i, pf)); }
 
   field(name) { return this.L.fieldIndex[name]; }
+  lifeRatio(i) { return this.getAt(i, '__lr')[0]; }
 
   // Start an emission of `spec` at world `origin` (null -> the moving emitter),
   // optionally seeding spawned particles with an inherited velocity and turning them by
   // `rot` (a trigger's axes). `rolls` shares each action node's random delay between
-  // the spawners one start of it reaches.
-  queueEmission(spec, origin, vel0, parentSnap, rolls = new Map(), rot = null) {
+  // the spawners one start of it reaches. `first`: the effect itself starts.
+  queueEmission(spec, origin, vel0, parentSnap, rolls = new Map(), rot = null, first = false, ago = 0) {
     if (this.emissions.length >= MAX_EMISSIONS) return;
     const rng = this.rng;
-    let delay = 0;
-    for (const [d, rd, id] of spec.delays) {
+    const waits = spec.delays.map(([d, rd, id, own, top]) => {
       if (rd && !rolls.has(id)) rolls.set(id, 1 + (rng() * 2 - 1) * rd);
-      delay += d * (rd ? rolls.get(id) : 1);
-    }
-    let dur = spec.duration;
+      return [d * (rd ? rolls.get(id) : 1), own, first && top];
+    });
+    let dur = f32(spec.duration);
     if (isFinite(dur) && dur > 0 && spec.durationDeviation > 0) dur *= 1 + (rng() - 0.5) * spec.durationDeviation;
     let rate = spec.count;
     if (!spec.infinite && spec.totalMode && dur > 0) {
-      rate = spec.fluxCurve && spec.fluxCurve.integral ? spec.count * this._curveI(spec) / dur : spec.count / dur;
+      rate = spec.fluxCurve && spec.fluxCurve.integral ? spec.count * this._curveI(spec) / dur : spec.count * f32(1 / dur);
     }
     this.emissions.push({
       id: -(++this.sys.nextId), spec, duration: dur, burst: dur === 0, rate,
-      t: -delay, age: 0,
+      waits, ago, due: null, own: false, age: 0,
       acc: 1 - spec.firstDelay, roll: -1, emitted: 0,
       origin: origin ? [origin[0], origin[1], origin[2]] : null,
       vel0: vel0 || null,
       parentSnap: parentSnap || null,
       rot,
       flux: 1,
-      fresh: !!this.sys._inFrame,
+      fresh: true,
     });
-    if (this.sys._inFrame) this._fresh = true;
+    this._fresh = true;
+  }
+
+  // Holds an emission back for its next Delay, counted from the end of this frame; the
+  // Delay of the effect's own first action counts from the frame's start.
+  _wait(e) {
+    if (!e.waits.length) return false;
+    const [delay, own, top] = e.waits.shift();
+    e.due = f32((top ? this.sys._from : this.sys._now) + f32(delay - e.ago)); e.own = own;
+    e.ago = Math.max(this.sys._now - e.due, 0);
+    return e.ago > 0 ? this._wait(e) : true;
   }
 
   _curveI(spec) {
@@ -276,17 +299,25 @@ class LayerSim {
     return spec.fluxDiscrete ? sum : sum / f;
   }
 
-  // `freshOnly`: run just the emissions events queued during this frame's evolve, at dt 0
+  /* An action starts at once with a zero-length step: bursts appear with age 0, streams
+     begin with the next frame. A delayed one starts in the first frame that begins at or
+     after its due time; a spawner's own Delay gives it that whole frame, a folder's starts
+     its children anew, with a zero-length step. `freshOnly`: run just those queued
+     during this frame. */
   spawnTick(dt, freshOnly) {
     const done = [];
     for (const e of this.emissions) {
       if (freshOnly && !e.fresh) continue;
-      e.fresh = false;
-      const before = e.t;
-      e.t += dt;
-      if (e.t < 0) continue;
-      // the frame the emission starts in only counts from its start instant
-      const fdt = before < 0 ? e.t : dt;
+      let fdt = dt;
+      if (e.fresh) {
+        e.fresh = false;
+        if (this._wait(e)) continue;
+        fdt = e.ago;
+      } else if (e.due !== null) {
+        if (this.sys._from < e.due) continue;
+        e.due = null;
+        if (!e.own) { if (this._wait(e)) continue; fdt = e.ago; }
+      }
       const spec = e.spec;
       const lf = this._layerFlux(e);
       if (e.burst) {
@@ -301,18 +332,20 @@ class LayerSim {
       }
       // CActionInstanceParticleSpawnerBaseStream
       if (fdt > 0) {
-        const cf = this._attrFlux(spec) * this._curveFlux(e, fdt) * e.rate * lf;
-        const rem = Math.min(fdt, e.duration - e.age);
+        // single precision, as in the engine: it decides whether a particle due at the
+        // very end of the emission still comes
+        const cf = f32(f32(this._attrFlux(spec) * lf * f32(this._curveFlux(e, fdt))) * f32(e.rate));
+        const time = f32(fdt), rem = Math.min(time, f32(e.duration - e.age));
         if (cf > 1e-10 && rem > 0) {
-          const iv = fdt / cf;
+          const iv = f32(time / cf);
           const emit = (tk) => {
-            const lr = isFinite(e.duration) ? (tk + e.age) / e.duration : 0;
-            this.spawnFrom(e, lr, e.emitted, tk + e.age, fdt - tk, tk / fdt);
+            const age = f32(tk + e.age), lr = f32(age * f32(1 / e.duration));
+            this.spawnFrom(e, lr, e.emitted, age, time - tk, tk / time);
           };
           if (!(spec.countDeviation > 0)) {
-            const tot = rem / fdt * (e.acc + cf), n = Math.max(0, Math.floor(tot));
-            let t = (1 - e.acc) * iv;
-            for (let k = 0; k < n; k++, t += iv) emit(Math.min(t, fdt));
+            const tot = f32(f32(rem * f32(1 / time)) * f32(e.acc + cf)), n = Math.max(0, Math.floor(tot));
+            let t = f32(f32(1 - e.acc) * iv);
+            for (let k = 0; k < n; k++, t = f32(t + iv)) emit(t = Math.min(t, time));
             e.acc = tot - Math.floor(tot);
           } else {
             // count deviation jitters the spacing of each particle
@@ -327,7 +360,7 @@ class LayerSim {
           }
         }
       }
-      e.age += fdt;
+      e.age = f32(e.age + f32(fdt));
       if (e.age >= e.duration) done.push(e);
     }
     if (done.length) this.emissions = this.emissions.filter((e) => !done.includes(e));
@@ -374,22 +407,20 @@ class LayerSim {
     if (this.count >= MAX) return;
     const i = this._newParticle(lr, sEC, sAge, preAge, e.id);
     e.emitted++;
+    if (e.origin && this.field('__own')) this.setAt(i, '__own', [1, ...(e.rot || STILL).flat(), ...e.origin]);
     const parent = e.parentSnap ? { snap: e.parentSnap } : null, spawnCount = e.spec.count * e.flux;
     if (!this._spawnScript(i, 'run', parent, spawnCount)) return;
-    // place: at the emission origin (event position), else along the emitter's motion
+    // place: at the emission origin (event position), else along the emitter's motion,
+    // unless a Localspace carries the layer along
     let base = e.origin;
     if (!base) {
-      const m = this.sys.emitter, d = this.sys.emitterDelta, back = e.spec.interpolate ? 1 - lerpT : 0;
+      const m = this.sys.emitter, d = this.sys.emitterDelta, back = e.spec.interpolate && !this.L.carried ? 1 - lerpT : 0;
       base = [m[0] - d[0] * back, m[1] - d[1] * back, m[2] - d[2] * back];
     }
     if (e.rot) this.rotateTf(i, e.rot);
     this.offsetTf(i, base);   // spawn-script positions are relative to the spawn point
-    let vel0 = e.vel0;
-    // a root spawn inherits the emitter's own velocity (the spawner transforms' velocity)
-    if (!vel0 && !e.origin && this.L.inheritVelocity && this.sys.dt > 0) {
-      const d = this.sys.emitterDelta, f = this.L.inheritVelocity / this.sys.dt;
-      if (d[0] || d[1] || d[2]) vel0 = [d[0] * f, d[1] * f, d[2] * f];
-    }
+    // Trove never tells an effect how fast it moves, so a root spawn inherits nothing
+    const vel0 = e.vel0;
     if (vel0) {
       const v = this.getAt(i, 'Velocity');
       this.setAt(i, 'Velocity', [v[0] + vel0[0], v[1] + vel0[1], v[2] + vel0[2]]);
@@ -403,6 +434,7 @@ class LayerSim {
     if (this.count >= MAX) return;
     const i = this._newParticle(lr, seq, sAge, preAge, parentLS ? parentLS.getAt(parentIdx, '__sid')[0] : 0);
     const parent = { ls: parentLS, i: parentIdx };
+    if (parentLS && this.field('__own')) this.setAt(i, '__own', parentLS.getAt(parentIdx, '__own'));
     if (!this._spawnScript(i, 'run', parent, 0)) return;
     if (rot) this.rotateTf(i, rot);
     this.offsetTf(i, pos);
@@ -422,9 +454,10 @@ class LayerSim {
     if (!sc) return true;
     const ctx = this.bindCtx(i, 0, 0);
     ctx._spawnCount = spawnCount;
+    ctx._ago = this.getAt(i, '__dt')[0];
     ctx._parent = parent;
     try { if (fn === 'run') sc.run(ctx); else sc.runFn(fn, ctx); } catch (err) { warnOnce(this, 'spawn', err); }
-    ctx._parent = null;
+    ctx._parent = null; ctx._ago = 0;
     if (ctx._dead) { this.count--; return false; }
     return true;
   }
@@ -443,20 +476,23 @@ class LayerSim {
   // The parent's fields are snapshotted so child spawn scripts can read parent.<field>
   // even after the parent dies, except through a folder, which passes none. OnSpawn
   // carries no velocity, so it inherits nothing. Each firing starts the action anew:
-  // one pick per random-children group, one roll per random delay.
-  fireEvent(name, i, at, over, rot = null) {
+  // one pick per random-children group, one roll per random delay. Children spawn in the
+  // frame `rot`, or facing along the particle's Velocity; OnSpawn's are not turned. `ago`:
+  // how far before the end of this frame it happened.
+  fireEvent(name, i, at, over, rot = null, ago = 0) {
     const targets = this.L.events && this.L.events[name];
     if (!targets) return;
     const pos = at && at.length >= 3 ? at : this.getAt(i, 'Position');
     const picks = pickAlternatives(targets.map((t) => t.spec), this.rng), rolls = new Map();
     let snap = null;
+    if (!rot && name !== 'OnSpawn') rot = facing(this.getAt(i, 'Velocity'));
     for (const t of targets) {
       const child = this.sys.layers[t.layer];
       if (!child) continue;
       if (t.spec.group && picks.get(t.spec.group.id) !== t.spec.group.alt) continue;
       if (!snap) {
         snap = {}; for (const f of this.L.fields) snap[f.name] = this.getAt(i, f.name);
-        snap.LifeRatio = [snap.Age[0] / (snap.Life[0] || 1)];
+        snap.LifeRatio = [this.lifeRatio(i)];
         if (over) Object.assign(snap, over);
       }
       let vel0 = null;
@@ -465,26 +501,42 @@ class LayerSim {
         const f = child.L.inheritVelocity;
         vel0 = [pv[0] * f, pv[1] * f, pv[2] * f];
       }
-      child.queueEmission(t.spec, pos, vel0, t.noParent ? null : snap, rolls, rot);
+      child.queueEmission(t.spec, pos, vel0, t.noParent ? null : snap, rolls, rot, false, ago);
     }
   }
 
-  // Age + evolve. Newborns use their own in-frame dt; `bornOnly` runs just them.
+  /* Age + evolve. Newborns use their own in-frame dt; `bornOnly` runs just them. Every
+     frame adds dt / Life to LifeRatio in single precision, and a particle dies once that
+     reaches 1. In a layer with events, a trail or collisions it first evolves through what was left of
+     its life, so OnDeath and the trail see where it really ended. */
   update(dt, bornOnly) {
     const L = this.L;
     if (!bornOnly) this._bornPending = false;
+    // old particles skip an evolver's frames by its UpdateRate, counted per layer
+    let round = null;
     for (let i = 0; i < this.count; i++) {
       const born = this.getAt(i, '__born')[0] > 0;
       if (bornOnly && !born) continue;
       const pdt = born ? this.getAt(i, '__dt')[0] : dt;
-      const age = this.getAt(i, 'Age')[0] + pdt;
-      const life = this.getAt(i, 'Life')[0] || 1;
-      if (age >= life) { this.fireEvent('OnDeath', i); this.kill(i); i--; continue; }
-      this.setAt(i, 'Age', [age]);
-      const lifeRatio = age / life;
+      const life = this.getAt(i, 'Life')[0] || 1, inv = f32(1 / life);
+      const lifeRatio = f32((born ? 0 : this.lifeRatio(i)) + f32(inv * f32(pdt)));
+      if (!born && round === null) round = this._rounds = (this._rounds ?? -1) + 1;
+      this._round = born ? 0 : round;
+      if (lifeRatio >= 1) {
+        if (L.endsInFull) {
+          const rest = Math.max(0, (1 - lifeRatio) * life + pdt);
+          this.setAt(i, 'Age', [life]); this.setAt(i, '__lr', [1]);
+          this._last = true;
+          this.runEvolvers(L.evolvers, i, rest, 1, this.bindCtx(i, rest, 1));
+          this._last = false;
+          this.fireEvent('OnDeath', i);
+        }
+        this.kill(i); i--; continue;
+      }
+      this.setAt(i, 'Age', [lifeRatio * life]); this.setAt(i, '__lr', [lifeRatio]);
       const ctx = this.bindCtx(i, pdt, lifeRatio);
       this.runEvolvers(L.evolvers, i, pdt, lifeRatio, ctx);
-      if (ctx._dead) { this.fireEvent('OnDeath', i); this.kill(i); i--; continue; }
+      if (ctx._dead || this.lifeRatio(i) > 1) { this.fireEvent('OnDeath', i); this.kill(i); i--; continue; }
       // safety: cull runaways (data-stiff springs diverge under explicit integration)
       const pp = this.getAt(i, 'Position');
       if (!isFinite(pp[0]) || !isFinite(pp[1]) || !isFinite(pp[2]) ||
@@ -497,7 +549,10 @@ class LayerSim {
   // A kill() does not stop the frame: the engine runs every remaining evolver (so a later
   // trail Spawner still emits) and removes the particle in its post pass.
   runEvolvers(list, i, dt, lifeRatio, ctx) {
-    for (const ev of list) this.runEvolver(ev, i, dt, lifeRatio, ctx);
+    for (const ev of list) {
+      if (!ev.every || this._round % ev.every === 0) this.runEvolver(ev, i, dt, lifeRatio, ctx);
+      else if (ev.children) this.runEvolvers(ev.children, i, dt, lifeRatio, ctx);
+    }
   }
 
   runEvolver(ev, i, dt, lifeRatio, ctx) {
@@ -556,10 +611,10 @@ class LayerSim {
       }
       case 'field': {
         if (ev.curve.valid === false) break;
-        // the engine's LifeRatio/InvLife streams are ours as Age/Life
+        // InvLife is ours as Life
         if (ev.field === 'LifeRatio' || ev.field === 'InvLife') {
           const v = ev.curve.sample([lifeRatio])[0], life = this.getAt(i, 'Life')[0] || 1;
-          if (ev.field === 'LifeRatio') this.setAt(i, 'Age', [v * life]);
+          if (ev.field === 'LifeRatio') this.setAt(i, 'Age', [v * life]), this.setAt(i, '__lr', [v]);
           else if (v > 0) this.setAt(i, 'Life', [1 / v]), this.setAt(i, 'Age', [lifeRatio / v]);
           break;
         }
@@ -621,7 +676,8 @@ class LayerSim {
         if (ev.metric === 'Time') m = dt;
         else if (ev.metric === 'Distance') {
           const p = this.getAt(i, ev.posField), q = this.getAt(i, ev.prevField);
-          m = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+          const [x, y, z] = p.map((v, k) => f32(v - q[k]));
+          m = Math.sqrt(f32(f32(f32(x * x) + f32(y * y)) + f32(z * z)));
         } else break;
         let flux = 1;
         if (ev.flux) {
@@ -629,9 +685,9 @@ class LayerSim {
           flux = ev.flux.sample([ev.tile <= 1 ? Math.min(x, 1) : x - Math.floor(x)])[0];
           if (!(flux >= 1e-8)) break;
         }
-        const count = flux / ev.interval * m;
+        const count = f32(f32(flux / f32(ev.interval)) * f32(m));
         if (!(count > 1e-10 && count < 1e5)) break;
-        const acc0 = this.getAt(i, ev.accField)[0], tot = acc0 + count, n = Math.floor(tot);
+        const acc0 = this.getAt(i, ev.accField)[0], tot = f32(acc0 + count), n = Math.floor(tot);
         this.setAt(i, ev.accField, [tot - n]);
         if (!n) break;
         const child = this.sys.layers[ev.child];
@@ -651,10 +707,21 @@ class LayerSim {
       case 'localspace': {
         // CParticleKernelCPU_Evolver_Localspace: the viewer only translates the emitter, so
         // local = world - E(enter), children run on local values, world = local + E(leave).
-        // E(Previous) is last frame's emitter; newborns always enter with Current.
-        if (!ev.translate || (ev.spawnerTf && this.L.isChild)) { if (ev.children.length) this.runEvolvers(ev.children, i, dt, lifeRatio, ctx); break; }
+        // E(Previous) is last frame's emitter; newborns and a last partial step always
+        // enter with Current.
+        const enterCur = ev.enterCur || this._last || this.getAt(i, '__born')[0] > 0;
+        // the matrix leaves nothing of the fourth part of a float4 that turns: such a Color loses its alpha
+        if (ev.rotate && (ev.children.length || enterCur !== ev.leaveCur)) for (const n of this.wideRotFields()) { const v = this.getAt(i, n); v[3] = 0; this.setAt(i, n, v); }
+        const own = ev.spawnerTf && this.ownFrame(i);
+        if (own) {
+          if (!ev.children.length) break;
+          this.intoFrame(i, ev, own);
+          this.runEvolvers(ev.children, i, dt, lifeRatio, ctx);
+          this.outOfFrame(i, ev, own);
+          break;
+        }
+        if (!ev.translate) { if (ev.children.length) this.runEvolvers(ev.children, i, dt, lifeRatio, ctx); break; }
         const E = this.sys.emitter, d = this.sys.emitterDelta;
-        const enterCur = ev.enterCur || this.getAt(i, '__born')[0] > 0;
         const ex = enterCur ? 0 : d[0], ey = enterCur ? 0 : d[1], ez = enterCur ? 0 : d[2];
         const lx = ev.leaveCur ? 0 : d[0], ly = ev.leaveCur ? 0 : d[1], lz = ev.leaveCur ? 0 : d[2];
         const tf = this.tfFields();
@@ -765,11 +832,12 @@ class LayerSim {
           this.setAt(i, ev.posField, P);
           if (first) {
             if (this.field(ev.countField)) this.setAt(i, ev.countField, [this.getAt(i, ev.countField)[0] + 1]);
-            this.fireEvent(ev.event, i, Pn, { Velocity: ev.eventPostVel ? vPost : V });
+            const f = { ContactSurface: () => standing(N), PreContactVelocity: () => facing(V), PostContactVelocity: () => facing(vPost) }[ev.eventFrame];
+            this.fireEvent(ev.event, i, Pn, { Velocity: ev.eventPostVel ? vPost : V }, f ? f() : [[1, 0, 0], [0, 1, 0], [0, 0, 1]], rem);
           }
           // the response writes LifeRatio = 1, which the post-evolve kill (> 1) lets through:
           // the particle shows at the contact point this frame and dies at the next pre-kill
-          if (die) { this.setAt(i, 'Age', this.getAt(i, 'Life')); break; }
+          if (die) { this.setAt(i, 'Age', this.getAt(i, 'Life')); this.setAt(i, '__lr', [1]); break; }
           P0 = Pn; P1 = P; rdt = rem;
         }
         break;
@@ -906,12 +974,14 @@ class LayerSim {
   makeCtx() {
     const self = this;
     return {
-      _i: 0, _dt: 0, _lr: 0, _dead: false, _parent: null, _spawnCount: 0,
+      _i: 0, _dt: 0, _lr: 0, _dead: false, _parent: null, _spawnCount: 0, _ago: 0,
       getField(name) {
         if (name === 'LifeRatio') return [self._ctx._lr];
         if (name === 'dt') return [self._ctx._dt];
         const fi = self.L.fieldIndex[name]; if (!fi) return null;
-        const v = self.getAt(self._ctx._i, name);
+        let v = self.getAt(self._ctx._i, name);
+        // Size is kept as two for the renderer, a script sees the declared width
+        if (name === 'Size') v = v.slice(0, fi.decl ?? 1);
         if (fi.int) v.i = true;
         return v;
       },
@@ -926,7 +996,7 @@ class LayerSim {
         const p = self._ctx._parent;
         if (!p) return [0, 0, 0];
         if (p.snap) return p.snap[name] || [0, 0, 0];
-        if (name === 'LifeRatio') return [p.ls.getAt(p.i, 'Age')[0] / (p.ls.getAt(p.i, 'Life')[0] || 1)];
+        if (name === 'LifeRatio') return [p.ls.lifeRatio(p.i)];
         return p.ls.getAt(p.i, name);
       },
       spawnerField(name) {
@@ -943,7 +1013,7 @@ class LayerSim {
         const cond = args && args.length ? args[0][0] : 1;
         // a particle already killed this frame (LifeRatio past 1) triggers nothing
         if (!cond || self._ctx._dead) return;
-        const rot = args && args.length >= 3 ? triggerBasis(args[2], args[3]) : null;
+        const rot = args && args.length >= 3 ? facing(args[2], args[3]) : null;
         self.fireEvent(name, self._ctx._i, args && args.length >= 2 ? args[1] : null, null, rot);
       },
       rand(a, b) { return a + self.rng() * (b - a); },
@@ -956,7 +1026,8 @@ class LayerSim {
         const y = r - 2 * self.rng() * r, rho = Math.sqrt(Math.max(r * r - y * y, 0)), t = 2 * Math.PI * self.rng();
         return [rho * Math.cos(t), y, rho * Math.sin(t)];
       },
-      sceneField(name) { return name === 'Time' ? [self.sys.clock] : [0]; },
+      // a spawn script sees the time its particle was born, which can lie inside the frame
+      sceneField(name) { return name === 'Time' ? [self.sys.clock - self._ctx._ago] : [0]; },
       // view.direction()/position()/distance(p): the preview camera (set by the viewer)
       view(member, args) {
         const e = self.sys.camPos, t = self.sys.camTarget;
@@ -1004,21 +1075,25 @@ function pickAlternatives(specs, rng) {
   return picks;
 }
 
-// A trigger's spawn frame, rows = where local X, Y, Z land: Z = axis1, and with axis2
-// X = normalize(cross(axis2, axis1)), Y = cross(Z, X) (FUN_180609570); with axis1 alone
-// the up is world Y, as for oriented trail spawns
-function triggerBasis(a1, a2) {
-  const norm = (v) => { const l = Math.hypot(v[0] || 0, v[1] || 0, v[2] || 0); return l > 1e-7 ? [v[0] / l, v[1] / l, v[2] / l] : null; };
-  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const z = a1 && norm(a1);
-  if (!z) return null;
-  const b = a2 && norm(a2);
-  if (b) {
-    const x = norm(cross(b, z));
-    return x ? [x, cross(z, x), z] : null;
+const STILL = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+/* Spawn frames, rows = where local X, Y, Z land. `facing`: Z = front (world Z when it has
+   no length); with an up axis X = normalize(cross(up, Z)), else Y = world Y minus its part
+   along Z, with Z nudged by 0.01 so a vertical front still resolves. `standing`: Y = up. */
+const unit = (v, other) => { const l = Math.hypot(v[0] || 0, v[1] || 0, v[2] || 0); return l > 3.2e-7 ? [(v[0] || 0) / l, (v[1] || 0) / l, (v[2] || 0) / l] : other; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+function facing(front, up) {
+  const z = unit(front, [0, 0, 1]);
+  if (up) {
+    const x = unit(cross(unit(up, [0, 1, 0]), z), [0, 0, 0]);
+    return [x, cross(z, x), z];
   }
-  const y = norm([-z[0] * z[1], (z[2] + 0.01) * z[2] + z[0] * z[0], -(z[2] + 0.01) * z[1]]);
-  return y ? [cross(y, z), y, z] : null;
+  const y = unit([-z[0] * z[1], (z[2] + 0.01) * z[2] + z[0] * z[0], -(z[2] + 0.01) * z[1]], [0, 0, 0]);
+  return [cross(y, z), y, z];
+}
+function standing(up) {
+  const y = unit(up, [0, 1, 0]);
+  const x = unit([(y[1] + 0.01) * y[1] + y[2] * y[2], -(y[1] + 0.01) * y[0], -y[2] * y[0]], [0, 0, 0]);
+  return [x, y, cross(x, y)];
 }
 
 function warnOnce(ls, phase, err) {

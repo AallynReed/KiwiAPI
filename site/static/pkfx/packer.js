@@ -7,12 +7,10 @@ import { IDENT3, add, axisAngle, basisFromForwardUp, cross, dist, eulerDeg, eule
 const WHITE = [1, 1, 1, 1];
 
 /* BillboardingMaterial -> blend kind (0 alpha, 1 additive, 2 alphablend+additive,
-   3 additive-noalpha, 4 alpha-weighted add, 5 distortion). Trove's D3D11 and GL renderers agree on
+   3 additive-noalpha, 4 alpha-weighted add). Trove's D3D11 and GL renderers agree on
    AlphaBlend_Additive*: billboards draw it SRC_ALPHA,ONE with no premultiply flag,
    ribbons ONE,INV_SRC_ALPHA. */
 export function blendKind(material, ribbon) {
-  // Distortion: billboards take the distortion shader (5); ribbons draw it plain, ONE,ONE
-  if (/Distortion/i.test(material)) return ribbon ? 3 : 5;
   if (/Additive_NoAlpha/i.test(material)) return 3;
   if (/^AlphaBlend_Additive/i.test(material)) return ribbon ? 2 : 4;
   if (/^Additive/i.test(material)) return 1;
@@ -28,7 +26,7 @@ export function blendKind(material, ribbon) {
    per frame over every live particle. */
 let sortIdx = new Int32Array(0), sortKey = new Float32Array(0);
 export function billboardOrder(ls, r, n, eye, viewDir) {
-  if (r._kind === 1 || r._kind === 3 || r._kind === 4 || r._kind === 5) return null;   // additive: order-free
+  if (r._kind === 1 || r._kind === 3 || r._kind === 4) return null;   // additive: order-free
   if (sortIdx.length < n) { sortIdx = new Int32Array(n); sortKey = new Float32Array(n); }
   const [vx, vy, vz] = viewDir;
   for (let i = 0; i < n; i++) {
@@ -61,8 +59,7 @@ function mergeBatch(list) {
   refs.sort((a, b) => b[0].depths[b[1]] - a[0].depths[a[1]]);
   const instances = new Float32Array(refs.length * FLOATS_PER_INSTANCE);
   refs.forEach(([it, k], j) => instances.set(it.instances.subarray(k * FLOATS_PER_INSTANCE, (k + 1) * FLOATS_PER_INSTANCE), j * FLOATS_PER_INSTANCE));
-  const center = [0, 1, 2].map((c) => list.reduce((s, it) => s + it.center[c], 0) / list.length);
-  return { ...list[0], instances, count: refs.length, depths: null, center };
+  return { ...list[0], instances, count: refs.length, depths: null, centers: list.flatMap((it) => it.centers) };
 }
 
 // Centre of a layer's particle bounds: the batch position the engine sorts draws by.
@@ -78,9 +75,9 @@ function boundsCenter(ls, field) {
   return x0 <= x1 ? [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] : [0, 0, 0];
 }
 
-// TextureID -> atlas frame, clamped the way CBillboarder::FillTexcoordsFromAtlas does
+// TextureID -> atlas frame; a negative one is the first
 function atlasFrame(tid, alen) {
-  let f = Math.abs(tid); if (!isFinite(f)) f = 0;
+  let f = Math.max(tid, 0); if (!isFinite(f)) f = 0;
   return Math.min(f, alen - 1);
 }
 function frameRect(r, f, alen) {
@@ -146,8 +143,6 @@ export class FramePacker {
 
   billboards(ls, r, eye, viewDir, items) {
     const n = ls.count; if (!n) return;
-    // a planar quad with no Axis2Field has no axis stream and draws nothing (FUN_18085ff30)
-    if (r.mode === 4 && !(r.axis2Field && ls.field(r.axis2Field))) return;
     const inst = this.inst;
     let o = 0; const alen = r._atlas ? r._atlas.length : 0;
     const mode = r.mode;
@@ -186,7 +181,7 @@ export class FramePacker {
       } else if (mode === 4) {
         // raw axes: the height scales with |Axis2|; AxisField defaults to Velocity
         const a1 = r.axisField && ls.field(r.axisField) ? ls.getAt(i, r.axisField) : ls.getAt(i, 'Velocity');
-        const a2 = ls.getAt(i, r.axis2Field);
+        const a2 = ls.field(r.axis2Field) ? ls.getAt(i, r.axis2Field) : [0, 0, 0];
         ax = a1[0] || 0; ay = a1[1] || 0; az = a1[2] || 0;
         bx = a2[0] || 0; by = a2[1] || 0; bz = a2[2] || 0;
         /* The planar worker scales its X basis by 0.5*AxisScale and its Y by a flat 0.5
@@ -200,7 +195,7 @@ export class FramePacker {
       if (r._remap) {
         cursor = r.alphaCursorField && ls.field(r.alphaCursorField)
           ? (ls.getAt(i, r.alphaCursorField)[0] || 0)
-          : (ls.getAt(i, 'Age')[0] / (ls.getAt(i, 'Life')[0] || 1));
+          : ls.lifeRatio(i);
       }
       if (depths) depths[o / FLOATS_PER_INSTANCE] = sortKey[i];
       inst[o++] = p[0]; inst[o++] = p[1]; inst[o++] = p[2];
@@ -227,7 +222,7 @@ export class FramePacker {
     // soft materials draw through Trove's soft pipeline, which has no dissolve term
     items.push({
       type: 'billboard', texture: r._tex, remapTexture: r._remap, kind: r._kind, mode, instances: inst.slice(0, o), count,
-      drawOrder: r.drawOrder, soft: r._soft, dissolve: r._soft ? 0 : r.dissolve, center: boundsCenter(ls, r.positionField),
+      drawOrder: r.drawOrder, soft: r._soft, dissolve: r._soft ? 0 : r.dissolve, centers: [boundsCenter(ls, r.positionField)],
       depths: depths && depths.slice(0, count),
       medium: [r.drawOrder, r.userData, r.material, r.diffuse, r.atlas, r.alphaRemap, r._soft, r.dissolve, mode].join('|').toLowerCase(),
     });
@@ -240,12 +235,14 @@ export class FramePacker {
     for (let i = 0; i < n && o + MESH_FLOATS_PER_INSTANCE <= mbuf.length; i++) {
       const p = ls.getAt(i, r.positionField);
       if (!isFinite(p[0]) || !isFinite(p[1]) || !isFinite(p[2])) continue;
+      if (r.meshCount > 1 && (Math.min(Math.max(ls.getAt(i, r.meshIdField)[0], 0), r.meshCount - 0.5) | 0) !== r.meshIndex) continue;
       meshBasis(ls, i, r, BASIS, ROT);
       // a "DiffuseColor = <field>" mapping replaces DiffuseColor rather than tinting it (FUN_14048ff80)
       const col = r.colorField && ls.field(r.colorField) ? ls.getAt(i, r.colorField) : r.diffuseColor;
       let px = p[0], py = p[1], pz = p[2];
-      if (r.staticPosition) {
-        const [a, b, c] = r.staticPosition;
+      const off = r.positionOffsetField && ls.field(r.positionOffsetField) ? ls.getAt(i, r.positionOffsetField) : null;
+      if (r.staticPosition || off) {
+        const [a, b, c] = add(r.staticPosition || [0, 0, 0], off || [0, 0, 0]);
         px += ROT[0] * a + ROT[1] * b + ROT[2] * c;
         py += ROT[3] * a + ROT[4] * b + ROT[5] * c;
         pz += ROT[6] * a + ROT[7] * b + ROT[8] * c;
@@ -256,7 +253,7 @@ export class FramePacker {
     }
     const count = o / MESH_FLOATS_PER_INSTANCE;
     if (!count) return;
-    items.push({ type: 'mesh', geom: r._geom, texture: r._tex, lit: r._lit, kind: r._kind, instances: mbuf.slice(0, o), count, drawOrder: r.drawOrder, center: boundsCenter(ls, r.positionField) });
+    items.push({ type: 'mesh', geom: r._geom, texture: r._tex, lit: r._lit, kind: r._kind, instances: mbuf.slice(0, o), count, drawOrder: r.drawOrder, centers: [boundsCenter(ls, r.positionField)] });
   }
 
   ribbon(ls, r, eye, items) {
@@ -270,7 +267,7 @@ export class FramePacker {
     }
     const alen = r._atlas ? r._atlas.length : 0;
     const row = RIB_ROWS[(r.flipU ? 1 : 0) + (r.flipV ? 2 : 0) + (r.rotateTexture ? 4 : 0)];
-    const lifeRatio = (i) => ls.getAt(i, 'Age')[0] / (ls.getAt(i, 'Life')[0] || 1);
+    const lifeRatio = (i) => ls.lifeRatio(i);
     const readU = r.textureUField === 'LifeRatio' ? lifeRatio
       : r.textureUField && ls.field(r.textureUField) ? (i) => ls.getAt(i, r.textureUField)[0] : null;
     const axisOk = r.axisField && ls.field(r.axisField);
@@ -316,14 +313,14 @@ export class FramePacker {
       });
       for (let k = 0; k + 1 < E.length && o < cap; k++) {
         const a = E[k], b = E[k + 1];
+        // a simple piece with a U field has the second particle's part of the picture, but for the very first
+        const rc = readU && !r.correct && o ? b.rc : a.rc;
         let uv;
         if (readU) {
           // [a+, a-, b+, b-]
-          const f = (t) => (r.flipU ? 1 - t : t);
-          const v0 = r.flipV ? 1 : 0, v1 = 1 - v0;
-          uv = r.rotateTexture
-            ? [[0, 1 - a.t], [1, 1 - a.t], [0, 1 - b.t], [1, 1 - b.t]]
-            : [[f(a.t), v0], [f(a.t), v1], [f(b.t), v0], [f(b.t), v1]];
+          const at = row.map((j) => RIB_CORNER[j]), axis = r.rotateTexture ? 1 : 0;
+          const long = r.rotateTexture ? at[2][1] - at[1][1] : at[3][0] - at[0][0];
+          uv = [a.t, a.t, b.t, b.t].map((t, c) => { const p = at[c % 2].slice(); p[axis] += t * long; return p; });
         } else uv = row.map((j) => RIB_CORNER[j]);
         if (r.correct) {
           /* CRibbonBillboarder UVFactors (FUN_1808abff0) over v0 a+, v1 a-, v2 b+, v3 b-:
@@ -336,14 +333,13 @@ export class FramePacker {
             const d = b.t - a.t;
             s = r.rotateTexture ? [sU, d * sV, oU, a.t * sV + oV] : [d * sU, sV, a.t * sU + oU, oV];
           } else s = [sU, sV, oU, oV];
-          const rc = a.rc;
           so = rc ? [s[0] * (rc[2] - rc[0]), s[1] * (rc[3] - rc[1]), rc[0] + s[2] * (rc[2] - rc[0]), rc[1] + s[3] * (rc[3] - rc[1])] : s;
         }
-        push(a.P, uv[0][0], uv[0][1], a.col, a.cur, a.rc, 0); push(a.M, uv[1][0], uv[1][1], a.col, a.cur, a.rc, 1); push(b.P, uv[2][0], uv[2][1], b.col, b.cur, a.rc, 2);
-        push(a.M, uv[1][0], uv[1][1], a.col, a.cur, a.rc, 1); push(b.M, uv[3][0], uv[3][1], b.col, b.cur, a.rc, 3); push(b.P, uv[2][0], uv[2][1], b.col, b.cur, a.rc, 2);
+        push(a.P, uv[0][0], uv[0][1], a.col, a.cur, rc, 0); push(a.M, uv[1][0], uv[1][1], a.col, a.cur, rc, 1); push(b.P, uv[2][0], uv[2][1], b.col, b.cur, rc, 2);
+        push(a.M, uv[1][0], uv[1][1], a.col, a.cur, rc, 1); push(b.M, uv[3][0], uv[3][1], b.col, b.cur, rc, 3); push(b.P, uv[2][0], uv[2][1], b.col, b.cur, rc, 2);
       }
     }
     if (!o) return;
-    items.push({ type: 'ribbon', texture: r._tex, remapTexture: r._remap, kind: r._kind, soft: r._soft, repeat: r.repeat, correct: r.correct, rotate: r.rotateTexture, vertices: rib.slice(0, o), count: o / RIBBON_FLOATS_PER_VERT, drawOrder: r.drawOrder, center: boundsCenter(ls, r.positionField) });
+    items.push({ type: 'ribbon', texture: r._tex, remapTexture: r._remap, kind: r._kind, soft: r._soft, repeat: r.repeat, correct: r.correct, rotate: r.rotateTexture, vertices: rib.slice(0, o), count: o / RIBBON_FLOATS_PER_VERT, drawOrder: r.drawOrder, centers: [boundsCenter(ls, r.positionField)] });
   }
 }
