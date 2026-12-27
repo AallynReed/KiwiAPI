@@ -31,9 +31,9 @@ fn python_int_and_truth() {
 fn materials_read_like_python() {
     assert_eq!(materials::describe(18, 3), "Glass - 44% opacity");
     assert_eq!(materials::describe(55, 2), "Glowing Solid - unused finish 2");
-    assert_eq!(materials::describe(21, 9), "Solid - finish 9");
-    assert_eq!(materials::describe(39, 0), "Deco placeholder (type 39)");
-    assert_eq!(materials::describe(7, 0), "Unknown type 7");
+    assert_eq!(materials::describe(21, 9), "Solid - Metal");
+    assert_eq!(materials::describe(39, 0), "Fake air (type 39)");
+    assert_eq!(materials::describe(7, 0), "Sign (type 7) - not drawn in game");
     assert_eq!(materials::validate(56, 99), Ok((56, 7)));
     assert_eq!(materials::validate(55, 3), Ok((55, 0)));
     assert_eq!(materials::validate(4, 0), Err("Type 4 is not an editable material.".into()));
@@ -45,7 +45,7 @@ fn codec_round_trips_and_errors() {
     let v5 = codec::encode(&vs, 5, None, &[], [0, 0, 0], None).unwrap();
     let d = codec::decode(&v5).unwrap();
     assert_eq!((d.size, d.pos, d.voxels.len()), ([3, 2, 1], [-1, 0, 0], 2));
-    assert_eq!(codec::attachment(&d), Some([1, 0, 0]));
+    assert_eq!(codec::attachment(&d), [1, 0, 0]);
     assert_eq!(codec::encode_doc(&d).unwrap(), v5);
     let err = |b: &[u8]| codec::decode(b).unwrap_err();
     assert_eq!(err(b"nope"), Fault::Blueprint("Not a Trove blueprint (missing 'kiwib' magic).".into()));
@@ -69,7 +69,7 @@ fn edits_shift_the_grid_and_keep_the_grip() {
     let (out, summary) = editor::apply_edits(&raw, &edits).unwrap();
     assert_eq!(summary["ignored"], json!(1));
     let d = codec::decode(&out).unwrap();
-    assert_eq!((d.size, codec::attachment(&d)), ([3, 1, 1], Some([1, 0, 0])));
+    assert_eq!((d.size, codec::attachment(&d)), ([3, 1, 1], [1, 0, 0]));
     let bad = editor::apply_edits(&raw, &json!([{"add": [0, 0, 0], "type": 21, "w": 0}])).unwrap_err();
     assert!(matches!(bad, Fault::Unhandled(_)), "a missing rgb is Python's KeyError");
 }
@@ -93,5 +93,34 @@ fn qb_set_round_trips() {
     let (back, summary) = qb::to_blueprint(&exported.files).unwrap();
     assert_eq!(summary["attachment_source"], json!("marker"));
     let d = codec::decode(&back).unwrap();
-    assert_eq!((d.voxels.len(), codec::attachment(&d)), (3, Some([0, 3, 0])));
+    assert_eq!((d.voxels.len(), codec::attachment(&d)), (3, [0, 3, 0]));
+}
+
+#[test]
+fn old_files_keep_the_point_the_game_holds_them_by() {
+    for version in [3, 4] {
+        let at = [-2, 5, -1];
+        let raw = codec::encode(&[vox(0, 0, 0, 21, 0), vox(1, 0, 0, 21, 0)], version, Some(at), &[], at, None).unwrap();
+        let edits = json!([{"add": [-1, 0, 0], "rgb": 255, "type": 21, "w": 0}]);
+        let d = codec::decode(&editor::apply_edits(&raw, &edits).unwrap().0).unwrap();
+        assert_eq!((d.pos, d.offset, d.size), ([-3, 5, -1], [-3, 5, -1], [3, 1, 1]));
+    }
+}
+
+#[test]
+fn a_placed_object_goes_when_its_voxel_goes() {
+    let objects = codec::write_entity_records(&[(1, 0, 0, vec![9])], &[]);
+    for version in [4, 5] {
+        let cells = [vox(0, 0, 0, 21, 0), vox(1, 0, 0, 59, 0)];
+        let raw = codec::encode(&cells, version, Some([0; 3]), &objects, [0; 3], None).unwrap();
+        let count = |data: &[u8]| codec::entity_count(&codec::decode(data).unwrap().entity);
+        let (erased, summary) = editor::apply_edits(&raw, &json!([{"i": 1, "del": true}])).unwrap();
+        assert_eq!((count(&erased), &summary["objects_removed"]), (0, &json!(1)));
+        let over = codec::encode(&[vox(0, 0, 0, 21, 0)], 5, Some([0; 3]), &[], [0; 3], None).unwrap();
+        for (x, kept) in [(1, 0), (2, 1)] {
+            let specs = json!([{"mode": "corner", "offset": [x, 0, 0]}]);
+            let (flat, _) = editor::composite(&raw, &json!([]), &[&over], &specs, 0).unwrap();
+            assert_eq!(count(&flat), kept);
+        }
+    }
 }

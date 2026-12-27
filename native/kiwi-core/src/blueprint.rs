@@ -7,9 +7,10 @@
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 
+use crate::kinds::look;
+
 const MAGIC: &[u8; 5] = b"kiwib";
 const DEFAULT_TYPE: i64 = 0x15;
-const AUTHORED: [u16; 6] = [21, 18, 54, 55, 56, 24];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Voxel {
@@ -191,14 +192,7 @@ pub fn decode_v34(data: &[u8], version: u32) -> Option<Decoded> {
     }
     let size = [mx[0] - mn[0] + 1, mx[1] - mn[1] + 1, mx[2] - mn[2] + 1];
     let voxels = raw.into_iter().map(|v| Voxel { x: v.x - mn[0], y: v.y - mn[1], z: v.z - mn[2], ..v }).collect();
-    Some(Decoded {
-        version,
-        size,
-        pos: [-fdiv(size[0], 2), -fdiv(size[1], 2), -fdiv(size[2], 2)],
-        voxels,
-        entity_start: pos,
-        offset: mn,
-    })
+    Some(Decoded { version, size, pos: mn, voxels, entity_start: pos, offset: mn })
 }
 
 /// `codec._decode_v5`, over the inflated body.
@@ -231,32 +225,6 @@ pub fn decode_any(version: u32, payload: &[u8]) -> Option<Decoded> {
     }
 }
 
-/// `render.voxel.material_for`, kind as its wire code (S/G/E/GE = 0..3).
-#[inline]
-pub fn material_for(mut r: u8, mut g: u8, mut b: u8, w: u8, t: u16) -> (u8, u8, u8, u8, u16, u8) {
-    if !AUTHORED.contains(&t) && r.max(g).max(b) <= 24 {
-        (r, g, b) = match t {
-            1 => (150, 130, 100),
-            2 => (40, 170, 0),
-            3 => (120, 120, 120),
-            4 => (110, 78, 165),
-            79 => (185, 194, 197),
-            100 => (220, 222, 225),
-            174 => (232, 33, 70),
-            _ => (110, 110, 110),
-        };
-    }
-    let kind = match t {
-        55 => 2,
-        56 => 3,
-        18 | 54 => 1,
-        _ => 0,
-    };
-    let wc = w.min(7);
-    let level = if kind == 1 || kind == 3 { 16 + 32 * u16::from(wc) } else { 255 };
-    (r, g, b, kind, level, if kind == 0 { wc } else { 0 })
-}
-
 /// A voxel with its render material.
 #[derive(Clone, Copy)]
 pub struct Rendered {
@@ -273,7 +241,7 @@ pub struct Rendered {
 
 #[inline]
 fn rendered(v: &Voxel, origin: [i64; 3]) -> Rendered {
-    let (r, g, b, kind, level, spec) = material_for(v.r, v.g, v.b, v.w, v.ty);
+    let (r, g, b, kind, level, spec) = look(v.r, v.g, v.b, v.w, v.ty);
     Rendered { x: origin[0] + v.x, y: origin[1] + v.y, z: origin[2] + v.z, r, g, b, kind, level, spec }
 }
 
@@ -442,7 +410,7 @@ mod tests {
         let bytes = encode(&vox, 3, None, None, [-1, 0, 0], b"").unwrap();
         let d = decode_v34(&bytes, 3).unwrap();
         assert_eq!(d.size, [3, 2, 1]);
-        assert_eq!(d.offset, [-1, 0, 0]);
+        assert_eq!((d.pos, d.offset), ([-1, 0, 0], [-1, 0, 0]));
         assert_eq!((d.voxels[1].x, d.voxels[1].ty, d.voxels[1].w), (2, 18, 3));
     }
 }

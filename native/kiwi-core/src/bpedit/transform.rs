@@ -6,7 +6,6 @@ use serde_json::Value;
 use super::{
     Fault, Res,
     codec::{self, Doc},
-    py::fdiv,
 };
 
 pub const OPERATIONS: [(&str, &str); 6] = [
@@ -65,6 +64,22 @@ fn rewrite_entities(blob: &[u8], point: impl Fn([i64; 3]) -> [i64; 3]) -> Res<Ve
     Ok(codec::write_entity_records(&moved, &tail))
 }
 
+/// The game refuses a file in which a placed object has no voxel, so the objects of voxels
+/// that are gone go too. Returns how many went.
+pub fn drop_entities(blob: &[u8], gone: impl Fn(&[i64; 3]) -> bool) -> Res<(Vec<u8>, usize)> {
+    let Some((records, tail)) = codec::read_entity_records(blob) else {
+        return Err(tf(
+            "This model has placed objects whose data can't be read, so its voxels can't be erased or replaced.",
+        ));
+    };
+    let total = records.len();
+    let kept: Vec<codec::Record> = records.into_iter().filter(|(x, y, z, _)| !gone(&[*x, *y, *z])).collect();
+    if kept.len() == total {
+        return Ok((blob.to_vec(), 0));
+    }
+    Ok((codec::write_entity_records(&kept, &tail), total - kept.len()))
+}
+
 /// `translate_entities`.
 pub fn translate_entities(blob: &[u8], shift: [i64; 3]) -> Res<Vec<u8>> {
     if shift == [0, 0, 0] {
@@ -82,22 +97,19 @@ pub fn move_on_rig(doc: Doc, delta: [i64; 3]) -> Res<Doc> {
         return Ok(doc);
     }
     let mut doc = doc;
-    let target = if doc.version == 5 { &mut doc.pos } else { &mut doc.offset };
     for k in 0..3 {
-        target[k] += delta[k];
+        doc.pos[k] += delta[k];
+        if doc.version != 5 {
+            doc.offset[k] += delta[k];
+        }
     }
     Ok(doc)
 }
 
-/// The origin a reshaped box gets: kept on the grip if there is one.
-pub fn reorigin(doc: &Doc, attach: Option<[i64; 3]>, size: [i64; 3]) -> ([i64; 3], [i64; 3]) {
-    let pos = match attach {
-        Some(a) => [-a[0], -a[1], -a[2]],
-        None if doc.version == 5 => [-fdiv(size[0], 2), doc.pos[1], -fdiv(size[2], 2)],
-        None => codec::centred(size),
-    };
-    let offset = if matches!(doc.version, 3 | 4) { codec::centred(size) } else { doc.offset };
-    (pos, offset)
+/// The `(pos, offset)` a reshaped box gets, so that the attachment point stays where it is on the model.
+pub fn reorigin(version: u32, attach: [i64; 3]) -> ([i64; 3], [i64; 3]) {
+    let pos = attach.map(|a| -a);
+    (pos, if version == 5 { [0, 0, 0] } else { pos })
 }
 
 /// `apply(decoded, ops)`; `ops` is the parsed JSON.
@@ -122,9 +134,9 @@ pub fn apply(doc: &Doc, ops: &Value) -> Res<Doc> {
         for v in &mut voxels {
             [v.x, v.y, v.z] = point([v.x, v.y, v.z]);
         }
-        attach = attach.map(&point);
+        attach = point(attach);
         entity = rewrite_entities(&entity, &point)?;
     }
-    let (pos, offset) = reorigin(doc, attach, size);
+    let (pos, offset) = reorigin(doc.version, attach);
     Ok(Doc { version: doc.version, size, pos, voxels, entity, offset })
 }

@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use crate::{
     blueprint::{self, Rendered},
     bpedit::{Fault, codec},
+    rig::KIND_NAME,
 };
 
 pub const RENDER_VOXEL_CAP: usize = 250_000;
@@ -87,7 +88,6 @@ pub const CATALOG_EL: f64 = 29.7;
 /// `render_voxels_png(voxels, dim, {"az", "el"})` up to the PNG encode, over
 /// baked rig cells (`assembly._bake`): the RGBA pixels, `None` when empty.
 pub fn render_baked(cells: &crate::rig::Cells, dim: usize, az: f64, el: f64) -> Option<Vec<u8>> {
-    const KINDS: [&str; 4] = ["S", "G", "E", "GE"];
     let rendered: Vec<Rendered> = cells
         .iter()
         .map(|&((x, y, z), (r, g, b, kind, level, spec))| Rendered {
@@ -97,7 +97,7 @@ pub fn render_baked(cells: &crate::rig::Cells, dim: usize, az: f64, el: f64) -> 
             r,
             g,
             b,
-            kind: KINDS.iter().position(|k| *k == kind).unwrap_or(0) as u8,
+            kind: KIND_NAME.iter().position(|k| *k == kind).unwrap_or(0) as u8,
             level,
             spec,
         })

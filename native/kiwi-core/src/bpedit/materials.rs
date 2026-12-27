@@ -3,6 +3,7 @@
 use serde_json::{Value, json};
 
 use super::{py::round_half_even, qb};
+use crate::kinds;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Class {
@@ -23,38 +24,21 @@ pub const SPECULAR_NAMES: [&str; 6] = ["Rough", "Metal", "Water", "Iridescent", 
 pub const NO_SPECULAR: u16 = 55;
 pub const GLASS_LEVELS: i64 = 8;
 pub const PLACEHOLDER_TYPE: u16 = 39;
-const AUTHORED: [u16; 6] = [21, 18, 54, 55, 56, 24];
-
-const INTERNAL_NAMES: [(u16, &str); 13] = [
-    (1, "Terrain (dirt)"),
-    (2, "Terrain (grass)"),
-    (3, "Terrain (stone)"),
-    (4, "Terrain (shadow)"),
-    (24, "Placeable colour"),
-    (28, "Decorative"),
-    (38, "Trigger"),
-    (39, "Deco placeholder"),
-    (59, "Attachment"),
-    (79, "Terrain (ice)"),
-    (94, "Collision"),
-    (100, "Terrain (snow)"),
-    (174, "Terrain (lava)"),
-];
-
 fn palette_entry(t: i64) -> Option<(&'static str, Class)> {
     PALETTE.iter().find(|(p, _, _)| i64::from(*p) == t).map(|(_, l, c)| (*l, *c))
 }
 
 pub fn alpha_for_w(w: i64) -> i64 {
-    16 + 32 * w.clamp(0, GLASS_LEVELS - 1)
+    16 + 32 * (w & 7)
 }
 
 fn opacity_pct(w: i64) -> i64 {
     round_half_even(alpha_for_w(w) as f64 / 255.0 * 100.0)
 }
 
-pub fn is_procedural(t: u16, r: u8, g: u8, b: u8) -> bool {
-    !AUTHORED.contains(&t) && r.max(g).max(b) <= 24
+/// The game ignores the stored colour of these.
+pub fn is_procedural(t: u16) -> bool {
+    !kinds::has_own_colour(t)
 }
 
 pub fn class(t: u16) -> Class {
@@ -66,12 +50,13 @@ pub fn is_editable(t: u16) -> bool {
 }
 
 /// `describe(type, w)`.
-pub fn describe(t: i64, w: i64) -> String {
-    if let Some((label, cls)) = palette_entry(t) {
+pub fn describe(t: u16, w: u8) -> String {
+    let w = i64::from(w & 7);
+    if let Some((label, cls)) = palette_entry(i64::from(t)) {
         if cls == Class::Glass {
             return format!("{label} - {}% opacity", opacity_pct(w));
         }
-        if t == i64::from(NO_SPECULAR) {
+        if t == NO_SPECULAR {
             return if w == 0 { label.to_owned() } else { format!("{label} - unused finish {w}") };
         }
         let finish = usize::try_from(w)
@@ -81,10 +66,11 @@ pub fn describe(t: i64, w: i64) -> String {
             .unwrap_or_else(|| format!("finish {w}"));
         return format!("{label} - {finish}");
     }
-    match INTERNAL_NAMES.iter().find(|(k, _)| i64::from(*k) == t) {
-        Some((_, name)) => format!("{name} (type {t})"),
-        None => format!("Unknown type {t}"),
-    }
+    let name = match kinds::name(t) {
+        Some(name) => format!("{name} (type {t})"),
+        None => format!("Type {t}"),
+    };
+    if kinds::is_drawn(t) { name } else { format!("{name} - not drawn in game") }
 }
 
 fn hex(rgb: (u8, u8, u8)) -> String {
@@ -116,7 +102,7 @@ pub fn palette() -> Value {
                     })
                     .collect()
             };
-            let q = qb::type_index(t).and_then(qb::type_rgb).map(hex);
+            let q = qb::type_rgb(t, 0).map(hex);
             json!({"type": t, "label": label, "class": if cls == Class::Glass { "glass" } else { "solid" },
                    "options": options, "qb_map": "_t", "qb": q})
         })

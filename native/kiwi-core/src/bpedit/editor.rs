@@ -1,7 +1,7 @@
 //! `editor.py`: inspect, apply edits, composite a layer stack, transform,
 //! `.qb` export/import and the Trove Creations check.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use serde_json::{Map, Value, json};
 
@@ -13,7 +13,7 @@ use super::{
     py::{IntErr, commas, int, truthy},
     qb, transform,
 };
-use crate::blueprint::{Voxel, material_for};
+use crate::{blueprint::Voxel, kinds::look};
 
 pub const EDITOR_VOXEL_CAP: usize = 150_000;
 pub const MAX_BLUEPRINT_BYTES: usize = 4 * 1024 * 1024;
@@ -53,9 +53,9 @@ pub fn inspect(raw: &[u8], name: &str) -> Res<Value> {
     let mut seen: Vec<((u16, u8), usize)> = Vec::new();
     let mut seen_at: HashMap<(u16, u8), usize> = HashMap::new();
     for v in &doc.voxels {
-        let (r, g, b, kind, level, spec) = material_for(v.r, v.g, v.b, v.w, v.ty);
+        let (r, g, b, kind, level, spec) = look(v.r, v.g, v.b, v.w, v.ty);
         let editable = materials::is_editable(v.ty);
-        let proc = materials::is_procedural(v.ty, v.r, v.g, v.b);
+        let proc = materials::is_procedural(v.ty);
         let row: [Value; 11] = [
             v.x.into(),
             v.y.into(),
@@ -89,7 +89,7 @@ pub fn inspect(raw: &[u8], name: &str) -> Res<Value> {
     let materials: Vec<Value> = seen
         .iter()
         .map(|&((t, w), count)| {
-            json!({"type": t, "w": w, "count": count, "label": materials::describe(i64::from(t), i64::from(w)),
+            json!({"type": t, "w": w, "count": count, "label": materials::describe(t, w),
                    "editable": materials::is_editable(t)})
         })
         .collect();
@@ -99,7 +99,7 @@ pub fn inspect(raw: &[u8], name: &str) -> Res<Value> {
         "size": doc.size,
         "version": doc.version,
         "attachment": attach,
-        "origin": if doc.version == 5 { doc.pos } else { doc.offset },
+        "origin": doc.pos,
         "creation_types": lint::creation_types(),
         "transforms": transform::OPERATIONS.iter().map(|(op, l)| json!({"op": op, "label": l})).collect::<Vec<_>>(),
         "align_modes": merge::ALIGN_MODES.iter().map(|(m, l)| json!({"mode": m, "label": l})).collect::<Vec<_>>(),
@@ -244,21 +244,23 @@ fn reframe(mut voxels: Vec<Voxel>, doc: &Doc) -> Res<Reframed> {
             v.y += shift[1];
             v.z += shift[2];
         }
-        attach = attach.map(|a| [a[0] + shift[0], a[1] + shift[1], a[2] + shift[2]]);
+        attach = [attach[0] + shift[0], attach[1] + shift[1], attach[2] + shift[2]];
         entity = transform::translate_entities(&entity, shift)?;
     }
-    let (pos, offset) = transform::reorigin(doc, attach, size);
+    let (pos, offset) = transform::reorigin(doc.version, attach);
     Ok((voxels, size, pos, offset, entity))
 }
 
 /// `apply_edits(raw, edits)`: the new bytes and the summary.
 pub fn apply_edits(raw: &[u8], edits: &Value) -> Res<(Vec<u8>, Map<String, Value>)> {
-    let doc = decode_or_raise(raw)?;
+    let mut doc = decode_or_raise(raw)?;
     let (changes, deletes, adds) = coerce(edits, doc.voxels.len())?;
     let mut out: Vec<Voxel> = Vec::with_capacity(doc.voxels.len() + adds.len());
     let (mut recoloured, mut rematerialised, mut ignored) = (0i64, 0i64, 0i64);
+    let mut gone: HashSet<[i64; 3]> = HashSet::new();
     for (i, v) in doc.voxels.iter().enumerate() {
         if deletes.contains(&i) {
+            gone.insert([v.x, v.y, v.z]);
             continue;
         }
         let Some(change) = changes.get(&i) else {
@@ -275,7 +277,7 @@ pub fn apply_edits(raw: &[u8], edits: &Value) -> Res<(Vec<u8>, Map<String, Value
             }
         }
         if let Some(p) = change.rgb {
-            if materials::is_procedural(v.ty, v.r, v.g, v.b) {
+            if materials::is_procedural(v.ty) {
                 ignored += 1;
             } else {
                 (nv.r, nv.g, nv.b) = ((p >> 16) as u8, (p >> 8) as u8, p as u8);
@@ -299,7 +301,10 @@ pub fn apply_edits(raw: &[u8], edits: &Value) -> Res<(Vec<u8>, Map<String, Value
                 ty: a.material.0,
             };
             match occupied.get(&a.cell) {
-                Some(&i) => out[i] = nv,
+                Some(&i) => {
+                    out[i] = nv;
+                    gone.insert(a.cell);
+                }
                 None => {
                     occupied.insert(a.cell, out.len());
                     out.push(nv);
@@ -316,6 +321,11 @@ pub fn apply_edits(raw: &[u8], edits: &Value) -> Res<(Vec<u8>, Map<String, Value
             commas(EDITOR_VOXEL_CAP as i64)
         )));
     }
+    let mut removed = 0usize;
+    if !gone.is_empty() {
+        (doc.entity, removed) = transform::drop_entities(&doc.entity, |cell| gone.contains(cell))
+            .map_err(|e| e.wrap(&[Fault::is_transform]))?;
+    }
     let (out, size, pos, offset, entity) = if !adds.is_empty() || !deletes.is_empty() {
         reframe(out, &doc)?
     } else {
@@ -329,6 +339,7 @@ pub fn apply_edits(raw: &[u8], edits: &Value) -> Res<(Vec<u8>, Map<String, Value
     summary.insert("rematerialised".into(), rematerialised.into());
     summary.insert("added".into(), adds.len().into());
     summary.insert("erased".into(), deletes.len().into());
+    summary.insert("objects_removed".into(), removed.into());
     summary.insert("size".into(), json!(size));
     summary.insert("ignored".into(), ignored.into());
     summary.insert("version".into(), doc.version.into());
@@ -423,7 +434,7 @@ pub fn composite(
     if !(0..=layers.len() as i64).contains(&anchor_at) {
         return Err(ed("The anchor layer isn't in the stack."));
     }
-    let catch = [Fault::is_merge, Fault::is_blueprint];
+    let catch = [Fault::is_merge, Fault::is_blueprint, Fault::is_transform];
     let flattened = (|| -> Res<(Vec<u8>, Value)> {
         let mut stack = Vec::with_capacity(layers.len() + 1);
         for (data, (mode, offset, layer_edits)) in layers.iter().zip(placements) {

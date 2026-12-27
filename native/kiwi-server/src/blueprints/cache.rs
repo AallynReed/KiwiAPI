@@ -27,8 +27,8 @@ use crate::{
     state::AppState,
 };
 
-pub const PACK_VERSION: &str = "v3";
-pub const ASSEMBLY_VERSION: &str = "a22";
+pub const PACK_VERSION: &str = "v4";
+pub const ASSEMBLY_VERSION: &str = "a23";
 const COLLECTION: &str = "blueprint_cache";
 
 /// `_norm(path)`.

@@ -2,11 +2,13 @@
 //! container included), the exact `BlueprintError` each failure raises, and the
 //! entity section.
 
-use super::{Fault, Res, py::fdiv};
+use super::{Fault, Res};
 use crate::blueprint::{self, InVoxel, Voxel};
 
 pub const MAGIC: &[u8; 5] = b"kiwib";
 pub const EMPTY_ENTITIES: &[u8] = &[0, 0, 0, 0];
+/// One object that breaks off.
+const UNREADABLE: &[u8] = &[1, 0, 0, 0, 0x80];
 
 /// `DecodedBlueprint`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -15,6 +17,7 @@ pub struct Doc {
     pub size: [i64; 3],
     pub pos: [i64; 3],
     pub voxels: Vec<Voxel>,
+    /// Always as v5 stores it: a u32 count and places counted from the corner of the box.
     pub entity: Vec<u8>,
     pub offset: [i64; 3],
 }
@@ -145,7 +148,7 @@ pub fn decode(data: &[u8]) -> Res<Doc> {
                 version,
                 size: d.size,
                 pos: d.pos,
-                entity: data[d.entity_start..].to_vec(),
+                entity: if version == 4 { entities_from_v4(&data[d.entity_start..], d.offset) } else { Vec::new() },
                 voxels: d.voxels,
                 offset: d.offset,
             })
@@ -175,9 +178,37 @@ pub fn decode(data: &[u8]) -> Res<Doc> {
     }
 }
 
-/// `attachment_point`: v5 only, the negated origin.
-pub fn attachment(doc: &Doc) -> Option<[i64; 3]> {
-    (doc.version == 5).then(|| [-doc.pos[0], -doc.pos[1], -doc.pos[2]])
+/// v4 counts its placed objects with a varint and stores where they really are; v3 has none.
+fn entities_from_v4(blob: &[u8], offset: [i64; 3]) -> Vec<u8> {
+    if blob.is_empty() {
+        return Vec::new();
+    }
+    match read_uleb(blob, 0).ok().and_then(|(count, at)| entity_records(blob, at, count)) {
+        Some((records, tail)) => write_entity_records(&shifted(records, offset.map(|o| -o)), &tail),
+        // Such a model can still be looked at, but not written.
+        None => UNREADABLE.to_vec(),
+    }
+}
+
+fn entities_to_v4(blob: &[u8], offset: [i64; 3]) -> Res<Vec<u8>> {
+    if blob.is_empty() {
+        return Ok(Vec::new());
+    }
+    let (records, tail) =
+        read_entity_records(blob).ok_or_else(|| bp("The placed objects in this blueprint can't be read."))?;
+    let mut out = Vec::new();
+    write_uleb(&mut out, records.len() as i64);
+    out.extend_from_slice(&write_entity_records(&shifted(records, offset), &tail)[4..]);
+    Ok(out)
+}
+
+fn shifted(records: Vec<Record>, by: [i64; 3]) -> Vec<Record> {
+    records.into_iter().map(|(x, y, z, sub)| (x + by[0], y + by[1], z + by[2], sub)).collect()
+}
+
+/// The place that the game puts on the hand, the head or the bone. v3 and v4 have it at 0, 0, 0.
+pub fn attachment(doc: &Doc) -> [i64; 3] {
+    doc.pos.map(|p| -p)
 }
 
 fn in_voxel(v: &Voxel) -> InVoxel {
@@ -203,9 +234,15 @@ pub fn encode(
     offset: [i64; 3],
     size: Option<[i64; 3]>,
 ) -> Res<Vec<u8>> {
-    let blob = if version == 5 && entity.is_empty() { EMPTY_ENTITIES } else { entity };
+    // v3 has no room for placed objects.
+    let blob = match version {
+        5 if entity.is_empty() => EMPTY_ENTITIES.to_vec(),
+        3 => Vec::new(),
+        4 => entities_to_v4(entity, offset)?,
+        _ => entity.to_vec(),
+    };
     let ins: Vec<InVoxel> = voxels.iter().map(in_voxel).collect();
-    if let Some(out) = blueprint::encode(&ins, version, size, pos, offset, blob) {
+    if let Some(out) = blueprint::encode(&ins, version, size, pos, offset, &blob) {
         if version != 5 {
             return Ok(out);
         }
@@ -244,9 +281,12 @@ pub fn read_entity_records(blob: &[u8]) -> Option<(Vec<Record>, Vec<u8>)> {
     if blob.len() < 4 {
         return Some((Vec::new(), Vec::new()));
     }
-    let count = u32::from_le_bytes([blob[0], blob[1], blob[2], blob[3]]);
+    entity_records(blob, 4, u32::from_le_bytes([blob[0], blob[1], blob[2], blob[3]]))
+}
+
+fn entity_records(blob: &[u8], start: usize, count: u32) -> Option<(Vec<Record>, Vec<u8>)> {
     let mut records = Vec::new();
-    let mut i = 4usize;
+    let mut i = start;
     for _ in 0..count {
         let (x, p) = read_svarint(blob, i).ok()?;
         let (y, p) = read_svarint(blob, p).ok()?;
@@ -279,9 +319,4 @@ pub fn write_entity_records(records: &[Record], tail: &[u8]) -> Vec<u8> {
 /// `parse_entity_section(blob)["count"]`.
 pub fn entity_count(blob: &[u8]) -> u32 {
     if blob.len() < 4 { 0 } else { u32::from_le_bytes([blob[0], blob[1], blob[2], blob[3]]) }
-}
-
-/// The centred origin Trove gives a box: `(-(sx // 2), -(sy // 2), -(sz // 2))`.
-pub fn centred(size: [i64; 3]) -> [i64; 3] {
-    [-fdiv(size[0], 2), -fdiv(size[1], 2), -fdiv(size[2], 2)]
 }

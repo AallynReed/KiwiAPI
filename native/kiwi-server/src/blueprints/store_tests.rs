@@ -39,7 +39,7 @@ fn keys(d: &Document) -> Vec<&str> {
 async fn bp_cache_rows_blobs_and_errors() {
     let state = state().await;
     let rows = state.mongo().collection::<Document>("blueprint_cache");
-    let key = format!("v3:file:parity{}:x.blueprint", std::process::id());
+    let key = format!("v4:file:parity{}:x.blueprint", std::process::id());
     rows.delete_many(doc! {"key": {"$regex": format!("^{key}")}}).await.unwrap();
 
     let first = cache::get_or_build(&state, &key, Fmt::Bin, || async { Ok(payload()) }).await.unwrap();

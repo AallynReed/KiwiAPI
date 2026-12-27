@@ -20,6 +20,7 @@ pub mod feeds;
 pub mod form;
 pub mod gems;
 pub mod imaging;
+pub mod kinds;
 pub mod lbdump;
 pub mod lbmodels;
 pub mod lbparse;

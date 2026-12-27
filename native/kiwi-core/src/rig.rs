@@ -540,7 +540,8 @@ pub type Cells = Vec<((i64, i64, i64), Baked)>;
 /// `(skeleton, prefab, parts)`.
 pub type Creature = (String, String, Vec<(String, String)>);
 
-const KIND_NAME: [&str; 4] = ["S", "G", "E", "GE"];
+/// By the numbers in [`crate::kinds`].
+pub const KIND_NAME: [&str; 6] = ["S", "G", "E", "GE", "L", "U"];
 
 /// `_bake(parts, rest, voxel_scale)`: rig-space cells in dict order, later wins.
 pub fn bake(parts: &[Part], rig: &Rig) -> Vec<((i64, i64, i64), Baked)> {

@@ -1,4 +1,6 @@
 //! Checks against `testdata/blueprints` (`native/port/parity/gen_blueprints_fixtures.py`).
+//! Where the Python version guessed at block looks, the hold point of v3/v4 files, their placed
+//! objects or `.qb` colours, the answers were recorded again by the game's rules.
 //! v5 files are compared by their inflated body: the fixtures come from
 //! CPython's zlib, production (and this port) deflate with kiwi-core's.
 
@@ -406,12 +408,12 @@ async fn editor_routes_replay() {
 
 #[test]
 fn small_helpers() {
-    assert_eq!(cache::key_for_file("abc", " /Blueprints\\X.blueprint "), "v3:file:abc:blueprints/x.blueprint");
-    assert_eq!(cache::key_for_assembly("sig", "game:Foo"), "v3:a22:asm:sig:game:foo");
+    assert_eq!(cache::key_for_file("abc", " /Blueprints\\X.blueprint "), "v4:file:abc:blueprints/x.blueprint");
+    assert_eq!(cache::key_for_assembly("sig", "game:Foo"), "v4:a23:asm:sig:game:foo");
     assert!(cache::etag_matches(Some("W/\"a\", \"b\""), "\"a\""));
     assert!(!cache::etag_matches(Some("W/W/\"a\""), "\"a\""));
-    assert_eq!(super::render::blueprint_key("pts", "A\\B", 64), "render:bp:r3:pts:64:a/b");
-    assert_eq!(super::render::creature_key("live-us", "Prefabs\\X", 160), "render:rig:a22:s3:live-us:160:prefabs/x");
+    assert_eq!(super::render::blueprint_key("pts", "A\\B", 64), "render:bp:r4:pts:64:a/b");
+    assert_eq!(super::render::creature_key("live-us", "Prefabs\\X", 160), "render:rig:a23:s4:live-us:160:prefabs/x");
     assert_eq!(
         super::editor::disposition("Épée \"best\".blueprint", "edited.blueprint"),
         "attachment; filename=\"_p_e best.blueprint\"; filename*=UTF-8''%C3%89p%C3%A9e%20%22best%22.blueprint"

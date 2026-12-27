@@ -122,19 +122,9 @@ fn floating(cells: &CellIndex) -> Vec<Finding> {
     vec![f]
 }
 
-fn attachment(kind: &str, attach: Option<[i64; 3]>, [sx, sy, sz]: [i64; 3], cells: &CellIndex) -> Vec<Finding> {
+fn attachment(kind: &str, attach: [i64; 3], [sx, sy, sz]: [i64; 3], cells: &CellIndex) -> Vec<Finding> {
     let mut out = Vec::new();
-    let Some([ax, ay, az]) = attach else {
-        if NEEDS_ATTACHMENT.contains(&kind) {
-            out.push(finding(
-                "warning",
-                "This model stores no attachment point",
-                "Older blueprints (format v3/v4) don't record an origin, so there's nothing to check and nothing to \
-                 show. The game positions these by other means.",
-            ));
-        }
-        return out;
-    };
+    let [ax, ay, az] = attach;
     if ["melee", "staff", "bow", "spear", "gun", "fist"].contains(&kind) && !cells.contains(&(ax, ay, az)) {
         out.push(finding(
             "warning",
@@ -293,8 +283,7 @@ pub fn check(doc: &Doc, kind: &str) -> Value {
         .iter()
         .enumerate()
         .filter(|(_, v)| {
-            !materials::is_procedural(v.ty, v.r, v.g, v.b)
-                && u16::from(v.r.min(v.g).min(v.b)) + u16::from(v.r.max(v.g).max(v.b)) < 20
+            !materials::is_procedural(v.ty) && u16::from(v.r.min(v.g).min(v.b)) + u16::from(v.r.max(v.g).max(v.b)) < 20
         })
         .map(|(i, _)| i)
         .collect();
@@ -337,8 +326,9 @@ pub fn check(doc: &Doc, kind: &str) -> Value {
     if !findings.iter().any(|f| f.title.ends_with("almost black")) {
         satisfied.push("No near-black voxels.".into());
     }
-    if let Some(a) = attach.filter(|_| NEEDS_ATTACHMENT.contains(&kind)) {
-        satisfied.push(format!("Attachment point recorded at ({}, {}, {}).", a[0], a[1], a[2]));
+    if NEEDS_ATTACHMENT.contains(&kind) {
+        let [x, y, z] = attach;
+        satisfied.push(format!("Attachment point recorded at ({x}, {y}, {z})."));
     }
     let count = |l: &str| findings.iter().filter(|f| f.level == l).count();
     let counts = json!({"error": count("error"), "warning": count("warning"), "info": count("info")});

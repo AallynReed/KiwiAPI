@@ -2,7 +2,7 @@
 //! a z-buffered opaque pass, a back-to-front glass composite and a 4x
 //! supersample, in the same float64 operation order as the numba kernels.
 
-use crate::blueprint::Rendered;
+use crate::{blueprint::Rendered, kinds};
 
 const AZ: f64 = 40.0;
 const EL: f64 = 29.7;
@@ -152,7 +152,7 @@ const OFFS: [([i64; 3], [[f64; 3]; 4]); 3] = [
 ];
 
 fn opaque(kind: u8) -> bool {
-    kind == 0 || kind == 2
+    matches!(kind, kinds::SOLID | kinds::GLOW)
 }
 
 /// `render_voxels(voxels, dim, {"fit": "tight"} if tight)`: `(dim, dim, 4)` RGBA.
@@ -161,15 +161,16 @@ pub fn render(cells: &[Rendered], dim: usize, tight: bool) -> Option<Vec<u8>> {
     render_at(cells, dim, tight, AZ, EL)
 }
 
-/// `render` with the camera's `az`/`el` overridden.
+/// `render` with the camera's `az`/`el` overridden. Blocks that the game never draws are left out.
 pub fn render_at(cells: &[Rendered], dim: usize, tight: bool, az: f64, el: f64) -> Option<Vec<u8>> {
+    let cells: Vec<&Rendered> = cells.iter().filter(|c| c.kind != kinds::UNDRAWN).collect();
     if cells.is_empty() {
         return None;
     }
     let h = dim * SS;
     let mut cam = Camera::new(dim, az, el);
     let (mut mn, mut mx) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
-    for c in cells {
+    for c in &cells {
         for (k, v) in [c.x, c.y, c.z].into_iter().enumerate() {
             mn[k] = mn[k].min(v as f64);
             mx[k] = mx[k].max(v as f64);
@@ -195,7 +196,7 @@ pub fn render_at(cells: &[Rendered], dim: usize, tight: bool, az: f64, el: f64) 
     let factors = [F_X, F_TOP, F_Z];
     let mut solid: Vec<Tri> = Vec::new();
     let mut glass: Vec<(f64, Tri, f64)> = Vec::new();
-    for c in cells {
+    for c in &cells {
         let mine = opaque(c.kind);
         for (k, (n, corners)) in OFFS.iter().enumerate() {
             if let Some(&nb) = at.get(&(c.x + n[0], c.y + n[1], c.z + n[2]))
@@ -210,7 +211,11 @@ pub fn render_at(cells: &[Rendered], dim: usize, tight: bool, az: f64, el: f64) 
                 (xy[i], z[i]) = cam.project([(p[0] - center[0]) * s, (p[1] - center[1]) * s, (p[2] - center[2]) * s]);
             }
             let base = [f64::from(c.r), f64::from(c.g), f64::from(c.b)];
-            let rgb = if c.kind >= 2 { base } else { base.map(|v| (v * factors[k]).min(255.0)) };
+            let rgb = if matches!(c.kind, kinds::GLOW | kinds::GLOW_GLASS) {
+                base
+            } else {
+                base.map(|v| (v * factors[k]).min(255.0))
+            };
             let tris = [
                 Tri { xy: [xy[0], xy[1], xy[2]], z: [z[0], z[1], z[2]], rgb },
                 Tri { xy: [xy[0], xy[2], xy[3]], z: [z[0], z[2], z[3]], rgb },

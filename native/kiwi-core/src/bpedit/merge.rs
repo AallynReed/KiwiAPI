@@ -25,19 +25,16 @@ fn mg(msg: impl Into<String>) -> Fault {
 }
 
 /// `align_offset(base, over, mode)` for a known mode.
-fn align_offset(base: &Doc, over: &Doc, mode: &str) -> Res<[i64; 3]> {
+fn align_offset(base: &Doc, over: &Doc, mode: &str) -> [i64; 3] {
     match mode {
-        "corner" => Ok([0, 0, 0]),
+        "corner" => [0, 0, 0],
         "centre" => {
-            Ok([0, 1, 2].map(|i| round_half_even((base.size[i] - 1) as f64 / 2.0 - (over.size[i] - 1) as f64 / 2.0)))
+            [0, 1, 2].map(|i| round_half_even((base.size[i] - 1) as f64 / 2.0 - (over.size[i] - 1) as f64 / 2.0))
         }
-        _ => match (codec::attachment(base), codec::attachment(over)) {
-            (Some(a), Some(b)) => Ok([a[0] - b[0], a[1] - b[1], a[2] - b[2]]),
-            _ => Err(mg(
-                "Lining up the attachment points needs both models to have one, and at least one of these doesn't \
-                 (older v3/v4 blueprints don't store one). Line up the centres or the corners instead.",
-            )),
-        },
+        _ => {
+            let (a, b) = (codec::attachment(base), codec::attachment(over));
+            [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+        }
     }
 }
 
@@ -71,6 +68,7 @@ pub fn flatten(docs: &[Layer], anchor: usize) -> Res<(Doc, Value)> {
     let mut placements: Vec<[i64; 3]> = Vec::new();
     let mut at: HashMap<[i64; 3], usize> = HashMap::new();
     let mut cells: Vec<Voxel> = Vec::new();
+    let mut owner: Vec<usize> = Vec::new();
     let mut hidden = 0i64;
     for (i, layer) in docs.iter().enumerate() {
         if layer.doc.voxels.is_empty() {
@@ -82,7 +80,7 @@ pub fn flatten(docs: &[Layer], anchor: usize) -> Res<(Doc, Value)> {
             if !ALIGN_MODES.iter().any(|(m, _)| *m == layer.mode) {
                 return Err(mg(format!("Unknown alignment: {}.", layer.mode)));
             }
-            let a = align_offset(base, &layer.doc, &layer.mode)?;
+            let a = align_offset(base, &layer.doc, &layer.mode);
             [a[0] + layer.offset[0], a[1] + layer.offset[1], a[2] + layer.offset[2]]
         };
         placements.push(t);
@@ -93,10 +91,12 @@ pub fn flatten(docs: &[Layer], anchor: usize) -> Res<(Doc, Value)> {
                 Some(&j) => {
                     hidden += 1;
                     cells[j] = moved;
+                    owner[j] = i;
                 }
                 None => {
                     at.insert(key, cells.len());
                     cells.push(moved);
+                    owner.push(i);
                 }
             }
         }
@@ -112,10 +112,14 @@ pub fn flatten(docs: &[Layer], anchor: usize) -> Res<(Doc, Value)> {
         top.max(base.size[k] + shift[k])
     });
 
-    let (entity, note) = merge_entities(anchor, docs, &placements, shift);
-    let attach = codec::attachment(base).map(|a| [a[0] + shift[0], a[1] + shift[1], a[2] + shift[2]]);
-    let (pos, offset) = transform::reorigin(base, attach, size);
-    let merged = Doc { version: base.version, size, pos, voxels, entity, offset };
+    let visible = |cell: &[i64; 3], layer: usize| at.get(cell).is_some_and(|&j| owner[j] == layer);
+    let (entity, note) = merge_entities(anchor, docs, &placements, shift, visible)?;
+    let a = codec::attachment(base);
+    let attach = [a[0] + shift[0], a[1] + shift[1], a[2] + shift[2]];
+    // v3 has no room for placed objects.
+    let version = if base.version == 3 && codec::entity_count(&entity) > 0 { 5 } else { base.version };
+    let (pos, offset) = transform::reorigin(version, attach);
+    let merged = Doc { version, size, pos, voxels, entity, offset };
     let summary = json!({
         "voxels": merged.voxels.len(),
         "from_base": base.voxels.len(),
@@ -131,34 +135,42 @@ pub fn flatten(docs: &[Layer], anchor: usize) -> Res<(Doc, Value)> {
     Ok((merged, summary))
 }
 
-fn merge_entities(anchor: usize, docs: &[Layer], placed: &[[i64; 3]], shift: [i64; 3]) -> (Vec<u8>, String) {
-    let anchor_blob = docs[anchor].doc.entity.clone();
-    let reads: Vec<_> = docs.iter().map(|d| codec::read_entity_records(&d.doc.entity)).collect();
-    if reads.iter().any(Option::is_none) {
-        return (
-            anchor_blob,
+/// Every layer's placed objects whose own voxel came through, moved into the flattened grid.
+fn merge_entities(
+    anchor: usize,
+    docs: &[Layer],
+    placed: &[[i64; 3]],
+    shift: [i64; 3],
+    visible: impl Fn(&[i64; 3], usize) -> bool,
+) -> Res<(Vec<u8>, String)> {
+    let reads: Option<Vec<_>> = docs.iter().map(|d| codec::read_entity_records(&d.doc.entity)).collect();
+    let Some(reads) = reads else {
+        let (kept, _) = transform::drop_entities(&docs[anchor].doc.entity, |cell| !visible(cell, anchor))?;
+        return Ok((
+            transform::translate_entities(&kept, shift)?,
             "the placed objects couldn't be read on one of the models, so only the anchor's were kept".into(),
-        );
-    }
-    let reads: Vec<_> = reads.into_iter().flatten().collect();
+        ));
+    };
     let tail = reads[anchor].1.clone();
     let mut out: Vec<codec::Record> = Vec::new();
     let mut carried = 0usize;
     for (i, ((recs, _), t)) in reads.into_iter().zip(placed).enumerate() {
-        if i != anchor {
-            carried += recs.len();
+        for (x, y, z, sub) in recs {
+            let to = [x + t[0], y + t[1], z + t[2]];
+            if !visible(&to, i) {
+                continue;
+            }
+            carried += usize::from(i != anchor);
+            out.push((to[0] + shift[0], to[1] + shift[1], to[2] + shift[2], sub));
         }
-        out.extend(
-            recs.into_iter().map(|(x, y, z, sub)| (x + t[0] + shift[0], y + t[1] + shift[1], z + t[2] + shift[2], sub)),
-        );
     }
-    if out.is_empty() {
-        return (anchor_blob, String::new());
+    if out.is_empty() && tail.is_empty() {
+        return Ok((Vec::new(), String::new()));
     }
     let note = if carried > 0 {
         format!("{carried} placed object{} came across too", if carried != 1 { "s" } else { "" })
     } else {
         String::new()
     };
-    (codec::write_entity_records(&out, &tail), note)
+    Ok((codec::write_entity_records(&out, &tail), note))
 }
