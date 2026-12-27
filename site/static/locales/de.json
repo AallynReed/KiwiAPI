@@ -274,7 +274,6 @@
   "Files differ but no hunks were produced (empty result).": "Dateien unterscheiden sich, aber keine Hunks erzeugt (leeres Ergebnis).",
   "Fill in a path, pick two versions, then press Compare. Text files are diffed inline; binaries show their size and content hash on each side.": "Pfad eintragen, zwei Versionen auswählen und auf Vergleichen klicken. Textdateien werden inline differenziert; Binärdateien zeigen Größe und Inhalts-Hash beider Seiten.",
   "Fill in the mod title, author, and a preview image.": "Trage Modtitel, Autor und ein Vorschaubild ein.",
-  "Filter boards…": "Listen filtern…",
   "Filter by stat, ability, mastery, designer, category": "Nach Wert, Fähigkeit, Meisterschaft, Designer, Kategorie filtern",
   "Filter children…": "Unterelemente filtern…",
   "Find hidden content": "Versteckte Inhalte finden",
@@ -3723,5 +3722,8 @@
   "Loyalty points": "Treuepunkte",
   "Release date": "Erscheinungsdatum",
   "Platforms": "Plattformen",
-  "Other currencies": "Andere Währungen"
+  "Other currencies": "Andere Währungen",
+  "Search all boards…": "Alle Listen durchsuchen…",
+  "Weekly Contests": "Wöchentliche Wettbewerbe",
+  "Daily Contests": "Tägliche Wettbewerbe"
 }

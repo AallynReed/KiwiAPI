@@ -230,7 +230,6 @@ h1, h2, h3 { letter-spacing: -.02em; }
 .lb-ph-latest-label,
 .lb-mobile-prefix,
 .lb-category,
-.lb-board .lb-name-pill,
 .lb-entries-table .lb-th,
 .lb-player-dupe-title,
 .legal-toc h2,
@@ -322,10 +321,8 @@ h1, h2, h3 { letter-spacing: -.02em; }
 .lcg-table th::first-letter { text-transform: uppercase; }
 
 /* Text that arrives in capitals (board-name suffixes, search result kinds). */
-.lb-board .lb-name-pill,
 .ss-row-badge,
 .srch-res-badge { text-transform: lowercase; letter-spacing: normal; }
-.lb-board .lb-name-pill::first-letter,
 .ss-row-badge::first-letter,
 .srch-res-badge::first-letter { text-transform: uppercase; }
 

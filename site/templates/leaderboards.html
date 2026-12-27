@@ -179,7 +179,10 @@
                 </div>
             </div>
 
-            <!-- Two-pane: sidebar of boards (search + categorised) on
+            <!-- Filled by leaderboards.js: one button per category, in the game's order. -->
+            <nav class="lb-cats" id="lb-cats" data-i18n-aria-label aria-label="Categories" hidden></nav>
+
+            <!-- Two-pane: sidebar of boards (search + category) on
                  the left, entries table for the selected board on the
                  right. Mobile collapses the sidebar to a "Choose board"
                  button that opens a slide-in panel. -->
@@ -203,7 +206,7 @@
                             <i class="fa-solid fa-magnifying-glass lb-search-icon" aria-hidden="true"></i>
                             <input type="search" id="lb-board-search"
                                    class="lb-search-input"
-                                   data-i18n-placeholder placeholder="Filter boards…"
+                                   data-i18n-placeholder placeholder="Search all boards…"
                                    autocomplete="off" spellcheck="false">
                         </span>
                     </div>

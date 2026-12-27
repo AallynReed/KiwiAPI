@@ -274,7 +274,6 @@
   "Files differ but no hunks were produced (empty result).": "Файлы отличаются, но блоки не сформированы (пустой результат).",
   "Fill in a path, pick two versions, then press Compare. Text files are diffed inline; binaries show their size and content hash on each side.": "Укажите путь, выберите две версии и нажмите «Сравнить». Текстовые файлы сравниваются построчно; бинарные показывают размер и хэш содержимого с каждой стороны.",
   "Fill in the mod title, author, and a preview image.": "Заполните название мода, автора и изображение предпросмотра.",
-  "Filter boards…": "Фильтр таблиц…",
   "Filter by stat, ability, mastery, designer, category": "Фильтр по параметру, способности, мастерству, дизайнеру, категории",
   "Filter children…": "Фильтр потомков…",
   "Find hidden content": "Находите скрытый контент",
@@ -3723,5 +3722,8 @@
   "Loyalty points": "Очки лояльности",
   "Release date": "Дата выхода",
   "Platforms": "Платформы",
-  "Other currencies": "Другие валюты"
+  "Other currencies": "Другие валюты",
+  "Search all boards…": "Поиск по всем таблицам…",
+  "Weekly Contests": "Еженедельные состязания",
+  "Daily Contests": "Ежедневные состязания"
 }

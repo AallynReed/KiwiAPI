@@ -1258,6 +1258,43 @@ button.lb-cheater-board-name.lb-cheater-board-link:hover i {
 }
 
 
+/* ─── Categories ────────────────────────────────────────────────────── */
+
+.lb-cats {
+  display: flex;
+  gap: 4px 24px;
+  margin: 18px 0 14px;
+  border-bottom: 1px solid var(--nd-line, rgba(255,255,255,.08));
+  position: relative;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.lb-cats[hidden] { display: none; }
+.lb-cats::-webkit-scrollbar { display: none; }
+.lb-cat {
+  flex: none;
+  min-height: 44px;
+  padding: 0 2px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--text-mute);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .12s ease;
+}
+.lb-cat:hover { color: var(--text); }
+.lb-cat[aria-pressed="true"] { color: var(--text); border-bottom-color: var(--accent-blue); }
+.lb-cat:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
+.lb-cat-count { margin-left: 4px; font-size: .875rem; font-weight: 400; }
+.lb-cat[aria-pressed="true"] .lb-cat-count { color: var(--accent-blue); }
+html[data-vx-tod] .lb-cat[aria-pressed="true"] { border-bottom-color: var(--accent); }
+html[data-vx-tod] .lb-cat[aria-pressed="true"] .lb-cat-count { color: var(--accent); }
+html[data-vx-tod] .lb-cat:focus-visible { outline-color: var(--accent); }
+
+
 /* ─── Layout: sidebar + entries ─────────────────────────────────────── */
 
 .lb-layout {
@@ -1427,39 +1464,10 @@ button.lb-cheater-board-name.lb-cheater-board-link:hover i {
   overflow: hidden;
   line-height: 1.3;
 }
-/* A trailing "(...)" in a board name (e.g. "(WEEKLY)", "(EXCLUDES QUESTS)")
-   is pulled out and shown as this neutral pill instead of inline text. */
-.lb-board .lb-name-pill {
-  flex-shrink: 0;
-  font-size: .58rem;
-  font-weight: 600;
-  letter-spacing: .03em;
-  text-transform: uppercase;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--nd-fill-2, rgba(255,255,255,.08));
-  color: var(--text-mute);
-  white-space: nowrap;
-}
 
-/* ── Contest cadence accents (sidebar) ──────────────────────────────
-   Mirrors the cheaters-coverage rows: a left bar whose COLOUR is the
-   cadence (weekly = purple, daily = blue), a soft bleed at rest, and the
-   contest tag recoloured to match. The accent survives hover/active
-   (box-shadow), the bleed only shows at rest so it doesn't fight them. */
-.lb-board.contest-weekly { box-shadow: inset 3px 0 0 var(--cov-weekly, var(--accent-purple)); }
-.lb-board.contest-daily  { box-shadow: inset 3px 0 0 var(--cov-daily, var(--accent-blue)); }
-.lb-board.contest-weekly:not(.active):not(:hover) {
-  background: linear-gradient(90deg, var(--nd-purple-bg, rgba(199,155,255,.08)), transparent 42%);
-}
-.lb-board.contest-daily:not(.active):not(:hover) {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent-cyan, #4cc9f0) 8%, transparent), transparent 42%);
-}
-/* Virtual contest tab headers tinted to match their boards' cadence. */
-.lb-category.contest-weekly .lb-category-name,
-.lb-category.contest-weekly .lb-category-caret { color: var(--accent-purple); }
-.lb-category.contest-daily .lb-category-name,
-.lb-category.contest-daily .lb-category-caret { color: var(--accent-blue); }
+.lb-board-text { flex: 1; min-width: 0; }
+.lb-board-sub { display: block; font-size: .875rem; color: var(--text-mute); }
+.lb-board span.lb-board-icon { background: none; }
 
 .lb-board-empty {
   padding: 20px 14px;
@@ -1808,7 +1816,6 @@ button.lb-cheater-board-name.lb-cheater-board-link:hover i {
   /* Sub-10px labels in the board sidebar. Below ~11px these stop being
      readable at arm's length on a phone; nudge them back over the floor. */
   .lb-category-count { font-size: .72rem; }
-  .lb-name-pill { font-size: .68rem; }
 }
 
 
@@ -2074,10 +2081,10 @@ html[data-vx-tod] :is(.lb-toolbar-label, .lb-day-meta, .lb-tab-badge, .lb-cheate
   .lb-cheaters-coverage-count, .lb-cov-stat-label, .lb-cov-group-head, .lb-cov-group-count, .lb-cov-row-meta,
   .lb-cov-skipped-head, .lb-cov-skipped-count, .lb-player-close, .lb-aliases-title, .lb-ph-latest-label,
   .lb-ph-latest-count, .lb-mobile-prefix, .lb-category-count, .lb-score-note, .lb-delta, .lb-day-date,
-  .lb-name-pill, .lb-chart-caption, .lb-chart-meta, .lb-chart-tooltip, .lb-chart-tooltip-when,
+  .lb-chart-caption, .lb-chart-meta, .lb-chart-tooltip, .lb-chart-tooltip-when,
   .lb-chart-empty,
   .lb-player-dupe-title),
-html[data-vx-tod] :is(.lb-ph-tile .lb-ph-rank, .lb-board .lb-name-pill, .lb-entries-table .lb-th, .lb-delta.new) { font-size: .875rem; }
+html[data-vx-tod] :is(.lb-ph-tile .lb-ph-rank, .lb-entries-table .lb-th, .lb-delta.new) { font-size: .875rem; }
 
 html[data-vx-tod] .lb-chart .lb-chart-axis-label { font-size: 14px; }
 
@@ -2089,7 +2096,6 @@ html[data-vx-tod] :is(.lb-toolbar-label, .lb-cheaters-filter-label, .lb-evidence
   .lb-cluster-sig, .lb-cov-stat-label, .lb-cov-group-head, .lb-cov-skipped-head, .lb-aliases-title,
   .lb-ph-latest-label, .lb-mobile-prefix, .lb-player-dupe-title),
 html[data-vx-tod] .lb-entries-table .lb-th,
-html[data-vx-tod] .lb-board .lb-name-pill,
 html[data-vx-tod] .lb-delta.new { text-transform: none; letter-spacing: 0; font-weight: 600; }
 html[data-vx-tod] :is(.lb-tab-badge, .lb-cheaters-count, .lb-cheaters-filter-value, .lb-cheaters-filter-hint,
   .lb-confidence, .lb-stat-pill,
@@ -2145,10 +2151,7 @@ html[data-vx-tod] .lb-board {
   border-radius: 8px;
   font-size: 1rem;
 }
-html[data-vx-tod] .lb-board:is(.contest-weekly, .contest-daily) { box-shadow: none; }
-html[data-vx-tod] .lb-board:is(.contest-weekly, .contest-daily):not(.active):not(:hover) { background: none; }
 html[data-vx-tod] .lb-board.active { background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 600; }
-html[data-vx-tod] .lb-board .lb-name-pill { padding: 0; background: none; font-weight: 400; }
 
 html[data-vx-tod] .lb-entries-table :is(.lb-th, .lb-td) { padding: 10px 12px; }
 html[data-vx-tod] .lb-entries-table .lb-td { font-size: 1rem; }

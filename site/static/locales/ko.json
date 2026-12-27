@@ -488,7 +488,6 @@
   "Files differ but no hunks were produced (empty result).": "파일은 다르지만 변경 구간이 생성되지 않았습니다 (결과 없음).",
   "Fill in a path, pick two versions, then press Compare. Text files are diffed inline; binaries show their size and content hash on each side.": "경로를 입력하고 두 버전을 선택한 다음 비교를 누르세요. 텍스트 파일은 인라인으로 비교되고, 바이너리 파일은 양쪽의 크기와 콘텐츠 해시를 보여줍니다.",
   "Fill in the mod title, author, and a preview image.": "모드 제목, 제작자, 미리보기 이미지를 입력하세요.",
-  "Filter boards…": "순위표 필터링…",
   "Filter by stat, ability, mastery, designer, category": "스탯, 능력, 마스터리, 디자이너, 카테고리로 필터링",
   "Filter children…": "하위 항목 필터링…",
   "Find hidden content": "숨겨진 콘텐츠 찾기",
@@ -3723,5 +3722,8 @@
   "Loyalty points": "로열티 포인트",
   "Release date": "출시일",
   "Platforms": "플랫폼",
-  "Other currencies": "다른 통화"
+  "Other currencies": "다른 통화",
+  "Search all boards…": "모든 순위표 검색…",
+  "Weekly Contests": "주간 대회",
+  "Daily Contests": "일일 대회"
 }

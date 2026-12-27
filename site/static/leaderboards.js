@@ -70,23 +70,10 @@
     try { localStorage.setItem(CLUSTERS_MIN_KEY, String(v)); } catch (_) {}
   }
 
-  // Same TDZ note as readMinConfidence: declared above ``state`` so
-  // its initial-value call doesn't hit an unset binding. Stores the
-  // set of category names the user has collapsed; everything missing
-  // from the set stays expanded.
-  const COLLAPSED_CATS_KEY = 'btt_lb_collapsed_cats';
-  function readCollapsedCategories() {
-    try {
-      const raw = localStorage.getItem(COLLAPSED_CATS_KEY);
-      if (!raw) return new Set();
-      const arr = JSON.parse(raw);
-      return new Set(Array.isArray(arr) ? arr.map(String) : []);
-    } catch (_) { return new Set(); }
-  }
-  function writeCollapsedCategories(set) {
-    try {
-      localStorage.setItem(COLLAPSED_CATS_KEY, JSON.stringify([...set]));
-    } catch (_) {}
+  // The category tab last opened. Declared above `state`, like the keys before it.
+  const CATEGORY_KEY = 'btt_lb_category';
+  function readCategory() {
+    try { return localStorage.getItem(CATEGORY_KEY) || 'META'; } catch (_) { return 'META'; }
   }
 
   const state = {
@@ -115,14 +102,11 @@
     boardChart: null,            // {uuid, data} - cached so resize/lang re-renders don't refetch
     playerChart: null,           // {name, data} - same idea for the per-player chart
     player: null,                // currently-open player name (mirrored into the URL hash for sharing)
-    // Categories the user has manually collapsed. Persisted to
-    // localStorage so the preference survives reloads. A category
-    // missing from the set is treated as expanded (the friendly
-    // default - first-time visitors see all boards).
-    collapsedCategories: readCollapsedCategories(),
+    category: readCategory(),
+    gameOrder: null,        // {cats, boards}: place of each category and board in the game's list
     // Player-history panel: which category sections the user has collapsed.
     // In-memory only (the panel is transient - opens on a search), so it
-    // resets on reload; independent of the sidebar's collapsedCategories.
+    // resets on reload.
     phCollapsedCats: new Set(),
   };
 
@@ -172,6 +156,7 @@
   const $paneDuplicates = document.getElementById('lb-pane-duplicates');
   const $boardSearch = document.getElementById('lb-board-search');
   const $boardList = document.getElementById('lb-board-list');
+  const $cats = document.getElementById('lb-cats');
   const $entriesTitle = document.getElementById('lb-entries-title');
   const $entriesMeta = document.getElementById('lb-entries-meta');
   const $entriesBody = document.getElementById('lb-entries-body');
@@ -1380,6 +1365,7 @@
     try {
       const data = await fetchJSONAuth(`/site/leaderboards/boards?created_at=${state.anchor}`);
       const fresh = data.items || [];
+      await loadGameOrder();
       state.boards = fresh;
       if (hadBoards) resetEntries();   // clear the now-stale entries pane
     } catch (err) {
@@ -1411,120 +1397,110 @@
     return m ? { base: m[1], pill: m[2] } : { base: name || '', pill: null };
   }
 
+  // The game's own category and board order. Without it the server's order stays.
+  async function loadGameOrder() {
+    if (state.gameOrder) return;
+    try {
+      const res = await fetch('/gamedata/leaderboards.json');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const { categories } = await res.json();
+      const cats = new Map(), boards = new Map();
+      for (const c of categories) {
+        cats.set(c.name, cats.size);
+        for (const id of c.boards) if (!boards.has(id)) boards.set(id, boards.size);
+      }
+      state.gameOrder = { cats, boards };
+    } catch (err) {
+      console.warn('[leaderboards] game order failed', err);
+    }
+  }
+
+  function byGameOrder(kind, key) {
+    const at = (x) => state.gameOrder?.[kind].get(key(x)) ?? Infinity;
+    return (a, b) => { const x = at(a), y = at(b); return x === y ? 0 : x - y; };
+  }
+
+  // Contests re-list boards that also sit in their own category, as in the game.
+  const CONTEST_TABS = { daily: 'Daily Contests', weekly: 'Weekly Contests' };
+  function boardCategories() {
+    const boards = [...state.boards].sort(byGameOrder('boards', (b) => b.uuid));
+    const out = new Map();
+    for (const [kind, label] of Object.entries(CONTEST_TABS)) {
+      const hits = boards.filter((b) => b.contest_type === kind);
+      if (hits.length) out.set(label, hits);
+    }
+    const names = [...new Set(state.boards.map((b) => b.category || 'Other'))]
+      .sort(byGameOrder('cats', (n) => n));
+    for (const name of names) out.set(name, boards.filter((b) => (b.category || 'Other') === name));
+    return out;
+  }
+
   function renderBoardList() {
     if (!state.boards.length) {
+      $cats.hidden = true;
       $boardList.innerHTML = `<p class="lb-board-empty" data-i18n>No boards for this capture.</p>`;
       rerunI18n();
       return;
     }
-    const filter = state.boardFilter.toLowerCase();
-    const visible = filter
-      ? state.boards.filter((b) =>
-          b.name.toLowerCase().includes(filter) ||
-          (b.category || '').toLowerCase().includes(filter))
-      : state.boards;
+    const cats = boardCategories();
+    if (!cats.has(state.category)) state.category = cats.keys().next().value;
 
-    if (!visible.length) {
+    const filter = state.boardFilter.trim().toLowerCase();
+    $cats.hidden = false;
+    $cats.innerHTML = [...cats].map(([name, boards]) => `
+      <button type="button" class="lb-cat" data-cat="${esc(name)}"
+              aria-pressed="${!filter && name === state.category}">
+        ${esc(categoryLabel(name))} <span class="lb-cat-count">${boards.length}</span>
+      </button>`).join('');
+
+    let boards = cats.get(state.category);
+    if (filter) {
+      const seen = new Set();
+      boards = [...cats.values()].flat().filter((b) => !seen.has(b.uuid) && seen.add(b.uuid)
+        && (b.name.toLowerCase().includes(filter) || (b.category || '').toLowerCase().includes(filter)));
+    }
+    if (!boards.length) {
       $boardList.innerHTML = `<p class="lb-board-empty" data-i18n>No boards match your filter.</p>`;
       rerunI18n();
       return;
     }
 
-    // Group by category, preserve server-side ordering within each. The two
-    // contest groups are VIRTUAL tabs pinned to the top: they re-list the
-    // boards running as a contest this capture (each board still appears under
-    // its real category below), so "what's a contest right now" is visible at a
-    // glance instead of buried across categories.
-    const groups = new Map();
-    const weeklyContests = visible.filter((b) => b.contest_type === 'weekly');
-    const dailyContests = visible.filter((b) => b.contest_type === 'daily');
-    if (weeklyContests.length) groups.set('Weekly Contests', weeklyContests);
-    if (dailyContests.length) groups.set('Daily Contests', dailyContests);
-    for (const b of visible) {
-      const cat = b.category || 'Other';
-      if (!groups.has(cat)) groups.set(cat, []);
-      groups.get(cat).push(b);
-    }
-
-    // When the user is filtering by text, override their collapsed
-    // preferences and show every matching group expanded - otherwise a
-    // remembered-collapsed category could hide the match the user is
-    // explicitly searching for. The persisted set is left untouched so
-    // clearing the filter restores the user's original layout.
-    const filterActive = filter.length > 0;
-    const selectedCat = state.boards
-      .find((b) => b.uuid === state.selectedUuid)?.category || null;
-
-    const html = [];
-    for (const [cat, boards] of groups) {
-      // The category that holds the currently-selected board is always
-      // expanded so the active item never hides behind a collapsed
-      // header (which would look like the selection got lost).
-      const collapsed = !filterActive
-        && cat !== selectedCat
-        && state.collapsedCategories.has(cat);
-      const catKey = String(cat);
-      // Virtual contest tabs get a cadence-coloured header (weekly = purple,
-      // daily = blue) and a translatable label; real categories pass through.
-      const contestKind = cat === 'Weekly Contests' ? 'weekly'
-        : cat === 'Daily Contests' ? 'daily' : '';
-      const catLabel = contestKind ? t(cat) : cat;
-      html.push(`
-        <div class="lb-category-group" data-category="${esc(catKey)}"
-             data-collapsed="${collapsed ? 'true' : 'false'}">
-          <button type="button" class="lb-category${contestKind ? ' contest-' + contestKind : ''}"
-                  aria-expanded="${collapsed ? 'false' : 'true'}"
-                  data-cat="${esc(catKey)}">
-            <i class="fa-solid fa-chevron-down lb-category-caret" aria-hidden="true"></i>
-            <span class="lb-category-name">${esc(catLabel)}</span>
-            <span class="lb-category-count">${boards.length}</span>
-          </button>
-          <div class="lb-category-body">`);
-      for (const b of boards) {
-        const isActive = b.uuid === state.selectedUuid;
-        const { base, pill } = splitBoardName(b.name);
-        const namePill = pill ? `<span class="lb-name-pill">${esc(pill)}</span>` : '';
-        // Cadence is shown by the row's coloured accent (and the virtual
-        // "Weekly/Daily Contests" tab) - no redundant per-row text tag.
-        const contestCls = b.contest_type === 'weekly' ? ' contest-weekly'
-          : b.contest_type === 'daily' ? ' contest-daily' : '';
-        html.push(`
-          <button type="button" class="lb-board${isActive ? ' active' : ''}${contestCls}"
-                  data-uuid="${b.uuid}" title="${esc(titleizeName(b.name))}">
+    // Class boards share names across categories, so mixed lists say which one.
+    const mixed = !!filter || Object.values(CONTEST_TABS).includes(state.category);
+    $boardList.innerHTML = boards.map((b) => {
+      const { base, pill } = splitBoardName(b.name);
+      const sub = [mixed && categoryLabel(b.category || 'Other'), pill && titleizeName(pill)].filter(Boolean);
+      return `
+        <button type="button" class="lb-board${b.uuid === state.selectedUuid ? ' active' : ''}"
+                data-uuid="${b.uuid}" title="${esc(titleizeName(b.name))}">
+          ${boardIconImg(b.uuid) || '<span class="lb-board-icon" aria-hidden="true"></span>'}
+          <span class="lb-board-text">
             <span class="lb-board-name">${esc(titleizeName(base))}</span>
-            ${namePill}
-          </button>`);
-      }
-      html.push(`</div></div>`);
-    }
-    $boardList.innerHTML = html.join('');
-
-    for (const btn of $boardList.querySelectorAll('[data-uuid]')) {
-      btn.addEventListener('click', () => {
-        selectBoard(Number(btn.dataset.uuid));
-        // On mobile, close the drawer after a selection.
-        $sidebar.classList.remove('open');
-        $mobileTrigger.setAttribute('aria-expanded', 'false');
-      });
-    }
-
-    for (const head of $boardList.querySelectorAll('.lb-category[data-cat]')) {
-      head.addEventListener('click', () => toggleCategory(head.dataset.cat));
-    }
+            ${sub.length ? `<span class="lb-board-sub">${esc(sub.join(' · '))}</span>` : ''}
+          </span>
+        </button>`;
+    }).join('');
   }
 
-  function toggleCategory(cat) {
-    // Local state lives on the Set, which is also written to
-    // localStorage so the preference survives a reload. We never
-    // collapse the category that holds the active board (renderBoardList
-    // enforces this on the next pass).
-    if (state.collapsedCategories.has(cat)) {
-      state.collapsedCategories.delete(cat);
-    } else {
-      state.collapsedCategories.add(cat);
-    }
-    writeCollapsedCategories(state.collapsedCategories);
+  function categoryLabel(name) {
+    return t(titleizeName(name));
+  }
+
+  function openDrawer(open) {
+    $sidebar.classList.toggle('open', open);
+    $mobileTrigger.setAttribute('aria-expanded', String(open));
+  }
+
+  function showCategory(name) {
+    state.category = name;
+    try { localStorage.setItem(CATEGORY_KEY, name); } catch (_) {}
+    state.boardFilter = $boardSearch.value = '';
     renderBoardList();
+    const active = $boardList.querySelector('.active');
+    $boardList.scrollTop = active
+      ? active.offsetTop - $boardList.offsetTop - ($boardList.clientHeight - active.offsetHeight) / 2 : 0;
+    const tab = $cats.querySelector('[aria-pressed="true"]');
+    if (tab) $cats.scrollLeft = tab.offsetLeft - ($cats.clientWidth - tab.offsetWidth) / 2;
   }
 
   function resetEntries() {
@@ -1570,6 +1546,9 @@
     }
     scheduleHash(true);
 
+    if (board && !state.boardFilter && !boardCategories().get(state.category)?.includes(board)) {
+      showCategory(board.category || 'Other');
+    }
     // Refresh active state in sidebar.
     for (const btn of $boardList.querySelectorAll('[data-uuid]')) {
       btn.classList.toggle('active', Number(btn.dataset.uuid) === uuid);
@@ -1936,19 +1915,16 @@
       state.boards.map((b) => [b.uuid, { name: titleizeName(b.name), category: b.category || 'Other' }]),
     );
 
-    // Group the latest capture's boards by category. Boards are ordered by
-    // leaderboard id within each group, and the groups themselves by their
-    // smallest id, so the ordering is stable and id-driven throughout.
+    // Group the latest capture's boards by category. Groups and
+    // boards follow the game's order.
     const groups = new Map();
     for (const it of latest) {
       const cat = (metaByUuid.get(it.leaderboard) || {}).category || 'Other';
       if (!groups.has(cat)) groups.set(cat, []);
       groups.get(cat).push(it);
     }
-    for (const arr of groups.values()) arr.sort((a, b) => a.leaderboard - b.leaderboard);
-    const orderedCats = [...groups.keys()].sort(
-      (a, b) => groups.get(a)[0].leaderboard - groups.get(b)[0].leaderboard,
-    );
+    for (const arr of groups.values()) arr.sort(byGameOrder('boards', (it) => it.leaderboard));
+    const orderedCats = [...groups.keys()].sort(byGameOrder('cats', (n) => n));
 
     const tileFor = (it) => {
       const boardName = (metaByUuid.get(it.leaderboard) || {}).name || `Board #${it.leaderboard}`;
@@ -2035,9 +2011,20 @@
       scheduleHash(false);
     });
 
-    $mobileTrigger.addEventListener('click', () => {
-      const open = $sidebar.classList.toggle('open');
-      $mobileTrigger.setAttribute('aria-expanded', String(open));
+    $mobileTrigger.addEventListener('click', () => openDrawer(!$sidebar.classList.contains('open')));
+    $cats.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-cat]');
+      if (!btn) return;
+      const name = btn.dataset.cat;
+      showCategory(name);
+      openDrawer(true);
+      $cats.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+    });
+    $boardList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-uuid]');
+      if (!btn) return;
+      selectBoard(Number(btn.dataset.uuid));
+      openDrawer(false);
     });
 
     // Tab strip - switch + lazy-load each tab's payload on first activation.

@@ -274,7 +274,6 @@
   "Files differ but no hunks were produced (empty result).": "ファイルは異なりますが、ハンクは生成されませんでした（結果は空）。",
   "Fill in a path, pick two versions, then press Compare. Text files are diffed inline; binaries show their size and content hash on each side.": "パスを入力し、2つのバージョンを選択して「比較」を押します。テキストファイルはインラインで差分表示され、バイナリは各側のサイズとコンテンツハッシュを表示します。",
   "Fill in the mod title, author, and a preview image.": "MODのタイトル、作者、プレビュー画像を入力します。",
-  "Filter boards…": "ボードを絞り込み…",
   "Filter by stat, ability, mastery, designer, category": "ステータス、アビリティ、マスタリー、デザイナー、カテゴリでフィルター",
   "Filter children…": "子要素を絞り込む…",
   "Find hidden content": "隠れたコンテンツを見つける",
@@ -3723,5 +3722,8 @@
   "Loyalty points": "ロイヤルティポイント",
   "Release date": "発売日",
   "Platforms": "プラットフォーム",
-  "Other currencies": "その他の通貨"
+  "Other currencies": "その他の通貨",
+  "Search all boards…": "すべてのボードを検索…",
+  "Weekly Contests": "週間コンテスト",
+  "Daily Contests": "デイリーコンテスト"
 }

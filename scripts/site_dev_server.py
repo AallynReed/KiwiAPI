@@ -1777,8 +1777,9 @@ class Handler(SimpleHTTPRequestHandler):
         # Static. Templates reference the minified bundles (built by deploy.sh),
         # which don't exist locally for brand-new pages. Fall back to the
         # unminified source so local preview works without running the minifier.
-        if path in ("/gamedata/pvp.json", "/gamedata/gem_upgrades.json", "/gamedata/gear.json"):
-            return self._send_file(ROOT / "app" / "trove" / "gamedata" / path.rsplit("/", 1)[-1], "application/json")
+        if path in ("/gamedata/pvp.json", "/gamedata/gem_upgrades.json", "/gamedata/gear.json",
+                    "/gamedata/leaderboards.json"):
+            return self._send_file(ROOT / "assets" / "gamedata" / path.rsplit("/", 1)[-1], "application/json")
 
         if path.startswith("/static/"):
             rel = path[len("/static/"):]

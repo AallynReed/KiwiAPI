@@ -274,7 +274,6 @@
   "Files differ but no hunks were produced (empty result).": "文件不同但未生成差异块（结果为空）。",
   "Fill in a path, pick two versions, then press Compare. Text files are diffed inline; binaries show their size and content hash on each side.": "填入路径，选择两个版本，然后点击对比。文本文件会内联展示差异；二进制文件会显示两侧的大小与内容哈希。",
   "Fill in the mod title, author, and a preview image.": "填入模块标题、作者与预览图片。",
-  "Filter boards…": "筛选榜单…",
   "Filter by stat, ability, mastery, designer, category": "按属性、技能、精通、设计师、类别筛选",
   "Filter children…": "筛选子项…",
   "Find hidden content": "找出隐藏内容",
@@ -3724,5 +3723,8 @@
   "Loyalty points": "忠诚点数",
   "Release date": "发布日期",
   "Platforms": "平台",
-  "Other currencies": "其他货币"
+  "Other currencies": "其他货币",
+  "Search all boards…": "搜索所有榜单…",
+  "Weekly Contests": "每周竞赛",
+  "Daily Contests": "每日竞赛"
 }
