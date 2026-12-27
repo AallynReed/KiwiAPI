@@ -6,7 +6,7 @@
 
    Voxel payload (from /site/mods/releases/<id>/blueprint?path=...):
      { count, size:[sx,sy,sz], x:[], y:[], z:[], rgb:[], kind:[], level:[] }
-   kind: 0 solid · 1 glass · 2 glow · 3 glow-glass
+   kind: 0 solid · 1 glass · 2 glow · 3 glow-glass · 4 liquid · 5 not drawn in game
 
    Public API: window.BlueprintViewer.open({ url, title, fetchInit })      -- modal
                window.BlueprintViewer.mount(el, { url, onMeta, fetchInit }) -- inline (embed page)

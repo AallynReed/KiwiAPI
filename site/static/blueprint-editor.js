@@ -27,7 +27,7 @@
   var state = {
     file: null,          // the File the visitor opened; posted back on save
     data: null,          // inspect payload (arrays are the render source of truth)
-    base: null,          // pristine rgb/type/w, straight from the file
+    base: null,          // pristine rgb/type/w and look, straight from the file
     origin: [],          // row -> index in the file, or -1 if the user placed it
     history: [],         // one array of before-states per action, for undo
     redo: [],            // undone actions, same shape, waiting to be put back
@@ -607,17 +607,22 @@
   // ---- editing ------------------------------------------------------------ //
 
   /* Recompute the render arrays for one voxel from its current (type, w, rgb).
-     This mirrors `material_for` on the server: the viewer needs to know a voxel is
+     This mirrors `kinds::look` on the server: the viewer needs to know a voxel is
      glass at 50% before the file is ever saved, or the preview would lie. */
   function reshade(i, payload) {
     var d = payload || state.data;
     var t = d.type[i], w = d.w[i];
     var glass = (t === 18 || t === 54 || t === 56);
     var glow = (t === 55 || t === 56);
+    // Any other material has a look of its own, which stays as it was.
+    if (!glass && !glow && t !== 21) return;
     d.kind[i] = glow ? (glass ? 3 : 2) : (glass ? 1 : 0);
-    d.level[i] = glass ? (16 + 32 * Math.max(0, Math.min(w, 7))) : 255;
-    d.spec[i] = (d.kind[i] === 0) ? Math.max(0, Math.min(w, 7)) : 0;
+    d.level[i] = glass ? (16 + 32 * (w & 7)) : 255;
+    d.spec[i] = (d.kind[i] === 0) ? (w & 7) : 0;
   }
+
+  function lookOf(d, i) { return [d.kind[i], d.level[i], d.spec[i]]; }
+  function setLook(d, i, look) { d.kind[i] = look[0]; d.level[i] = look[1]; d.spec[i] = look[2]; }
 
   /* Apply a change to one voxel, recording what it was so undo can put it back.
      Returns false when nothing could be applied.
@@ -636,7 +641,7 @@
     var canMaterial = wantsMaterial && d.edit[i];
     if (!canColour && !canMaterial) return false;
 
-    batch.push({ index: i, rgb: d.rgb[i], type: d.type[i], w: d.w[i], live: d.live[i] });
+    batch.push({ index: i, rgb: d.rgb[i], type: d.type[i], w: d.w[i], live: d.live[i], look: lookOf(d, i) });
     if (canColour) d.rgb[i] = change.rgb;
     if (canMaterial) { d.type[i] = change.type; d.w[i] = change.w; }
     reshade(i);
@@ -649,7 +654,7 @@
   function eraseVoxel(i, batch) {
     var d = state.data;
     if (!d.live[i]) return false;
-    batch.push({ index: i, rgb: d.rgb[i], type: d.type[i], w: d.w[i], live: 1 });
+    batch.push({ index: i, rgb: d.rgb[i], type: d.type[i], w: d.w[i], live: 1, look: lookOf(d, i) });
     d.live[i] = 0;
     return true;
   }
@@ -661,7 +666,7 @@
     var d = state.data;
     for (var i = 0; i < d.count; i++) {
       if (d.x[i] === x && d.y[i] === y && d.z[i] === z) {
-        batch.push({ index: i, rgb: d.rgb[i], type: d.type[i], w: d.w[i], live: d.live[i] });
+        batch.push({ index: i, rgb: d.rgb[i], type: d.type[i], w: d.w[i], live: d.live[i], look: lookOf(d, i) });
         d.live[i] = 1;
         d.rgb[i] = state.paint.rgb;
         d.type[i] = state.paint.type;
@@ -694,7 +699,7 @@
     var key = v.x + ',' + v.y + ',' + v.z;
     var i = state.index.get(key);
     if (i !== undefined) {
-      batch.push({ index: i, rgb: d.rgb[i], type: d.type[i], w: d.w[i], live: d.live[i] });
+      batch.push({ index: i, rgb: d.rgb[i], type: d.type[i], w: d.w[i], live: d.live[i], look: lookOf(d, i) });
       d.live[i] = 1; d.rgb[i] = v.rgb; d.type[i] = v.type; d.w[i] = v.w;
       reshade(i);
       return i;
@@ -1084,7 +1089,7 @@
     var d = docu.payload;
     return batch.map(function (rec) {
       var i = rec.index;
-      return { index: i, rgb: d.rgb[i], type: d.type[i], w: d.w[i], live: d.live[i] };
+      return { index: i, rgb: d.rgb[i], type: d.type[i], w: d.w[i], live: d.live[i], look: lookOf(d, i) };
     });
   }
 
@@ -1126,7 +1131,7 @@
         continue;
       }
       d.rgb[i] = rec.rgb; d.type[i] = rec.type; d.w[i] = rec.w; d.live[i] = rec.live;
-      reshade(i, d);
+      setLook(d, i, rec.look);
     }
     clearThumb(docu);
     // Undoing a part you are not looking at still has to redraw it - it is on screen as
@@ -1155,7 +1160,7 @@
       if (orig < 0) { d.live[i] = 0; continue; }     // drop everything user-placed
       d.rgb[i] = b.rgb[orig]; d.type[i] = b.type[orig]; d.w[i] = b.w[orig];
       d.live[i] = 1;
-      reshade(i);
+      setLook(d, i, lookOf(b, orig));
     }
     // In place: the document owns these arrays and `state` only aliases them, so
     // reassigning here would leave the part holding the stack we just threw away.
@@ -1405,7 +1410,8 @@
       id: 'D' + (state.docSeq++),
       file: file,
       payload: payload,
-      base: { rgb: payload.rgb.slice(), type: payload.type.slice(), w: payload.w.slice() },
+      base: { rgb: payload.rgb.slice(), type: payload.type.slice(), w: payload.w.slice(),
+        kind: payload.kind.slice(), level: payload.level.slice(), spec: payload.spec.slice() },
       origin: origin,
       history: [],
       redo: [],
@@ -3348,7 +3354,7 @@
     if (s.procedural) {
       notes.push(s.procedural.toLocaleString() + ' voxel'
         + (s.procedural === 1 ? ' is' : 's are') + ' coloured by the game at runtime'
-        + ' (terrain and the like), so repainting them here would have no effect in game.');
+        + ' (terrain, liquids and the like), so repainting them here would have no effect in game.');
     }
     var other = s.locked - s.placeholders;
     if (other > 0) {
@@ -3357,7 +3363,7 @@
     }
     if (s.entities) {
       notes.push(s.entities.toLocaleString() + ' placed object'
-        + (s.entities === 1 ? '' : 's') + ' travel with the model untouched.');
+        + (s.entities === 1 ? '' : 's') + ' stay on their voxels, and go only if those do.');
     }
     // The attachment point is where the game grips or seats the model. It is usually
     // OUTSIDE the model for a hat or mask (that gap is the head), which looks wrong
@@ -3369,9 +3375,6 @@
       notes.push('Attaches at ' + a.join(', ') + (outside
         ? ' — outside the model, which is right for a hat or mask: the gap is where the head goes.'
         : ' — the pink marker in the view, where the game grips it.'));
-    } else if (state.data.version !== 5) {
-      notes.push('This is an older blueprint (v' + state.data.version + '), which stores no '
-        + 'attachment point, so there is none to show.');
     }
     var box = $('bpe-notes');
     box.innerHTML = notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('');

@@ -97,6 +97,7 @@
       data = next;
       disposeMeshes();
       meshes = window.VoxelMesh.build(THREE, data, {
+        undrawn: true,
         brdfUrl: opts.brdfUrl,
         lightDir: [0.7, 1.0, 0.55],
         onReady: function () { request(); },
@@ -293,6 +294,7 @@
       opts2 = opts2 || {};
       var group = new THREE.Group();
       var built = window.VoxelMesh.build(THREE, payload, {
+        undrawn: true,
         brdfUrl: opts.brdfUrl,
         lightDir: [0.7, 1.0, 0.55],
         onReady: function () { request(); },
