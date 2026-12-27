@@ -2,6 +2,7 @@
 //! profile,boards,series}` (`app/trove/router.py`) and the `/site` copies of
 //! history, profile and series (`app/site/router.py`).
 
+pub mod lookup;
 pub mod render;
 pub mod service;
 pub mod store;
@@ -125,16 +126,17 @@ type Scoped = RequireScope<{ LEADERBOARDS_READ }>;
 /// What each route answers once its dependencies passed.
 pub(crate) async fn v1_history_body<S: Store>(s: &S, name: &str, q: &V1HistoryQuery) -> ApiResult<String> {
     let window_start = service::hot_window_start(s).await;
-    let rows = service::player_history(s, name, q.limit, q.uuid, false, Some(window_start)).await?;
-    Ok(render::v1_history(name, &rows))
+    let who = service::who(s, name).await?;
+    let rows = service::player_history(s, &who, q.limit, q.uuid, false, Some(window_start)).await?;
+    Ok(render::v1_history(&who, &rows))
 }
 
 pub(crate) async fn v1_profile_body<S: Store>(s: &S, gd: &Gamedata, name: &str) -> ApiResult<String> {
-    render::v1_profile(&service::player_profile(s, gd, name, false).await?)
+    render::v1_profile(&service::player_profile(s, gd, service::who(s, name).await?, false).await?)
 }
 
 pub(crate) async fn v1_boards_body<S: Store>(s: &S, name: &str) -> ApiResult<String> {
-    Ok(render::v1_boards(&service::player_boards(s, name).await?))
+    Ok(render::v1_boards(&service::player_boards(s, service::who(s, name).await?).await?))
 }
 
 /// `days = min(days, hot_window_days())`, before the archive charge.
@@ -143,21 +145,22 @@ pub(crate) async fn v1_series_days<S: Store>(s: &S, q: &DaysQuery) -> i64 {
 }
 
 pub(crate) async fn v1_series_body<S: Store>(s: &S, name: &str, days: i64) -> ApiResult<String> {
-    Ok(render::v1_series(&service::player_history_series(s, name, days).await?))
+    Ok(render::v1_series(&service::player_history_series(s, service::who(s, name).await?, days).await?))
 }
 
 pub(crate) async fn site_history_body<S: Store>(s: &S, name: &str, q: &SiteHistoryQuery) -> ApiResult<String> {
     let window_start = service::now_secs(s) - 7 * 86_400;
-    let rows = service::player_history(s, name, q.limit, q.uuid, true, Some(window_start)).await?;
-    Ok(render::site_history(name, &rows))
+    let who = service::who(s, name).await?;
+    let rows = service::player_history(s, &who, q.limit, q.uuid, true, Some(window_start)).await?;
+    Ok(render::site_history(&who, &rows))
 }
 
 pub(crate) async fn site_profile_body<S: Store>(s: &S, gd: &Gamedata, name: &str) -> ApiResult<String> {
-    Ok(render::site_profile(&service::player_profile(s, gd, name, true).await?))
+    Ok(render::site_profile(&service::player_profile(s, gd, service::who(s, name).await?, true).await?))
 }
 
 pub(crate) async fn site_series_body<S: Store>(s: &S, name: &str, q: &DaysQuery) -> ApiResult<String> {
-    Ok(render::site_series(&service::player_history_series(s, name, q.days).await?))
+    Ok(render::site_series(&service::player_history_series(s, service::who(s, name).await?, q.days).await?))
 }
 
 async fn v1_history(

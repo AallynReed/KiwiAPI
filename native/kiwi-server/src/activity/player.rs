@@ -183,12 +183,10 @@ pub async fn compute(state: &AppState, late: i64, early: i64) -> anyhow::Result<
     let late_cap = store::capture(pg, late, &uuids).await?;
     let early_cap = store::capture(pg, early, &uuids).await?;
     let p = pair(&early_cap, &late_cap, &uuids);
-    let names: HashSet<String> = store::player_names(pg, &p.active).await?.into_values().collect();
 
     let now_ts = unix_now();
-    let lowered = store::lowered(names.iter().map(String::as_str));
     let recorded = async {
-        store::record_active_window(pg, late, &lowered).await?;
+        store::record_active_window(pg, late, &p.active).await?;
         store::prune_active_windows(pg, late - ACTIVE_RETENTION).await?;
         anyhow::Ok(())
     };
@@ -200,7 +198,7 @@ pub async fn compute(state: &AppState, late: i64, early: i64) -> anyhow::Result<
         early,
         boards: &player_boards,
         per_board: &p.per_board,
-        estimate: names.len() as i64,
+        estimate: p.active.len() as i64,
         early_24h,
         early_7d,
         estimate_24h: rollup(state, early_24h, late, DAY).await,
@@ -405,20 +403,9 @@ pub fn backfill_pairs(stamps_asc: &[i64], lo: i64, hi: Option<i64>) -> (Vec<Pair
     (pairs, stored)
 }
 
-async fn pair_names(
-    state: &AppState,
-    early: &Capture,
-    late: &Capture,
-    boards: &[i32],
-) -> anyhow::Result<(HashSet<String>, usize)> {
-    let p = pair(early, late, boards);
-    let names = store::player_names(state.pg(), &p.active).await?.into_values().collect();
-    Ok((names, p.boards))
-}
-
 async fn replay_rollup_24h(
     state: &AppState,
-    chain: &mut Chain<HashSet<String>>,
+    chain: &mut Chain<HashSet<i64>>,
     stamps_asc: &[i64],
     anchor: i64,
     active_floor: i64,
@@ -480,7 +467,7 @@ pub async fn backfill_history(
     let active_floor = unix_now() - ACTIVE_RETENTION;
     let (mut computed, mut failed, mut unmeasured) = (0usize, 0usize, 0usize);
     let mut prev: Option<(i64, Capture)> = None;
-    let mut chain: Chain<HashSet<String>> = Chain::new();
+    let mut chain: Chain<HashSet<i64>> = Chain::new();
     for (i, &anchor) in needed.iter().enumerate() {
         let cur = store::capture(pg, anchor, &boards).await?;
         if let Some(&early) = early_of.get(&anchor) {
@@ -493,12 +480,12 @@ pub async fn backfill_history(
                         &loaded
                     }
                 };
-                let (names, nboards) = pair_names(state, early_cap, &cur, &boards).await?;
+                let p = pair(early_cap, &cur, &boards);
                 if anchor >= active_floor {
-                    store::record_active_window(pg, anchor, &store::lowered(names.iter().map(String::as_str))).await?;
+                    store::record_active_window(pg, anchor, &p.active).await?;
                 }
-                let count = names.len();
-                calc::chain_push(&mut chain, early, anchor, names);
+                let count = p.active.len();
+                calc::chain_push(&mut chain, early, anchor, p.active.iter().copied().collect());
                 let est_24h = replay_rollup_24h(state, &mut chain, &stamps_asc, anchor, active_floor).await?;
                 if anchor >= lo {
                     store::upsert_estimate(
@@ -508,7 +495,7 @@ pub async fn backfill_history(
                             window_start: early,
                             duration_hours: py_round((anchor - early) as f64 / 3600.0, 2),
                             estimate: count as i32,
-                            boards_analyzed: nboards as i32,
+                            boards_analyzed: p.boards as i32,
                             computed_at: unix_now(),
                             estimate_24h: est_24h.map(|n| n as i32),
                         },

@@ -94,7 +94,7 @@
                 <span class="lb-tab-badge" id="lb-tab-clusters-badge" hidden>0</span>
             </button>
             {% endif %}
-            {# Possible renames: its own master switch, independent of the
+            {# Renames: its own master switch, independent of the
                anti-cheat calc. Server-gated so a disabled tab is gone on first
                paint. #}
             {% if renames_enabled | default(true) %}
@@ -102,19 +102,17 @@
                     id="lb-tab-renames" data-tab="renames"
                     aria-selected="false" aria-controls="lb-pane-renames">
                 <i class="fa-solid fa-user-pen" aria-hidden="true"></i>
-                <span data-i18n>Possible renames</span>
-                <span class="lb-tab-badge" id="lb-tab-renames-badge" hidden>0</span>
+                <span data-i18n>Renames</span>
             </button>
             {% endif %}
-            {# Possible duplicates: names that resolve to more than one player.
+            {# Shared names: names used by more than one player.
                Own master switch, server-gated like the tabs above. #}
             {% if duplicates_enabled | default(true) %}
             <button type="button" class="lb-tab" role="tab"
                     id="lb-tab-duplicates" data-tab="duplicates"
                     aria-selected="false" aria-controls="lb-pane-duplicates">
                 <i class="fa-solid fa-user-group" aria-hidden="true"></i>
-                <span data-i18n>Possible duplicates</span>
-                <span class="lb-tab-badge" id="lb-tab-duplicates-badge" hidden>0</span>
+                <span data-i18n>Shared names</span>
             </button>
             {% endif %}
         </nav>
@@ -131,6 +129,7 @@
                 <h2 class="lb-player-title">
                     <i class="fa-solid fa-user" aria-hidden="true"></i>
                     <span id="lb-player-name"></span>
+                    <span class="lb-player-uid" id="lb-player-uid"></span>
                 </h2>
                 <button type="button" class="lb-player-close" id="lb-player-close"
                         aria-label="Close player history">
@@ -138,11 +137,9 @@
                 </button>
             </div>
             <!-- Username history (renames) - injected + unhidden by leaderboards.js
-                 when the rename detector found a name change for this player. -->
+                 when this player has had another name. -->
             <div class="lb-player-aliases" id="lb-player-aliases" hidden></div>
-            <!-- Shared-name warning - injected + unhidden by leaderboards.js when
-                 this name resolves to more than one player, so the numbers below
-                 are never presented as one person's without saying so. -->
+            <!-- The other players using this name - injected + unhidden by leaderboards.js. -->
             <div class="lb-player-dupe" id="lb-player-dupe" hidden></div>
             <!-- Per-player chart: one line per board they appear on,
                  last 7 days. JS owns the contents; the outer figure
@@ -340,65 +337,26 @@
             </details>
         </section>
 
-        <!-- ═══════════════ TAB: POSSIBLE RENAMES ═══════════════
-             Reconstructed name changes. Trove has no player id, so a rename is
-             inferred when a name vanishes while a new name appears carrying the
-             same lifetime-board score fingerprint. Lazy fetch from
-             /site/leaderboards/renames; most-recent-first, own confidence
-             slider (localStorage btt_lb_renames_min). -->
+        <!-- ═══════════════ TAB: RENAMES ═══════════════ -->
         <section class="lb-tab-pane lb-cheaters lb-renames-pane" id="lb-pane-renames"
                  role="tabpanel" aria-labelledby="lb-tab-renames" hidden>
-            <div class="lb-cheaters-filter">
-                <label class="lb-cheaters-filter-label" for="lb-renames-min">
-                    <span data-i18n>Min confidence</span>
-                    <span class="lb-cheaters-filter-value" id="lb-renames-min-value">0.60</span>
-                </label>
-                <input type="range" class="lb-cheaters-filter-range"
-                       id="lb-renames-min" min="0" max="1" step="0.05" value="0.6">
-                <span class="lb-cheaters-filter-hint" id="lb-renames-filter-hint"></span>
-            </div>
-            <!-- JS owns this line (no data-i18n - it interpolates counts). -->
+            <p class="lb-clusters-blurb" data-i18n>Players who changed their name.</p>
             <p class="lb-cheaters-meta" id="lb-renames-meta">Loading…</p>
-            <p class="lb-clusters-blurb" data-i18n>When a name disappears and a new one shows up the same hour with an identical Mastery / Power Rank fingerprint, it's almost certainly the same player under a new name. Most recent first.</p>
-            <div class="lb-renames-body" id="lb-renames-body">
-                <p class="lb-cheaters-empty" data-i18n>Checking recent captures…</p>
+            <div class="lb-name-list" id="lb-renames-body"></div>
+            <div class="lb-entries-foot" id="lb-renames-foot" hidden>
+                <button type="button" class="lb-load-more" id="lb-renames-more" data-i18n>Load more</button>
             </div>
-            <details class="lb-cheaters-method">
-                <summary data-i18n>How is this computed?</summary>
-                <p data-i18n>Trove leaderboards have no permanent player id, so a rename is reconstructed from behavior. Between two captures taken within about 90 minutes of each other, we look for a name that vanished while a brand-new name appeared carrying the same scores on the lifetime boards - Trove Mastery, Geode Mastery and Power Rank, which never reset and carry over a rename unchanged. A match only counts when several of those boards line up and the old and new names are each other's single clear best match; anything ambiguous is left out rather than guessed. That reliance on never-resetting boards is also what keeps daily and weekly resets from ever looking like a rename.</p>
-            </details>
         </section>
 
-        <!-- ═══════════════ TAB: POSSIBLE DUPLICATES ═══════════════
-             Names that don't map to a single player: either Trove's own capture
-             lists the same spelling twice on one board, or two spellings differ
-             only in capitalisation and get folded together. Lazy fetch from
-             /site/leaderboards/duplicates. No confidence slider - the
-             duplication is a fact in the capture, not an inference; the filter
-             is by cause instead. -->
+        <!-- ═══════════════ TAB: SHARED NAMES ═══════════════ -->
         <section class="lb-tab-pane lb-cheaters lb-duplicates-pane" id="lb-pane-duplicates"
                  role="tabpanel" aria-labelledby="lb-tab-duplicates" hidden>
-            <div class="lb-dupe-filter" role="group" aria-label="Filter by cause">
-                <button type="button" class="lb-dupe-chip active" data-dupe-kind=""
-                        data-i18n>All</button>
-                <button type="button" class="lb-dupe-chip" data-dupe-kind="same_name"
-                        data-i18n>Listed twice</button>
-                <button type="button" class="lb-dupe-chip" data-dupe-kind="case"
-                        data-i18n>Capitalisation</button>
-            </div>
-            <!-- JS owns this line (no data-i18n - it interpolates counts). -->
+            <p class="lb-clusters-blurb" data-i18n>Names used by more than one player.</p>
             <p class="lb-cheaters-meta" id="lb-duplicates-meta">Loading…</p>
-            <p class="lb-clusters-blurb" data-i18n>Some names don't belong to just one player. When that happens, everything shown for that name - their chart, their ranks, their totals - is really two people's numbers mixed together. These are the names we've spotted it on.</p>
-            <div class="lb-duplicates-body" id="lb-duplicates-body">
-                <p class="lb-cheaters-empty" data-i18n>Checking recent captures…</p>
-            </div>
+            <div class="lb-name-list" id="lb-duplicates-body"></div>
             <div class="lb-entries-foot" id="lb-duplicates-foot" hidden>
                 <button type="button" class="lb-load-more" id="lb-duplicates-more" data-i18n>Load more</button>
             </div>
-            <details class="lb-cheaters-method">
-                <summary data-i18n>How is this computed?</summary>
-                <p data-i18n>Trove's leaderboards identify players by name only - there's no permanent id behind it. So two things can go wrong, and we check for both on every capture. The first is that the game's own leaderboard lists the exact same name twice on one board, at two different ranks with two different scores. The second is that two names differing only in capitalisation get treated as one. Either way, we separate the score lines by following each one from hour to hour, and then report whether one line has stopped moving while the other keeps climbing - which is what a leftover, abandoned leaderboard entry looks like. We never claim to know which line is the "real" player, because nothing in the data can tell us that.</p>
-            </details>
         </section>
 
         <p class="lb-source" data-i18n>

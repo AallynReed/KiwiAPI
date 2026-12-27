@@ -118,6 +118,9 @@ pub struct SiteUser {
     pub claimed_trove_name: Option<String>,
     #[serde(default)]
     pub claimed_trove_display: Option<String>,
+    /// The claimed player; `None` when the name was on no leaderboard.
+    #[serde(default)]
+    pub claimed_trove_uid: Option<i64>,
     #[serde(default)]
     pub claimed_at: Option<DateTime>,
     #[serde(default)]

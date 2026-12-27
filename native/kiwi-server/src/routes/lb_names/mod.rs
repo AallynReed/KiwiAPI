@@ -1,31 +1,27 @@
-//! Rename and duplicate-name detection for the leaderboards
-//! (`app/trove/leaderboards/{renames,duplicates}.py`): their `/v1/leaderboards`
-//! and `/site/leaderboards` routes, the backfill jobs behind them (same Redis
-//! lock and status keys as Python) and the live passes the warmer calls:
-//! [`renames::detect_latest`] and [`duplicates::detect_latest`] (see [`live`]).
+//! Name changes and names several players share: `/v1/leaderboards/{renames,
+//! duplicates}` and their `/site` copies. Both follow from player UIDs: the
+//! ingest records a rename when a UID turns up under a new name, and a shared
+//! name is one that several UIDs hold now.
 
-pub mod duplicates;
-pub mod renames;
 pub mod store;
 
 #[cfg(test)]
-mod store_tests;
-#[cfg(test)]
 mod tests;
 
-use std::sync::Mutex;
+use std::{cmp::Reverse, collections::HashSet};
 
 use axum::{
     Router,
     extract::{FromRequestParts, State},
     http::{HeaderValue, StatusCode, Uri, header, request::Parts},
     response::{IntoResponse, Response},
-    routing::{get, post},
+    routing::get,
 };
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 
+use super::lb_players::lookup::{self, Player};
 use crate::{
-    auth::{MasterIngest, Public, scopes::LEADERBOARDS_READ},
+    auth::{Public, scopes::LEADERBOARDS_READ},
     error::ApiError,
     features::{self, LeaderboardDuplicates, LeaderboardRenames, Leaderboards, RequireFeature},
     middleware::pyurl::scope_path,
@@ -33,103 +29,22 @@ use crate::{
     state::AppState,
     validation::{FromParams, Params, Query},
 };
+use store::Rename;
 
-use store::{Pg, Store};
+const CACHE: &str = "public, max-age=300";
+/// A player who hasn't gained score for this long counts as idle.
+const ACTIVE_SECONDS: i64 = 7 * 86_400;
 
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/v1/leaderboards/renames", get(v1_renames))
         .route("/v1/leaderboards/renames/{name}", get(v1_rename_history))
-        .route("/v1/leaderboards/renames-backfill", post(renames_backfill))
-        .route("/v1/leaderboards/renames-backfill-status", get(renames_backfill_status))
         .route("/v1/leaderboards/duplicates", get(v1_duplicates))
         .route("/v1/leaderboards/duplicates/{name}", get(v1_duplicate_lookup))
-        .route("/v1/leaderboards/duplicates-backfill", post(duplicates_backfill))
-        .route("/v1/leaderboards/duplicates-backfill-status", get(duplicates_backfill_status))
         .route("/site/leaderboards/renames", get(site_renames))
         .route("/site/leaderboards/renames/{name}", get(site_rename_history))
         .route("/site/leaderboards/duplicates", get(site_duplicates))
         .route("/site/leaderboards/duplicates/{name}", get(site_duplicate_lookup))
-}
-
-/// The warmer's entry points, on the production stores and the process-wide
-/// scan guards.
-pub mod live {
-    use super::*;
-
-    /// `renames.detect_latest(force=...)`.
-    pub async fn renames(state: &AppState, force: bool) -> anyhow::Result<Value> {
-        super::renames::detect_latest(&Pg(state), &super::renames::KEYS, &super::renames::LAST_PAIR, wall_clock, force)
-            .await
-    }
-
-    /// `duplicates.detect_latest(force=...)`.
-    pub async fn duplicates(state: &AppState, force: bool) -> anyhow::Result<Value> {
-        super::duplicates::detect_latest(&Pg(state), &super::duplicates::LAST_ANCHOR, wall_clock, force).await
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Shared helpers
-
-/// `time.time()`; injected so tests can pin it.
-pub type Clock = fn() -> f64;
-
-pub fn wall_clock() -> f64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
-}
-
-/// `int(t)`.
-pub fn int_secs(t: f64) -> i64 {
-    t.trunc() as i64
-}
-
-/// `name.strip().lower()`.
-pub fn lower_key(name: &str) -> String {
-    kiwi_core::pystr::strip(name).to_lowercase()
-}
-
-/// The end of Python's `xs[:n]`.
-pub fn py_slice_end(len: usize, n: i64) -> usize {
-    if n >= 0 {
-        usize::try_from(n).map_or(len, |n| n.min(len))
-    } else {
-        len.saturating_sub(usize::try_from(n.unsigned_abs()).unwrap_or(usize::MAX))
-    }
-}
-
-/// A backfill status dict: keys keep their first-set position, as in Python.
-#[derive(Clone, Debug, Default)]
-pub struct StatusDoc(pub Map<String, Value>);
-
-impl StatusDoc {
-    pub fn set(&mut self, key: &str, value: impl Into<Value>) {
-        self.0.insert(key.to_owned(), value.into());
-    }
-
-    pub fn int(&self, key: &str) -> i64 {
-        self.0.get(key).and_then(Value::as_i64).unwrap_or(0)
-    }
-
-    pub fn bump(&mut self, key: &str, by: i64) {
-        let n = self.int(key) + by;
-        self.set(key, n);
-    }
-
-    /// `json.dumps(status)`, what goes to Redis.
-    pub fn dumps(&self) -> String {
-        pyjson::dumps_spaced(&Value::Object(self.0.clone()))
-    }
-}
-
-/// `get_status`: Redis first, else this process's last status.
-pub async fn load_status<S: Store>(s: &S, key: &str, local: &Mutex<Map<String, Value>>) -> Map<String, Value> {
-    if let Some(raw) = s.load_status(key).await.filter(|r| !r.is_empty())
-        && let Ok(Value::Object(m)) = pyjson::loads(raw.as_bytes())
-    {
-        return m;
-    }
-    local.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
 fn internal(err: anyhow::Error) -> ApiError {
@@ -137,8 +52,8 @@ fn internal(err: anyhow::Error) -> ApiError {
     ApiError::internal()
 }
 
-/// The `/site` router's feature gate for these paths: `HTTPException(404)`
-/// while the leaderboards are off.
+/// The `/site` router's feature gate for these paths: a bare 404 while the
+/// leaderboards are off.
 pub struct SiteLeaderboards;
 
 impl FromRequestParts<AppState> for SiteLeaderboards {
@@ -153,7 +68,6 @@ impl FromRequestParts<AppState> for SiteLeaderboards {
     }
 }
 
-/// `limit: int = Query(50, ge=1, le=200)`, `offset: int = Query(0, ge=0)`.
 pub struct Page {
     pub limit: i64,
     pub offset: i64,
@@ -168,7 +82,6 @@ impl FromParams for Page {
     }
 }
 
-/// [`Page`] plus `kind: str | None = Query(None, pattern="^(same_name|case)$")`.
 pub struct DupPage {
     pub page: Page,
     pub kind: Option<String>,
@@ -181,92 +94,151 @@ impl FromParams for DupPage {
     }
 }
 
-/// `clear_first: bool = Query(False)`.
-pub struct ClearFirst(pub bool);
-
-impl FromParams for ClearFirst {
-    fn from_params(p: &mut Params<'_>) -> Self {
-        ClearFirst(p.query("clear_first").bool().default(false))
-    }
-}
-
 /// The `{name}` segment as Starlette sees it (cut from the decoded path).
-pub fn tail(uri: &Uri, prefix: &str) -> String {
+fn tail(uri: &Uri, prefix: &str) -> String {
     scope_path(uri).strip_prefix(prefix).unwrap_or_default().to_owned()
 }
 
-fn model(v: Option<Value>) -> Result<Value, ApiError> {
-    v.ok_or_else(|| internal(anyhow::anyhow!("response failed model validation")))
+pub fn rename_value(r: &Rename) -> Value {
+    json!({
+        "id": r.id,
+        "uid": r.uid,
+        "player_name": r.player_name,
+        "from_name": r.from_name,
+        "to_name": r.to_name,
+        "from_anchor": r.from_anchor,
+        "to_anchor": r.to_anchor,
+    })
 }
 
-// ---------------------------------------------------------------------------
-// Route cores (store-generic so the tests drive them with fixtures)
-
-/// A 200 body and its `Cache-Control`.
-pub struct Reply {
-    pub body: String,
-    pub cache: String,
+async fn renames(state: &AppState, q: &Page) -> anyhow::Result<Value> {
+    let enabled = features::is_enabled(state, features::RENAMES_FLAG).await?;
+    let (rows, total) = if enabled { store::list_renames(state, q.limit, q.offset).await? } else { (Vec::new(), 0) };
+    Ok(json!({
+        "renames": rows.iter().map(rename_value).collect::<Vec<_>>(),
+        "total": total,
+        "limit": q.limit,
+        "offset": q.offset,
+        "enabled": enabled,
+    }))
 }
 
-async fn reply<S: Store>(s: &S, body: String, ttl_key: &str) -> Result<Reply, ApiError> {
-    let ttl = store::int_setting(s, ttl_key).await.map_err(internal)?;
-    Ok(Reply { body, cache: format!("public, max-age={ttl}") })
+async fn rename_history(state: &AppState, name: &str) -> anyhow::Result<Value> {
+    let player = store::find(state, name).await?.map(|f| f.player);
+    let (edges, aliases) = match &player {
+        Some(p) => store::names_of(state, p.uid).await?,
+        None => (Vec::new(), Vec::new()),
+    };
+    Ok(json!({
+        "query": name,
+        "uid": player.as_ref().map(|p| p.uid),
+        "current_name": player.as_ref().map_or(name, |p| p.name.as_str()),
+        "aliases": aliases,
+        "edges": edges.iter().map(rename_value).collect::<Vec<_>>(),
+        "rename_count": edges.len(),
+    }))
 }
 
-/// `/renames`: `RenamesResponse` on `/v1`, the raw dict on `/site`.
-pub async fn renames_list<S: Store>(s: &S, q: &Page, v1: bool) -> Result<Reply, ApiError> {
-    let payload = renames::serve_list(s, q.limit, q.offset).await.map_err(internal)?;
-    let body = if v1 { pyjson::pydantic(&model(renames::list_model(&payload))?) } else { pyjson::dumps(&payload) };
-    reply(s, body, "renames_cache_ttl_seconds").await
+/// A name and the players who hold it.
+#[derive(Debug, PartialEq)]
+pub struct Shared {
+    pub players: Vec<Player>,
 }
 
-/// `/renames/{name}`.
-pub async fn rename_history<S: Store>(s: &S, name: &str, v1: bool) -> Result<Reply, ApiError> {
-    let payload = renames::history(s, name, renames::MAX_NODES).await.map_err(internal)?;
-    let body = if v1 { pyjson::pydantic(&model(renames::history_model(&payload))?) } else { pyjson::dumps(&payload) };
-    reply(s, body, "renames_cache_ttl_seconds").await
+impl Shared {
+    /// `same_name` when two players spell it alike, `case` when only the
+    /// capitals tell them apart.
+    pub fn kind(&self) -> &'static str {
+        let spellings: HashSet<&str> = self.players.iter().map(|p| p.name.as_str()).collect();
+        if spellings.len() < self.players.len() { "same_name" } else { "case" }
+    }
+
+    pub fn last_played(&self) -> Option<i64> {
+        self.players.iter().filter_map(|p| p.last_played).max()
+    }
+
+    /// How many of them still gain score, as of `latest`.
+    pub fn verdict(&self, latest: i64) -> &'static str {
+        match self.players.iter().filter(|p| p.last_played.is_some_and(|t| t > latest - ACTIVE_SECONDS)).count() {
+            0 => "all_idle",
+            1 => "one_live",
+            _ => "multi_live",
+        }
+    }
+
+    fn value(&self, latest: i64) -> Value {
+        json!({
+            "name": self.players.first().map(|p| &p.name),
+            "kind": self.kind(),
+            "verdict": self.verdict(latest),
+            "players": self.players.iter().map(lookup::value).collect::<Vec<_>>(),
+        })
+    }
 }
 
-/// `/duplicates`.
-pub async fn duplicates_list<S: Store>(s: &S, q: &DupPage, v1: bool) -> Result<Reply, ApiError> {
-    let payload = duplicates::serve_list(s, q.page.limit, q.page.offset, q.kind.as_deref()).await.map_err(internal)?;
-    let body = if v1 { pyjson::pydantic(&model(duplicates::list_model(&payload))?) } else { pyjson::dumps(&payload) };
-    reply(s, body, "duplicates_cache_ttl_seconds").await
+/// Players grouped by name, the names in use most recently first.
+pub fn group(players: Vec<Player>) -> Vec<Shared> {
+    let mut out: Vec<Shared> = Vec::new();
+    for p in players {
+        match out.last_mut().filter(|s| s.players[0].name.to_lowercase() == p.name.to_lowercase()) {
+            Some(s) => s.players.push(p),
+            None => out.push(Shared { players: vec![p] }),
+        }
+    }
+    for s in &mut out {
+        s.players.sort_by_key(|p| (Reverse(p.last_played), Reverse(p.boards), p.uid));
+    }
+    out.sort_by_key(|s| Reverse(s.last_played()));
+    out
 }
 
-/// `/duplicates/{name}`.
-pub async fn duplicate_lookup<S: Store>(s: &S, name: &str, v1: bool) -> Result<Reply, ApiError> {
-    let payload = duplicates::for_name(s, name).await.map_err(internal)?;
-    let body = if v1 { pyjson::pydantic(&model(duplicates::lookup_model(&payload))?) } else { pyjson::dumps(&payload) };
-    reply(s, body, "duplicates_cache_ttl_seconds").await
+fn latest<'a>(players: impl Iterator<Item = &'a Player>) -> i64 {
+    players.filter_map(|p| p.last_seen).max().unwrap_or(0)
 }
 
-/// `/renames-backfill-status`.
-pub async fn renames_status<S: Store>(s: &S) -> Result<String, ApiError> {
-    let mut status = renames::get_status(s).await;
-    status.insert("recorded_renames".into(), s.count_renames().await.map_err(internal)?.into());
-    Ok(pyjson::pydantic(&Value::Object(status)))
+async fn duplicates(state: &AppState, q: &DupPage) -> anyhow::Result<Value> {
+    let enabled = features::is_enabled(state, features::DUPLICATES_FLAG).await?;
+    let players = if enabled { store::shared_names(state).await? } else { Vec::new() };
+    let latest = latest(players.iter());
+    let mut shared = group(players);
+    if let Some(kind) = &q.kind {
+        shared.retain(|s| s.kind() == kind);
+    }
+    let page = shared.iter().skip(q.page.offset as usize).take(q.page.limit as usize);
+    Ok(json!({
+        "duplicates": page.map(|s| s.value(latest)).collect::<Vec<_>>(),
+        "total": shared.len(),
+        "limit": q.page.limit,
+        "offset": q.page.offset,
+        "enabled": enabled,
+    }))
 }
 
-/// `/duplicates-backfill-status`.
-pub async fn duplicates_status<S: Store>(s: &S) -> Result<String, ApiError> {
-    let mut status = duplicates::get_status(s).await;
-    status.insert("recorded_duplicates".into(), s.count_duplicates().await.map_err(internal)?.into());
-    Ok(pyjson::pydantic(&Value::Object(status)))
+async fn duplicate_lookup(state: &AppState, name: &str) -> anyhow::Result<Value> {
+    let enabled = features::is_enabled(state, features::DUPLICATES_FLAG).await?;
+    let found = if enabled { store::find(state, name).await? } else { None };
+    let mut players: Vec<Player> = found.into_iter().flat_map(|f| [vec![f.player], f.same_name].concat()).collect();
+    if players.len() < 2 {
+        players.clear();
+    }
+    let shared = Shared { players };
+    let mut out = if shared.players.is_empty() {
+        json!({"name": null, "kind": null, "verdict": null, "players": []})
+    } else {
+        shared.value(latest(shared.players.iter()))
+    };
+    out["query"] = name.into();
+    out["found"] = (!shared.players.is_empty()).into();
+    out["enabled"] = enabled.into();
+    Ok(out)
 }
 
-/// The backfill routes' 202 body.
-pub fn started(clear_first: bool) -> String {
-    pyjson::pydantic(&json!({"started": true, "clear_first": clear_first}))
+fn reply(payload: anyhow::Result<Value>, v1: bool) -> Result<Response, ApiError> {
+    let payload = payload.map_err(internal)?;
+    let body = if v1 { pyjson::pydantic(&payload) } else { pyjson::dumps(&payload) };
+    let cache = (header::CACHE_CONTROL, HeaderValue::from_static(CACHE));
+    Ok(([cache], pyjson::json_response(body)).into_response())
 }
-
-fn ok(r: Reply) -> Result<Response, ApiError> {
-    let cache = HeaderValue::from_str(&r.cache).map_err(|e| internal(e.into()))?;
-    Ok(([(header::CACHE_CONTROL, cache)], pyjson::json_response(r.body)).into_response())
-}
-
-// ---------------------------------------------------------------------------
-// Handlers
 
 async fn v1_renames(
     _lb: RequireFeature<Leaderboards>,
@@ -275,7 +247,7 @@ async fn v1_renames(
     Public(ctx): Public<{ LEADERBOARDS_READ }>,
     Query(q): Query<Page>,
 ) -> Result<Response, ApiError> {
-    Ok((ctx.rate_limit, ok(renames_list(&Pg(&state), &q, true).await?)).into_response())
+    Ok((ctx.rate_limit, reply(renames(&state, &q).await, true)?).into_response())
 }
 
 async fn v1_rename_history(
@@ -286,7 +258,7 @@ async fn v1_rename_history(
     uri: Uri,
 ) -> Result<Response, ApiError> {
     let name = tail(&uri, "/v1/leaderboards/renames/");
-    Ok((ctx.rate_limit, ok(rename_history(&Pg(&state), &name, true).await?)).into_response())
+    Ok((ctx.rate_limit, reply(rename_history(&state, &name).await, true)?).into_response())
 }
 
 async fn v1_duplicates(
@@ -296,7 +268,7 @@ async fn v1_duplicates(
     Public(ctx): Public<{ LEADERBOARDS_READ }>,
     Query(q): Query<DupPage>,
 ) -> Result<Response, ApiError> {
-    Ok((ctx.rate_limit, ok(duplicates_list(&Pg(&state), &q, true).await?)).into_response())
+    Ok((ctx.rate_limit, reply(duplicates(&state, &q).await, true)?).into_response())
 }
 
 async fn v1_duplicate_lookup(
@@ -307,43 +279,7 @@ async fn v1_duplicate_lookup(
     uri: Uri,
 ) -> Result<Response, ApiError> {
     let name = tail(&uri, "/v1/leaderboards/duplicates/");
-    Ok((ctx.rate_limit, ok(duplicate_lookup(&Pg(&state), &name, true).await?)).into_response())
-}
-
-async fn renames_backfill(
-    _lb: RequireFeature<Leaderboards>,
-    State(state): State<AppState>,
-    MasterIngest(auth): MasterIngest,
-    Query(ClearFirst(clear_first)): Query<ClearFirst>,
-) -> Response {
-    tokio::spawn(async move { renames::backfill(&Pg(&state), &renames::KEYS, wall_clock, clear_first).await });
-    (StatusCode::ACCEPTED, auth.rate_limit, pyjson::json_response(started(clear_first))).into_response()
-}
-
-async fn renames_backfill_status(
-    _lb: RequireFeature<Leaderboards>,
-    State(state): State<AppState>,
-    MasterIngest(auth): MasterIngest,
-) -> Result<Response, ApiError> {
-    Ok((auth.rate_limit, pyjson::json_response(renames_status(&Pg(&state)).await?)).into_response())
-}
-
-async fn duplicates_backfill(
-    _lb: RequireFeature<Leaderboards>,
-    State(state): State<AppState>,
-    MasterIngest(auth): MasterIngest,
-    Query(ClearFirst(clear_first)): Query<ClearFirst>,
-) -> Response {
-    tokio::spawn(async move { duplicates::backfill(&Pg(&state), wall_clock, clear_first).await });
-    (StatusCode::ACCEPTED, auth.rate_limit, pyjson::json_response(started(clear_first))).into_response()
-}
-
-async fn duplicates_backfill_status(
-    _lb: RequireFeature<Leaderboards>,
-    State(state): State<AppState>,
-    MasterIngest(auth): MasterIngest,
-) -> Result<Response, ApiError> {
-    Ok((auth.rate_limit, pyjson::json_response(duplicates_status(&Pg(&state)).await?)).into_response())
+    Ok((ctx.rate_limit, reply(duplicate_lookup(&state, &name).await, true)?).into_response())
 }
 
 async fn site_renames(
@@ -351,7 +287,7 @@ async fn site_renames(
     State(state): State<AppState>,
     Query(q): Query<Page>,
 ) -> Result<Response, ApiError> {
-    ok(renames_list(&Pg(&state), &q, false).await?)
+    reply(renames(&state, &q).await, false)
 }
 
 async fn site_rename_history(
@@ -359,7 +295,7 @@ async fn site_rename_history(
     State(state): State<AppState>,
     uri: Uri,
 ) -> Result<Response, ApiError> {
-    ok(rename_history(&Pg(&state), &tail(&uri, "/site/leaderboards/renames/"), false).await?)
+    reply(rename_history(&state, &tail(&uri, "/site/leaderboards/renames/")).await, false)
 }
 
 async fn site_duplicates(
@@ -367,7 +303,7 @@ async fn site_duplicates(
     State(state): State<AppState>,
     Query(q): Query<DupPage>,
 ) -> Result<Response, ApiError> {
-    ok(duplicates_list(&Pg(&state), &q, false).await?)
+    reply(duplicates(&state, &q).await, false)
 }
 
 async fn site_duplicate_lookup(
@@ -375,5 +311,5 @@ async fn site_duplicate_lookup(
     State(state): State<AppState>,
     uri: Uri,
 ) -> Result<Response, ApiError> {
-    ok(duplicate_lookup(&Pg(&state), &tail(&uri, "/site/leaderboards/duplicates/"), false).await?)
+    reply(duplicate_lookup(&state, &tail(&uri, "/site/leaderboards/duplicates/")).await, false)
 }

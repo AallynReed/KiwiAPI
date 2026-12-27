@@ -40,8 +40,6 @@ pub fn reset_memos() {
     crate::cheaters::reset();
     crate::activity::player::reset_caches();
     crate::activity::class::reset_caches();
-    crate::routes::lb_names::renames::reset_guard();
-    crate::routes::lb_names::duplicates::reset_guard();
     crate::lbread::store::reset_charts();
 }
 

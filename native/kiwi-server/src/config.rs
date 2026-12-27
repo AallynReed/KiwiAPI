@@ -81,7 +81,7 @@ settings! {
     int mods_hub_max_files_per_commit = 500;
     int mods_git_max_body_bytes = 100 * 1024 * 1024;
     int embed_upload_max_bytes = 8 * 1024 * 1024;
-    int leaderboards_max_request_body_bytes = 20 * 1024 * 1024;
+    int leaderboards_max_request_body_bytes = 48 * 1024 * 1024;
     int market_max_request_body_bytes = 20 * 1024 * 1024;
     int ocr_max_request_body_bytes = 12 * 1024 * 1024;
     str lumen = "lumen-swf-cli";
@@ -122,18 +122,6 @@ settings! {
     float cheaters_fusion_corroboration_bonus = 0.06;
     float cheaters_footprint_min_jaccard = 0.6;
     float cheaters_weekly_uptime_fraction = 0.85;
-    int renames_max_gap_seconds = 27000;
-    int renames_min_boards = 2;
-    float renames_score_drift_pct = 0.02;
-    float renames_min_score = 1000.0;
-    float renames_min_confidence = 0.5;
-    str renames_excluded_board_uuids = "";
-    int renames_cache_ttl_seconds = 300;
-    int duplicates_lookback_days = 7;
-    int duplicates_min_boards = 1;
-    int duplicates_frozen_min_captures = 4;
-    int duplicates_max_names = 500;
-    int duplicates_cache_ttl_seconds = 300;
     str last_played_excluded_board_uuids = "";
     bool capture_completeness_enabled = true;
     int capture_max_missing_boards = 1;

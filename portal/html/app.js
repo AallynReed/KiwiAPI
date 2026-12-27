@@ -2501,16 +2501,6 @@ async function renderLeaderboards() {
           <button class="btn small danger" id="rc-views-reset" type="button">Reset &amp; recalculate</button>
         </div>
         <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap">
-          <span style="flex:1 1 200px"><strong>Rename history</strong> <span class="muted" style="font-size:.78rem">— detected player renames, whole archive (background)</span></span>
-          <button class="btn small" id="rc-ren-rebuild" type="button">Rebuild</button>
-          <button class="btn small danger" id="rc-ren-reset" type="button">Reset &amp; recalculate</button>
-        </div>
-        <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap">
-          <span style="flex:1 1 200px"><strong>Duplicate names</strong> <span class="muted" style="font-size:.78rem">— names Trove lists twice on one board, whole archive (background). Dates when each duplication started; the live pass only sees the newest capture.</span></span>
-          <button class="btn small" id="rc-dup-rebuild" type="button">Rebuild</button>
-          <button class="btn small danger" id="rc-dup-reset" type="button">Reset &amp; recalculate</button>
-        </div>
-        <div class="row" style="align-items:center;gap:10px;flex-wrap:wrap">
           <span style="flex:1 1 200px"><strong>Player board aggregate</strong> <span class="muted" style="font-size:.78rem">— per-player best/latest/appearances/last played that powers the fast /player profile; maintained at ingest. Rebuild after out-of-order backfills (replays the whole archive in the background, tens of minutes; the live table stays up until a short swap at the end).</span></span>
           <button class="btn small" id="rc-agg-rebuild" type="button">Rebuild</button>
         </div>
@@ -2680,97 +2670,6 @@ function wireRecomputeCard() {
                   : "All four reset + recompute started (activity in the background).");
       toast(failed ? `${failed} of ${results.length} failed` : "All reset + recompute started", failed ? "err" : "ok");
     },
-  );
-
-  // Rename-history backfill: a background walk of the WHOLE archive over adjacent
-  // capture pairs within the 1.5h gap (reset-safe: lifetime-board fingerprint).
-  // Ignores the "days back" input - it always covers all stored captures. Polls
-  // the status endpoint so the result line shows live progress.
-  const postRenames = (reset) =>
-    API.call(`/v1/leaderboards/renames-backfill?clear_first=${reset ? "true" : "false"}`, { method: "POST" });
-  let _renPoll = null;
-  const pollRenames = () => {
-    if (_renPoll) clearInterval(_renPoll);
-    _renPoll = setInterval(async () => {
-      let s;
-      try { s = await API.call("/v1/leaderboards/renames-backfill-status"); }
-      catch (_) { return; }
-      if (s && s.running) {
-        const total = s.total || 0, done = s.done || 0;
-        const pct = total ? Math.floor((done / total) * 100) : 0;
-        show(`Rebuilding rename history… ${done}/${total} capture pairs (${pct}%), `
-           + `${s.detected || 0} rename(s) found, ${s.skipped_gap || 0} skipped for gap.`);
-      } else {
-        clearInterval(_renPoll); _renPoll = null;
-        if (s) show(`Rename history rebuilt: ${s.detected ?? 0} detected across ${s.done ?? 0} capture pairs `
-                  + `(${s.skipped_gap ?? 0} skipped for gap). ${s.recorded_renames ?? 0} recorded total.`);
-      }
-    }, 1500);
-  };
-  on("rc-ren-rebuild", async () => {
-    try { await postRenames(false); show("Rename-history rebuild started (background)…"); toast("Rename rebuild started", "ok"); pollRenames(); }
-    catch (ex) { toast(ex.message || "Failed to start rebuild", "err"); }
-  });
-  onReset(
-    "rc-ren-reset", "Reset rename history?",
-    `<p>Deletes every recorded rename and re-detects them across the <strong>whole</strong> stored capture history
-     (only adjacent pairs within the 1.5h gap; multi-hour outage gaps are skipped). Reset-safe - the
-     lifetime-board fingerprint means daily/weekly resets never look like a rename. Runs in the
-     <strong>background</strong>; the Possible-renames tab fills in as it goes.</p>
-     <p class="hint">Fully derived from the captures - nothing irreplaceable is lost.</p>`,
-    async () => { await postRenames(true); show("Rename history reset + rebuild started (background)…"); toast("Rename reset started", "ok"); pollRenames(); },
-  );
-
-  // Duplicate-name backfill: a background walk of EVERY stored capture, folding
-  // each anchor's duplicated names into the record so first_anchor dates the real
-  // start. NOTE: 'case' groups (spellings differing only in capitalisation) are
-  // captured at INGEST from the raw dump, so a reset drops that history until the
-  // backlog is re-ingested - the rebuild only recovers same-name groups.
-  const postDupes = (reset) =>
-    API.call(`/v1/leaderboards/duplicates-backfill?clear_first=${reset ? "true" : "false"}`, { method: "POST" });
-  let _dupPoll = null;
-  const pollDupes = () => {
-    if (_dupPoll) clearInterval(_dupPoll);
-    _dupPoll = setInterval(async () => {
-      let s;
-      try { s = await API.call("/v1/leaderboards/duplicates-backfill-status"); }
-      catch (_) { return; }
-      if (s && s.running) {
-        const total = s.total || 0, done = s.done || 0;
-        const pct = total ? Math.floor((done / total) * 100) : 0;
-        // Two phases with very different units: 'dating' walks every capture,
-        // 'evidence' walks the (much shorter) list of names it found.
-        const unit = s.phase === "evidence" ? "names" : "captures";
-        show(`Rebuilding duplicate names… [${s.phase || "dating"}] ${done}/${total} ${unit} `
-           + `(${pct}%), ${s.detected || 0} name(s) found.`);
-      } else {
-        clearInterval(_dupPoll); _dupPoll = null;
-        // Dated != analysed: evidence is only built for names still in the newest
-        // capture (an older window is cold-tiered and costs ~35s apiece), so spell
-        // out the split - otherwise "400 dated" reads as 400 analysed when only a
-        // handful carry a real verdict.
-        if (s) show(`Duplicate names rebuilt: ${s.detected ?? 0} name(s) dated across the archive`
-                  + (s.evidenced != null
-                      ? ` (${s.evidenced} still current, with evidence; `
-                        + `${s.skipped_historical ?? 0} historical, dated only)`
-                      : "")
-                  + `. ${s.recorded_duplicates ?? 0} recorded total.`);
-      }
-    }, 1500);
-  };
-  on("rc-dup-rebuild", async () => {
-    try { await postDupes(false); show("Duplicate-name rebuild started (background)…"); toast("Duplicate rebuild started", "ok"); pollDupes(); }
-    catch (ex) { toast(ex.message || "Failed to start rebuild", "err"); }
-  });
-  onReset(
-    "rc-dup-reset", "Reset duplicate names?",
-    `<p>Deletes every recorded duplicate-name group and re-detects them across the <strong>whole</strong>
-     stored capture history. Runs in the <strong>background</strong>; the Possible-duplicates tab fills
-     in as it goes.</p>
-     <p class="hint">One caveat: capitalisation-only collisions are recorded at ingest from the raw dump,
-     so those are <strong>not</strong> rebuilt here — they come back as new captures land (or on a
-     backlog re-ingest). Same-name groups are fully derived from stored captures.</p>`,
-    async () => { await postDupes(true); show("Duplicate names reset + rebuild started (background)…"); toast("Duplicate reset started", "ok"); pollDupes(); },
   );
 
   // Player board aggregate: full all-history recompute in the background (seeds

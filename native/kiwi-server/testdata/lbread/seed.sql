@@ -16,9 +16,10 @@ CREATE TABLE IF NOT EXISTS board_contest (
     PRIMARY KEY (board_uuid, anchor)
 );
 CREATE TABLE IF NOT EXISTS player (
-    id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id         BIGINT PRIMARY KEY,
     name       TEXT NOT NULL,
-    name_lower TEXT NOT NULL UNIQUE
+    name_lower TEXT NOT NULL,
+    club_id    BIGINT UNIQUE
 );
 CREATE TABLE IF NOT EXISTS entry (
     board_uuid INTEGER NOT NULL,
@@ -52,9 +53,9 @@ INSERT INTO board_contest (board_uuid, anchor, type) VALUES
     (1000, 1893927600, 'daily'), (1, 1894100400, 'weekly')
 ON CONFLICT DO NOTHING;
 
-INSERT INTO player (name, name_lower)
-SELECT n, lower(n) FROM unnest(ARRAY['Alpha', 'bravo', 'Charlie_99', 'ΣΊΣΥΦΟΣ', 'İstanbul', 'ẞIG', 'Delta',
-                                     'echo', 'Foxtrot', 'golfé', 'Hotel', 'ΜΙΚΡΟΣ']) AS n
+INSERT INTO player (id, name, name_lower)
+SELECT 100 + i, n, lower(n) FROM unnest(ARRAY['Alpha', 'bravo', 'Charlie_99', 'ΣΊΣΥΦΟΣ', 'İstanbul', 'ẞIG', 'Delta',
+                                     'echo', 'Foxtrot', 'golfé', 'Hotel', 'ΜΙΚΡΟΣ']) WITH ORDINALITY AS u(n, i)
 ON CONFLICT DO NOTHING;
 
 WITH a(anchor, k) AS (VALUES (1893841200, 0), (1893927600, 1), (1893942000, 2), (1894014000, 3),

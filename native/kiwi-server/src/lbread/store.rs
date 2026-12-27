@@ -66,6 +66,7 @@ pub struct Board {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct EntryRow {
+    pub player_id: i64,
     pub player_name: String,
     pub rank: i64,
     pub score: f64,
@@ -73,6 +74,7 @@ pub struct EntryRow {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct TopEntry {
+    pub player_id: i64,
     pub player_name: String,
     pub score: f64,
     pub anchor: i64,
@@ -104,6 +106,11 @@ pub struct TopSeries {
 
 pub type Res<T> = anyhow::Result<T>;
 
+/// A player's UID; `None` for a club, whose id is negative.
+pub fn uid(player_id: i64) -> Option<i64> {
+    (player_id > 0).then_some(player_id)
+}
+
 /// The reads the leaderboards read routes and the warmer make.
 pub trait Source: Sync {
     fn list_timestamps(&self, limit: i64, since: Option<i64>) -> impl Future<Output = Res<Vec<i64>>> + Send;
@@ -125,23 +132,18 @@ pub trait Source: Sync {
     ) -> impl Future<Output = Res<(Vec<EntryRow>, i64)>> + Send;
     fn previous_day_anchor(&self, uuid: i32, anchor: i64) -> impl Future<Output = Res<Option<i64>>> + Send;
     fn board_reset_kind(&self, uuid: i32) -> impl Future<Output = Res<&'static str>> + Send;
-    /// `{name_lower: (rank, score)}`; a lowered name seen twice keeps the last row.
+    /// `{player_id: (rank, score)}`.
     fn prev_rows_for_players(
         &self,
         uuid: i32,
         prev_anchor: i64,
-        names: &[String],
-    ) -> impl Future<Output = Res<HashMap<String, (i64, f64)>>> + Send;
+        ids: &[i64],
+    ) -> impl Future<Output = Res<HashMap<i64, (i64, f64)>>> + Send;
     fn board_top_series(&self, uuid: i32, window_start: i64, top: i64) -> impl Future<Output = Res<TopSeries>> + Send;
     /// `board_top_series` for the warmer, which may reuse its previous rows.
     fn warm_top_series(&self, uuid: i32, window_start: i64, top: i64) -> impl Future<Output = Res<TopSeries>> + Send {
         self.board_top_series(uuid, window_start, top)
     }
-}
-
-/// Python `str.lower()`.
-pub fn py_lower(s: &str) -> String {
-    s.to_lowercase()
 }
 
 const LIST_TIMESTAMPS: &str = "
@@ -196,7 +198,7 @@ const GET_BOARD: &str =
 const BOARD_CONTESTS: &str = "SELECT anchor AS time, type FROM board_contest WHERE board_uuid = $1 ORDER BY anchor";
 const LATEST_ANCHOR_FOR_BOARD: &str = "SELECT MAX(anchor) FROM entry WHERE board_uuid = $1";
 
-const TOP_ENTRIES_FOR_BOARDS: &str = "SELECT b.uuid AS board_uuid, p.name AS player_name, t.score, t.anchor \
+const TOP_ENTRIES_FOR_BOARDS: &str = "SELECT b.uuid AS board_uuid, t.player_id, p.name AS player_name, t.score, t.anchor \
 FROM unnest($1::int[]) AS b(uuid) \
 CROSS JOIN LATERAL (\
     SELECT e.player_id, e.score, e.anchor FROM entry e \
@@ -206,7 +208,7 @@ CROSS JOIN LATERAL (\
 JOIN player p ON p.id = t.player_id";
 
 const COUNT_ENTRIES: &str = "SELECT count(*) FROM entry WHERE board_uuid = $1 AND anchor = $2";
-const LIST_ENTRIES: &str = "SELECT p.name AS player_name, e.rank, e.score \
+const LIST_ENTRIES: &str = "SELECT e.player_id, p.name AS player_name, e.rank, e.score \
 FROM entry e JOIN player p ON p.id = e.player_id \
 WHERE e.board_uuid = $1 AND e.anchor = $2 \
 ORDER BY e.rank LIMIT $3 OFFSET $4";
@@ -214,9 +216,8 @@ ORDER BY e.rank LIMIT $3 OFFSET $4";
 const PREVIOUS_DAY_ANCHOR: &str = "SELECT MAX(anchor) FROM entry WHERE board_uuid = $1 AND anchor < $2";
 const BOARD_RESET_KIND: &str = "SELECT reset_kind_override FROM board WHERE uuid = $1";
 
-const PREV_ROWS_FOR_PLAYERS: &str = "SELECT p.name_lower, e.rank, e.score \
-FROM entry e JOIN player p ON p.id = e.player_id \
-WHERE e.board_uuid = $1 AND e.anchor = $2 AND p.name_lower = ANY($3)";
+const PREV_ROWS_FOR_PLAYERS: &str = "SELECT player_id, rank, score FROM entry \
+WHERE board_uuid = $1 AND anchor = $2 AND player_id = ANY($3)";
 
 /// `SELECT DISTINCT anchor FROM entry WHERE board_uuid = $1 AND anchor >= $2
 /// ORDER BY anchor` as a skip scan: one index seek per anchor rather than
@@ -470,6 +471,7 @@ impl Source for Live<'_> {
         rows.iter()
             .map(|r| {
                 let entry = TopEntry {
+                    player_id: r.try_get("player_id")?,
                     player_name: r.try_get("player_name")?,
                     score: r.try_get("score")?,
                     anchor: r.try_get("anchor")?,
@@ -490,6 +492,7 @@ impl Source for Live<'_> {
             .iter()
             .map(|r| {
                 Ok(EntryRow {
+                    player_id: r.try_get("player_id")?,
                     player_name: r.try_get("player_name")?,
                     rank: i64::from(r.try_get::<_, i32>("rank")?),
                     score: r.try_get("score")?,
@@ -512,17 +515,16 @@ impl Source for Live<'_> {
         &self,
         uuid: i32,
         prev_anchor: i64,
-        names: &[String],
-    ) -> Res<HashMap<String, (i64, f64)>> {
-        if names.is_empty() {
+        ids: &[i64],
+    ) -> Res<HashMap<i64, (i64, f64)>> {
+        if ids.is_empty() {
             return Ok(HashMap::new());
         }
-        let lowered: Vec<String> = names.iter().map(|n| py_lower(n)).collect();
-        let rows = self.query(PREV_ROWS_FOR_PLAYERS, &[&uuid, &prev_anchor, &lowered]).await?;
+        let rows = self.query(PREV_ROWS_FOR_PLAYERS, &[&uuid, &prev_anchor, &ids]).await?;
         let mut out = HashMap::new();
         for r in &rows {
             let rank = i64::from(r.try_get::<_, i32>("rank")?);
-            out.insert(r.try_get::<_, String>("name_lower")?, (rank, r.try_get::<_, f64>("score")?));
+            out.insert(r.try_get::<_, i64>("player_id")?, (rank, r.try_get::<_, f64>("score")?));
         }
         Ok(out)
     }

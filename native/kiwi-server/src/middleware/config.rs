@@ -113,7 +113,7 @@ impl MwConfig {
             cors_origins,
             max_request_body_bytes: parse_u64(get, "max_request_body_bytes", 8 * MIB),
             mods_max_request_body_bytes: parse_u64(get, "mods_max_request_body_bytes", 20 * MIB),
-            leaderboards_max_request_body_bytes: parse_u64(get, "leaderboards_max_request_body_bytes", 20 * MIB),
+            leaderboards_max_request_body_bytes: parse_u64(get, "leaderboards_max_request_body_bytes", 48 * MIB),
             market_max_request_body_bytes: parse_u64(get, "market_max_request_body_bytes", 20 * MIB),
             ocr_max_request_body_bytes: parse_u64(get, "ocr_max_request_body_bytes", 12 * MIB),
             mods_git_max_body_bytes: parse_u64(get, "mods_git_max_body_bytes", 100 * MIB),

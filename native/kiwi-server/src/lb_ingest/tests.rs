@@ -75,7 +75,7 @@ fn board_json(b: &Board<'_>) -> Value {
     json!({
         "name_id": b.name_id, "category_id": b.category_id, "uuid": b.uuid, "name": b.name,
         "category": b.category, "contest": b.contest,
-        "entries": b.entries.iter().map(|(r, p, sc)| json!([r, p, pyfloat::repr(*sc)])).collect::<Vec<_>>(),
+        "entries": b.entries.iter().map(|(r, p, sc, _)| json!([r, p, pyfloat::repr(*sc)])).collect::<Vec<_>>(),
     })
 }
 
@@ -662,8 +662,8 @@ fn scratch_pool() -> deadpool_postgres::Pool {
 async fn postgres_write_and_jobs() {
     let pool = scratch_pool();
     let st = live_state(Some(pool.clone()));
-    let text = "N$Leaderboard_Category_Stats$1 = Trove Mastery$STATS##1;Bob;100|2;bob;90|3;Zoë;7\n\
-                N$Leaderboard_Category_Contests$1 = Trove Mastery$CONTESTS##1;Bob;100\n";
+    let text = "N$Leaderboard_Category_Stats$1 = Trove Mastery$STATS##1;Bob;100;11|2;bob;90;12|3;Zoë;7;13\n\
+                N$Leaderboard_Category_Contests$1 = Trove Mastery$CONTESTS##1;Bob;100;11\n";
     let boards = lbparse::parse_dump(text).unwrap();
     let anchor = 1_761_130_800;
     let first = store::write_snapshot(&pool, &boards, anchor).await.unwrap();
@@ -673,7 +673,7 @@ async fn postgres_write_and_jobs() {
     assert_eq!(store::previous_anchor_before(&pool, anchor + 1).await.unwrap(), Some(anchor));
     assert_eq!(store::board_counts_at(&pool, anchor).await.unwrap(), HashMap::from([(1, 3)]));
     let rebuilt = store::rebuild_player_board_agg(&pool, &|_, _, _| {}).await.unwrap();
-    assert_eq!(rebuilt, 2);
+    assert_eq!(rebuilt, 3);
     store::backfill_last_rise(&pool, &|_, _, _| {}).await.unwrap();
     let out = ingest::insert_dump(&ingest::Live(&st), text, Some(anchor), true, &|| anchor).await.unwrap();
     assert!(matches!(out, Outcome::Stored { .. }));

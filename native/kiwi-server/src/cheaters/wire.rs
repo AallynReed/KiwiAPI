@@ -17,6 +17,7 @@ enum Ty {
     OptStr,
     Dict,
     StrList,
+    UidList,
     Literal(&'static [&'static str]),
     Model(&'static [Field]),
     Models(&'static [Field]),
@@ -55,6 +56,7 @@ const BOARD_ENTRY: &[Field] = &[
 ];
 
 const PLAYER: &[Field] = &[
+    Field("uid", OptInt, Null),
     Field("player_name", Str, Required),
     Field("leaderboards", Models(BOARD_ENTRY), Required),
     Field("confidence", Float, Required),
@@ -67,6 +69,7 @@ const CLUSTER_BOARD: &[Field] = &[
     Field("contest_type", OptStr, Null),
     Field("members", Int, Required),
     Field("member_names", StrList, EmptyList),
+    Field("member_uids", UidList, EmptyList),
     Field("score_min", OptFloat, Null),
     Field("score_max", OptFloat, Null),
     Field("spread", OptFloat, Null),
@@ -83,6 +86,7 @@ const CLUSTER: &[Field] = &[
     Field("corroborated_by", StrList, EmptyList),
     Field("member_count", Int, Required),
     Field("members", StrList, Required),
+    Field("member_uids", UidList, EmptyList),
     Field("members_truncated", Int, ZeroInt),
     Field("board_count", Int, Required),
     Field("boards", Models(CLUSTER_BOARD), Required),
@@ -159,6 +163,7 @@ fn coerce(ty: &Ty, v: &Value) -> R<Value> {
         (Str | OptStr, Value::String(_)) => Ok(v.clone()),
         (Dict, Value::Object(_)) => Ok(v.clone()),
         (StrList, Value::Array(items)) if items.iter().all(Value::is_string) => Ok(v.clone()),
+        (UidList, Value::Array(items)) if items.iter().all(|i| i.is_null() || i.is_i64()) => Ok(v.clone()),
         (Literal(allowed), Value::String(s)) if allowed.contains(&s.as_str()) => Ok(v.clone()),
         (Model(fields), Value::Object(m)) => model(fields, m),
         (Models(fields), Value::Array(items)) => items

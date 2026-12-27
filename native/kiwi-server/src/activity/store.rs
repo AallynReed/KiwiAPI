@@ -1,7 +1,7 @@
 //! The Postgres reads and writes of `app/trove/leaderboards/pg_store.py` that
 //! the activity estimates use, with the same SQL.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 
 use anyhow::Context;
 use deadpool_postgres::Pool;
@@ -84,34 +84,16 @@ pub async fn capture(pg: &Pool, anchor: i64, boards: &[i32]) -> anyhow::Result<C
     decode_copy(&buf).context("entry COPY did not decode")
 }
 
-/// `player_names(ids)`: `{id: name}`.
-pub async fn player_names(pg: &Pool, ids: &[i64]) -> anyhow::Result<HashMap<i64, String>> {
-    if ids.is_empty() {
-        return Ok(HashMap::new());
-    }
-    let client = pg.get().await?;
-    let rows = client.query("SELECT id, name FROM player WHERE id = ANY($1::bigint[])", &[&ids]).await?;
-    Ok(rows.iter().map(|r| (r.get(0), r.get(1))).collect())
-}
-
-/// Python `str.lower()` of the non-empty names, deduplicated and sorted.
-pub fn lowered<'a>(names: impl IntoIterator<Item = &'a str>) -> Vec<String> {
-    let mut out: Vec<String> = names.into_iter().filter(|n| !n.is_empty()).map(str::to_lowercase).collect();
-    out.sort_unstable();
-    out.dedup();
-    out
-}
-
 /// `record_active_window`: replace one window's active players.
-pub async fn record_active_window(pg: &Pool, window_end: i64, names: &[String]) -> anyhow::Result<()> {
+pub async fn record_active_window(pg: &Pool, window_end: i64, players: &[i64]) -> anyhow::Result<()> {
     let mut client = pg.get().await?;
     let tx = client.transaction().await?;
     tx.execute("DELETE FROM activity_active WHERE window_end = $1", &[&window_end]).await?;
-    if !names.is_empty() {
+    if !players.is_empty() {
         tx.execute(
-            "INSERT INTO activity_active (window_end, player_lower) \
-             SELECT $1::bigint, n FROM unnest($2::text[]) AS n ON CONFLICT DO NOTHING",
-            &[&window_end, &names],
+            "INSERT INTO activity_active (window_end, player_id) \
+             SELECT $1::bigint, n FROM unnest($2::bigint[]) AS n ON CONFLICT DO NOTHING",
+            &[&window_end, &players],
         )
         .await?;
     }
@@ -124,7 +106,7 @@ pub async fn count_active_since(pg: &Pool, early: i64, late: i64) -> anyhow::Res
     let client = pg.get().await?;
     let row = client
         .query_one(
-            "SELECT COUNT(DISTINCT player_lower) FROM activity_active \
+            "SELECT COUNT(DISTINCT player_id) FROM activity_active \
              WHERE window_end > $1 AND window_end <= $2",
             &[&early, &late],
         )
@@ -279,26 +261,26 @@ pub async fn upsert_class_estimates(pg: &Pool, rows: &[ClassEstimate]) -> anyhow
     Ok(())
 }
 
-/// `record_class_active_window`: `rows` are `(class, player_lower, clean)`
-/// with each `(class, player_lower)` once (clean OR-ed, as the upsert does).
+/// `record_class_active_window`: `rows` are `(class, player_id, clean)`
+/// with each `(class, player_id)` once (clean OR-ed, as the upsert does).
 pub async fn record_class_active_window(
     pg: &Pool,
     window_end: i64,
-    rows: &[(i32, String, bool)],
+    rows: &[(i32, i64, bool)],
 ) -> anyhow::Result<()> {
     let mut client = pg.get().await?;
     let tx = client.transaction().await?;
     tx.execute("DELETE FROM class_activity_active WHERE window_end = $1", &[&window_end]).await?;
     if !rows.is_empty() {
         let classes: Vec<i32> = rows.iter().map(|r| r.0).collect();
-        let names: Vec<&str> = rows.iter().map(|r| r.1.as_str()).collect();
+        let players: Vec<i64> = rows.iter().map(|r| r.1).collect();
         let clean: Vec<bool> = rows.iter().map(|r| r.2).collect();
         tx.execute(
-            "INSERT INTO class_activity_active (window_end, class_index, player_lower, clean) \
-             SELECT $1::bigint, c, n, k FROM unnest($2::int[], $3::text[], $4::bool[]) AS u(c, n, k) \
-             ON CONFLICT (window_end, class_index, player_lower) \
+            "INSERT INTO class_activity_active (window_end, class_index, player_id, clean) \
+             SELECT $1::bigint, c, n, k FROM unnest($2::int[], $3::bigint[], $4::bool[]) AS u(c, n, k) \
+             ON CONFLICT (window_end, class_index, player_id) \
              DO UPDATE SET clean = class_activity_active.clean OR EXCLUDED.clean",
-            &[&window_end, &classes, &names, &clean],
+            &[&window_end, &classes, &players, &clean],
         )
         .await?;
     }
@@ -320,8 +302,8 @@ pub async fn class_rollup_since(pg: &Pool, early: i64, late: i64) -> anyhow::Res
     let client = pg.get().await?;
     let sets = client
         .query(
-            "SELECT class_index, COUNT(DISTINCT player_lower) AS raw, \
-                    COUNT(DISTINCT player_lower) FILTER (WHERE clean) AS clean \
+            "SELECT class_index, COUNT(DISTINCT player_id) AS raw, \
+                    COUNT(DISTINCT player_id) FILTER (WHERE clean) AS clean \
              FROM class_activity_active WHERE window_end > $1 AND window_end <= $2 \
              GROUP BY class_index",
             &[&early, &late],

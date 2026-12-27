@@ -87,12 +87,6 @@ impl Ops for FakeOps {
     async fn class_activity(&self) -> anyhow::Result<()> {
         self.step("class_activity")
     }
-    async fn renames(&self) -> anyhow::Result<()> {
-        self.step("renames")
-    }
-    async fn duplicates(&self) -> anyhow::Result<()> {
-        self.step("duplicates")
-    }
     async fn warm_cache(&self) -> anyhow::Result<()> {
         self.step("cache.warm")
     }
@@ -523,7 +517,7 @@ async fn postgres_deletes() {
     .unwrap();
     con.execute(
         "INSERT INTO activity_estimate (window_end, window_start, duration_hours, estimate, boards_analyzed, computed_at) \
-         VALUES ($1, $1 - 3600, 1.0, 2, 1, $1) ON CONFLICT DO NOTHING",
+         VALUES ($1, $1::bigint - 3600, 1.0, 2, 1, $1) ON CONFLICT DO NOTHING",
         &[&anchor],
     )
     .await

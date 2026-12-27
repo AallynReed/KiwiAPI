@@ -5,7 +5,6 @@
 //! warmer persisted.
 
 pub mod store;
-pub mod views;
 pub mod wire;
 
 #[cfg(test)]
@@ -30,13 +29,14 @@ use kiwi_core::cheaters::{
     Board, Checks, ClusterParams, CmParams, Detector, Entry, Head, Series, Signals, detect_clusters, empty, fuse,
     history_signals, parse_excluded, reset_boundary_before,
 };
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 use self::store::{Live, Store, cheaters_key, py_float, py_int, py_str, ready_anchor, retention_days, rget, rset};
 use crate::{
     auth::{MasterIngest, Public, scopes::LEADERBOARDS_READ},
     error::ApiError,
     features::{self, Leaderboards, RequireFeature, py_truthy},
+    lbread::{self, cache, store::Source},
     pyjson::{PyJson, PydanticJson},
     state::AppState,
 };
@@ -306,7 +306,60 @@ pub async fn compute<S: Store>(s: &S, anchor: i64, k: &Knobs) -> anyhow::Result<
         (Vec::new(), 0)
     };
     let head = k.head(Some(anchor), k.cheater_enabled, k.clusters_enabled, s.now());
-    Ok(det.finish(&head, clusters, scanned))
+    let mut payload = det.finish(&head, clusters, scanned);
+    let mut names = BTreeSet::new();
+    for_each_named(&mut payload, &mut |m, one, _, many| {
+        names.extend(m.get(one).and_then(Value::as_str).map(str::to_owned));
+        names.extend(strings(m.get(many)));
+    });
+    let uids = s.uids(&names.into_iter().collect::<Vec<_>>()).await?;
+    for_each_named(&mut payload, &mut |m, one, many_uids, many| {
+        if let Some(name) = m.get(one).and_then(Value::as_str) {
+            m.insert("uid".into(), json!(uids.get(name)));
+        }
+        if m.contains_key(many) {
+            let of: Vec<Option<i64>> = strings(m.get(many)).iter().map(|n| uids.get(n).copied()).collect();
+            m.insert(many_uids.into(), json!(of));
+        }
+    });
+    drop_marks(&mut payload);
+    Ok(payload)
+}
+
+fn strings(v: Option<&Value>) -> Vec<String> {
+    v.and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect()
+}
+
+/// Every object of a payload that names players, with the keys of its one name,
+/// the UIDs to add beside its list of names, and that list.
+fn for_each_named(payload: &mut Value, f: &mut impl FnMut(&mut Map<String, Value>, &str, &'static str, &str)) {
+    for p in payload["players"].as_array_mut().into_iter().flatten().filter_map(Value::as_object_mut) {
+        f(p, "player_name", "", "");
+    }
+    for c in payload["clusters"].as_array_mut().into_iter().flatten().filter_map(Value::as_object_mut) {
+        f(c, "", "member_uids", "members");
+        let boards = c.get_mut("boards").and_then(Value::as_array_mut);
+        for b in boards.into_iter().flatten().filter_map(Value::as_object_mut) {
+            f(b, "", "member_uids", "member_names");
+        }
+    }
+}
+
+/// Takes the marks that kept players of one name apart back off the names.
+fn drop_marks(v: &mut Value) {
+    match v {
+        Value::String(s) if s.contains(store::MARK) => {
+            let mut parts = s.split(store::MARK);
+            let mut out = parts.next().unwrap_or_default().to_owned();
+            for p in parts {
+                out.push_str(p.trim_start_matches(|c: char| c.is_ascii_digit()));
+            }
+            *s = out;
+        }
+        Value::Array(items) => items.iter_mut().for_each(drop_marks),
+        Value::Object(m) => m.values_mut().for_each(drop_marks),
+        _ => {}
+    }
 }
 
 /// `_comovement_clusters`: the week's history signals, throttled and cached
@@ -456,11 +509,25 @@ async fn recompute(
     State(state): State<AppState>,
 ) -> Response {
     let s = Live(&state);
-    let cleared = views::invalidate_cheaters(&s).await;
+    let cleared = cache::invalidate_cheaters(&state).await;
     reset();
     s.trigger_warmer();
     let body = json!({"recomputing": true, "redis_snapshots_cleared": cleared});
     (StatusCode::ACCEPTED, auth.rate_limit, PydanticJson(body)).into_response()
+}
+
+/// Drops the page-view snapshots and warms them again.
+async fn recompute_views(state: &AppState) -> anyhow::Result<Value> {
+    let live = lbread::Live(state);
+    let cleared = cache::invalidate_views(state).await;
+    cache::warm(&live, &live).await?;
+    let anchor = live.list_timestamps(1, None).await?.first().copied();
+    let mut warmed = 0;
+    if let Some(a) = anchor {
+        warmed = cache::warm_board_histories(&live, &live, a, || store::unix_now() as i64).await?;
+        cache::set_ready_anchor(&live, a).await;
+    }
+    Ok(json!({"recomputed": true, "keys_cleared": cleared, "anchor": anchor, "board_charts_warmed": warmed}))
 }
 
 async fn views_recompute(
@@ -468,7 +535,7 @@ async fn views_recompute(
     MasterIngest(auth): MasterIngest,
     State(state): State<AppState>,
 ) -> Response {
-    match views::recompute(&Live(&state)).await {
+    match recompute_views(&state).await {
         Ok(body) => (auth.rate_limit, PydanticJson(body)).into_response(),
         Err(e) => internal("views recompute", e),
     }

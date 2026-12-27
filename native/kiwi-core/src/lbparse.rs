@@ -7,7 +7,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::{lbdump, pynum, pystr};
+use crate::{lbdump, lbdump::Entry, pynum, pystr};
 
 pub const RESET_HOUR_SECS: i64 = 11 * 3600;
 pub const DAY: i64 = 86400;
@@ -22,8 +22,8 @@ pub struct Board<'a> {
     pub name: &'a str,
     /// `category.strip()`.
     pub category: &'a str,
-    /// `(rank, player_name, score)`; rank saturated like `uuid`.
-    pub entries: Vec<(i64, &'a str, f64)>,
+    /// Ranks saturated like `uuid`.
+    pub entries: Vec<Entry<'a>>,
     pub contest: Option<&'static str>,
 }
 
@@ -42,7 +42,7 @@ struct Line<'a> {
     uuid: &'a str,
     name: &'a str,
     category: &'a str,
-    entries: Vec<(i64, &'a str, f64)>,
+    entries: Vec<Entry<'a>>,
 }
 
 /// `[^<stop>\r\n]+<stop>`: the field and the rest after `stop`.
@@ -73,7 +73,7 @@ fn match_line(line: &str) -> Option<(&str, &str, &str, &str, &str, &str)> {
 }
 
 /// `_parse_entries`. Err is the `ValueError` of `int()` on a rank past 4300 digits.
-fn parse_entries(raw: &str) -> Result<Vec<(i64, &str, f64)>, String> {
+fn parse_entries(raw: &str) -> Result<Vec<Entry<'_>>, String> {
     let mut out = Vec::new();
     for chunk in raw.split('|') {
         let chunk = pystr::strip(chunk);
@@ -81,8 +81,8 @@ fn parse_entries(raw: &str) -> Result<Vec<(i64, &str, f64)>, String> {
             continue;
         }
         let mut parts = chunk.split(';');
-        let (Some(rank_s), Some(player), Some(score_s), None) =
-            (parts.next(), parts.next(), parts.next(), parts.next())
+        let (Some(rank_s), Some(player), Some(score_s), uid, None) =
+            (parts.next(), parts.next(), parts.next(), parts.next(), parts.next())
         else {
             continue;
         };
@@ -90,7 +90,7 @@ fn parse_entries(raw: &str) -> Result<Vec<(i64, &str, f64)>, String> {
             continue;
         }
         let Some(score) = pynum::float(score_s) else { continue };
-        out.push((pynum::int_of_digits(rank_s)?, player, score));
+        out.push((pynum::int_of_digits(rank_s)?, player, score, uid.and_then(|u| u.parse().ok())));
     }
     Ok(out)
 }
@@ -307,7 +307,7 @@ mod tests {
 
     #[test]
     fn exact_fallback_matches_fast_path() {
-        let text = "x=1\nN$C$12 = Name$ Cat ##1;Bob;10|2;Al ice;9.5| |bad\r\n";
+        let text = "x=1\nN$C$12 = Name$ Cat ##1;Bob;10;77|2;Al ice;9.5| |bad\r\n";
         let fast = parse_dump(text).unwrap();
         let slow = exact_lines(text).unwrap();
         assert_eq!(fast.len(), 1);
@@ -322,7 +322,7 @@ mod tests {
         let boards = parse_dump(text).unwrap();
         assert_eq!(boards.len(), 1);
         assert_eq!((boards[0].uuid, boards[0].category, boards[0].contest), (1, "Real", Some("weekly")));
-        assert_eq!(boards[0].entries, vec![(2, "y", 10.0)]);
+        assert_eq!(boards[0].entries, vec![(2, "y", 10.0, None)]);
     }
 
     #[test]

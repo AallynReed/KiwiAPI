@@ -2,7 +2,7 @@
 //! `app/trove/leaderboards/pg_store.py` (same SQL) and the `lb:cache:*` keys
 //! of `cache.py`. Every Redis failure degrades like Python's (`None` / no-op).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use anyhow::Context;
 use kiwi_core::cheaters::{Board, Entry, Series, effective_reset_kind};
@@ -12,8 +12,6 @@ use crate::{pyjson, runtime_config, state::AppState};
 
 pub const PREFIX: &str = "lb:cache:";
 pub const READY_KEY: &str = "lb:cache:ready_anchor";
-pub const TS_KEY: &str = "lb:cache:timestamps";
-pub const VIEW_TTL: i64 = 6 * 3600;
 
 pub fn cheaters_key(anchor: i64) -> String {
     format!("{PREFIX}cheaters:{anchor}")
@@ -26,11 +24,11 @@ pub struct BoardRow {
     pub reset_kind_override: Option<String>,
 }
 
-/// `board_top_series`: (anchors, top rows `(player_id, name, rank)`, series
-/// rows `(player_id, anchor, rank, score)`).
-pub type TopSeries = (Vec<i64>, Vec<(i64, String, i64)>, Vec<(i64, i64, i64, f64)>);
+/// Detection tells players apart by name. A player whose name someone else also
+/// has goes by `<name><MARK><uid>` while it runs.
+pub const MARK: char = '\u{1f}';
 
-/// Everything the detection pass and the views warm read or write.
+/// Everything the detection pass reads or writes.
 #[allow(async_fn_in_trait)]
 pub trait Store: Sync {
     async fn setting(&self, key: &str) -> anyhow::Result<Value>;
@@ -41,8 +39,6 @@ pub trait Store: Sync {
     fn has_redis(&self) -> bool;
     async fn redis_get(&self, key: &str) -> Option<String>;
     async fn redis_set(&self, key: &str, value: String, ttl: i64);
-    async fn redis_scan(&self, pattern: &str) -> anyhow::Result<Vec<String>>;
-    async fn redis_del(&self, keys: &[String]) -> anyhow::Result<()>;
 
     async fn list_timestamps(&self, limit: i64) -> anyhow::Result<Vec<i64>>;
     async fn list_boards_at(&self, anchor: i64) -> anyhow::Result<Vec<BoardRow>>;
@@ -55,16 +51,8 @@ pub trait Store: Sync {
         cycle_start: i64,
     ) -> anyhow::Result<HashMap<String, (f64, i64)>>;
     async fn comovement_series(&self, uuid: i64, names: &[String], since: i64, until: i64) -> anyhow::Result<Series>;
-    async fn list_entries(&self, uuid: i64, anchor: i64, limit: i64, offset: i64) -> anyhow::Result<(Vec<Entry>, i64)>;
-    async fn previous_day_anchor(&self, uuid: i64, anchor: i64) -> anyhow::Result<Option<i64>>;
-    async fn board_reset_kind(&self, uuid: i64) -> anyhow::Result<String>;
-    async fn prev_rows_for_players(
-        &self,
-        uuid: i64,
-        prev_anchor: i64,
-        names: &[String],
-    ) -> anyhow::Result<HashMap<String, (i64, f64)>>;
-    async fn board_top_series(&self, uuid: i64, window_start: i64, top: i64) -> anyhow::Result<TopSeries>;
+    /// The UIDs behind the names in a finished pass.
+    async fn uids(&self, names: &[String]) -> anyhow::Result<HashMap<String, i64>>;
 }
 
 /// `cache._rget`: `json.loads` of a str value, `None` on any failure.
@@ -171,6 +159,24 @@ impl Live<'_> {
     }
 }
 
+/// The ids behind detection's names: `{id: name as given}`.
+async fn ids_of(con: &deadpool_postgres::Object, names: &[String]) -> anyhow::Result<HashMap<i64, String>> {
+    let mut out = HashMap::new();
+    let mut plain = HashMap::new();
+    for n in names {
+        match n.split_once(MARK) {
+            Some((_, uid)) => drop(out.insert(uid.parse()?, n.clone())),
+            None => drop(plain.insert(n.to_lowercase(), n)),
+        }
+    }
+    let lowered: Vec<&String> = plain.keys().collect();
+    let rows = con
+        .query("SELECT id, name_lower FROM player WHERE club_id IS NULL AND name_lower = ANY($1)", &[&lowered])
+        .await?;
+    out.extend(rows.iter().filter_map(|r| Some((r.get(0), (*plain.get(r.get::<_, &str>(1))?).clone()))));
+    Ok(out)
+}
+
 fn i32_of(uuid: i64) -> anyhow::Result<i32> {
     i32::try_from(uuid).context("board uuid out of int4 range")
 }
@@ -214,27 +220,6 @@ impl Store for Live<'_> {
         if let Err(e) = r {
             tracing::warn!("lb cache: set {key} failed: {e}");
         }
-    }
-
-    async fn redis_scan(&self, pattern: &str) -> anyhow::Result<Vec<String>> {
-        let mut conn = self.redis().context("no redis")?;
-        let mut out = Vec::new();
-        let mut cursor: u64 = 0;
-        loop {
-            let (next, keys): (u64, Vec<String>) =
-                redis::cmd("SCAN").arg(cursor).arg("MATCH").arg(pattern).query_async(&mut conn).await?;
-            out.extend(keys);
-            if next == 0 {
-                return Ok(out);
-            }
-            cursor = next;
-        }
-    }
-
-    async fn redis_del(&self, keys: &[String]) -> anyhow::Result<()> {
-        let mut conn = self.redis().context("no redis")?;
-        let _: i64 = redis::cmd("DEL").arg(keys).query_async(&mut conn).await?;
-        Ok(())
     }
 
     async fn list_timestamps(&self, limit: i64) -> anyhow::Result<Vec<i64>> {
@@ -282,11 +267,20 @@ impl Store for Live<'_> {
 
     async fn entries_by_board_at(&self, anchor: i64, uuids: &[i64]) -> anyhow::Result<HashMap<i64, Vec<Entry>>> {
         let ids: Vec<i32> = uuids.iter().map(|u| i32_of(*u)).collect::<anyhow::Result<_>>()?;
-        let rows = self
-            .pg()
-            .await?
+        let con = self.pg().await?;
+        let shared: HashSet<i64> = con
             .query(
-                "SELECT e.board_uuid, p.name AS player_name, e.rank, e.score \
+                "SELECT id FROM player WHERE club_id IS NULL AND name_lower IN \
+                 (SELECT name_lower FROM player WHERE club_id IS NULL GROUP BY name_lower HAVING count(*) > 1)",
+                &[],
+            )
+            .await?
+            .iter()
+            .map(|r| r.get(0))
+            .collect();
+        let rows = con
+            .query(
+                "SELECT e.board_uuid, p.name AS player_name, e.rank, e.score, e.player_id \
                  FROM entry e JOIN player p ON p.id = e.player_id WHERE e.anchor = $1 \
                  AND e.board_uuid = ANY($2) ORDER BY e.board_uuid, e.rank",
                 &[&anchor, &ids],
@@ -294,8 +288,9 @@ impl Store for Live<'_> {
             .await?;
         let mut out: HashMap<i64, Vec<Entry>> = HashMap::new();
         for r in &rows {
+            let (name, id): (String, i64) = (r.get(1), r.get(4));
             out.entry(i64::from(r.get::<_, i32>(0))).or_default().push(Entry {
-                player_name: r.get(1),
+                player_name: if shared.contains(&id) { format!("{name}{MARK}{id}") } else { name },
                 rank: i64::from(r.get::<_, i32>(2)),
                 score: r.get(3),
             });
@@ -313,14 +308,9 @@ impl Store for Live<'_> {
         if names.is_empty() {
             return Ok(HashMap::new());
         }
-        let lowered: Vec<String> = names.iter().map(|n| n.to_lowercase()).collect();
         let con = self.pg().await?;
-        let who = con.query("SELECT id, name FROM player WHERE name_lower = ANY($1)", &[&lowered]).await?;
-        if who.is_empty() {
-            return Ok(HashMap::new());
-        }
-        let by_id: HashMap<i64, String> = who.iter().map(|r| (r.get::<_, i64>(0), r.get::<_, String>(1))).collect();
-        let ids: Vec<i64> = who.iter().map(|r| r.get::<_, i64>(0)).collect();
+        let by_id = ids_of(&con, names).await?;
+        let ids: Vec<i64> = by_id.keys().copied().collect();
         let rows = con
             .query(
                 "SELECT DISTINCT ON (player_id) player_id, score, anchor FROM entry \
@@ -343,127 +333,21 @@ impl Store for Live<'_> {
         if names.is_empty() {
             return Ok(Vec::new());
         }
-        let lowered: Vec<String> = names.iter().map(|n| n.to_lowercase()).collect();
-        let rows = self
-            .pg()
-            .await?
-            .query(
-                "SELECT p.name AS player_name, e.anchor, e.score \
-                 FROM entry e JOIN player p ON p.id = e.player_id \
-                 WHERE e.board_uuid = $1 AND p.name_lower = ANY($2) \
-                 AND e.anchor >= $3 AND e.anchor <= $4",
-                &[&i32_of(uuid)?, &lowered, &since, &until],
-            )
-            .await?;
-        Ok(series_from_rows(rows.iter().map(|r| (r.get::<_, String>(0), r.get::<_, i64>(1), r.get::<_, f64>(2)))))
-    }
-
-    async fn list_entries(&self, uuid: i64, anchor: i64, limit: i64, offset: i64) -> anyhow::Result<(Vec<Entry>, i64)> {
         let con = self.pg().await?;
-        let uuid = i32_of(uuid)?;
-        let total: i64 = con
-            .query_one("SELECT count(*) FROM entry WHERE board_uuid = $1 AND anchor = $2", &[&uuid, &anchor])
-            .await?
-            .get(0);
+        let by_id = ids_of(&con, names).await?;
+        let ids: Vec<i64> = by_id.keys().copied().collect();
         let rows = con
             .query(
-                "SELECT p.name AS player_name, e.rank, e.score \
-                 FROM entry e JOIN player p ON p.id = e.player_id \
-                 WHERE e.board_uuid = $1 AND e.anchor = $2 \
-                 ORDER BY e.rank LIMIT $3 OFFSET $4",
-                &[&uuid, &anchor, &limit, &offset],
+                "SELECT player_id, anchor, score FROM entry \
+                 WHERE board_uuid = $1 AND player_id = ANY($2) AND anchor >= $3 AND anchor <= $4",
+                &[&i32_of(uuid)?, &ids, &since, &until],
             )
             .await?;
-        let items = rows
-            .iter()
-            .map(|r| Entry { player_name: r.get(0), rank: i64::from(r.get::<_, i32>(1)), score: r.get(2) })
-            .collect();
-        Ok((items, total))
+        Ok(series_from_rows(rows.iter().map(|r| (by_id[&r.get::<_, i64>(0)].clone(), r.get(1), r.get(2)))))
     }
 
-    async fn previous_day_anchor(&self, uuid: i64, anchor: i64) -> anyhow::Result<Option<i64>> {
-        let row = self
-            .pg()
-            .await?
-            .query_one(
-                "SELECT MAX(anchor) FROM entry WHERE board_uuid = $1 AND anchor < $2",
-                &[&i32_of(uuid)?, &trove_day_start(anchor)],
-            )
-            .await?;
-        Ok(row.get(0))
-    }
-
-    async fn board_reset_kind(&self, uuid: i64) -> anyhow::Result<String> {
-        let row = self
-            .pg()
-            .await?
-            .query_opt("SELECT reset_kind_override FROM board WHERE uuid = $1", &[&i32_of(uuid)?])
-            .await?;
-        let over: Option<String> = row.and_then(|r| r.get(0));
-        Ok(effective_reset_kind(over.as_deref(), uuid))
-    }
-
-    async fn prev_rows_for_players(
-        &self,
-        uuid: i64,
-        prev_anchor: i64,
-        names: &[String],
-    ) -> anyhow::Result<HashMap<String, (i64, f64)>> {
-        if names.is_empty() {
-            return Ok(HashMap::new());
-        }
-        let lowered: Vec<String> = names.iter().map(|n| n.to_lowercase()).collect();
-        let rows = self
-            .pg()
-            .await?
-            .query(
-                "SELECT p.name_lower, e.rank, e.score \
-                 FROM entry e JOIN player p ON p.id = e.player_id \
-                 WHERE e.board_uuid = $1 AND e.anchor = $2 AND p.name_lower = ANY($3)",
-                &[&i32_of(uuid)?, &prev_anchor, &lowered],
-            )
-            .await?;
-        Ok(rows.iter().map(|r| (r.get::<_, String>(0), (i64::from(r.get::<_, i32>(1)), r.get::<_, f64>(2)))).collect())
-    }
-
-    async fn board_top_series(&self, uuid: i64, window_start: i64, top: i64) -> anyhow::Result<TopSeries> {
-        let con = self.pg().await?;
-        let id = i32_of(uuid)?;
-        let anchors: Vec<i64> = con
-            .query(crate::lbread::store::SERIES_ANCHORS, &[&id, &window_start])
-            .await?
-            .iter()
-            .map(|r| r.get(0))
-            .collect();
-        let Some(&latest) = anchors.last() else { return Ok((Vec::new(), Vec::new(), Vec::new())) };
-        let top_rows: Vec<(i64, String, i64)> = con
-            .query(
-                "SELECT e.player_id, p.name AS player_name, e.rank \
-                 FROM entry e JOIN player p ON p.id = e.player_id \
-                 WHERE e.board_uuid = $1 AND e.anchor = $2 \
-                 ORDER BY e.rank LIMIT $3",
-                &[&id, &latest, &top],
-            )
-            .await?
-            .iter()
-            .map(|r| (r.get(0), r.get(1), i64::from(r.get::<_, i32>(2))))
-            .collect();
-        if top_rows.is_empty() {
-            return Ok((anchors, Vec::new(), Vec::new()));
-        }
-        let ids: Vec<i64> = top_rows.iter().map(|t| t.0).collect();
-        let series = con
-            .query(
-                "SELECT e.player_id, e.anchor AS created_at, e.rank, e.score \
-                 FROM entry e \
-                 WHERE e.board_uuid = $1 AND e.anchor >= $2 AND e.player_id = ANY($3)",
-                &[&id, &window_start, &ids],
-            )
-            .await?
-            .iter()
-            .map(|r| (r.get(0), r.get(1), i64::from(r.get::<_, i32>(2)), r.get(3)))
-            .collect();
-        Ok((anchors, top_rows, series))
+    async fn uids(&self, names: &[String]) -> anyhow::Result<HashMap<String, i64>> {
+        Ok(ids_of(&self.pg().await?, names).await?.into_iter().map(|(id, name)| (name, id)).collect())
     }
 }
 

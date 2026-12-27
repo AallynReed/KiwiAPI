@@ -309,7 +309,7 @@
                         <div class="vx-podium" aria-hidden="true"></div>
                         <div>
                             <p class="vx-metric">{{ r.kicker }}</p>
-                            <p class="vx-holder">{% if r.holder %}<a href="/player/{{ r.holder | urlencode }}">{{ r.holder }}</a>{% else %}—{% endif %}</p>
+                            <p class="vx-holder">{% if r.holder %}<a href="{{ r.url }}">{{ r.holder }}</a>{% else %}—{% endif %}</p>
                             <p class="vx-value">{{ r.value }}{% if r.points %} · {{ r.points }} <span data-i18n>points</span>{% endif %}</p>
                         </div>
                     </li>

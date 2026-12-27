@@ -44,8 +44,8 @@ async fn lbread_store_reads() {
     assert_eq!(live.board_reset_kind(2001).await.unwrap(), "none");
     assert_eq!(live.board_reset_kind(50000).await.unwrap(), "weekly");
     assert_eq!(live.board_reset_kind(32000).await.unwrap(), "daily");
-    let names: Vec<String> = rows.iter().map(|r| r.player_name.clone()).collect();
-    assert!(!live.prev_rows_for_players(1000, MON_18, &names).await.unwrap().is_empty());
+    let ids: Vec<i64> = rows.iter().map(|r| r.player_id).collect();
+    assert!(!live.prev_rows_for_players(1000, MON_18, &ids).await.unwrap().is_empty());
     assert_eq!(live.top_entries_for_boards(&[1, 20, 1000, 4242], TUE_13).await.unwrap().len(), 3);
     let series = live.board_top_series(1000, 1_893_841_200, 3).await.unwrap();
     assert_eq!((series.anchors.len(), series.top.len()), (7, 3));

@@ -3,7 +3,7 @@
 
 use kiwi_core::cheaters::Entry;
 
-use super::store::{Live, Store, trove_day_start};
+use super::store::{Live, MARK, Store, trove_day_start};
 use crate::{config::Settings, state::AppState};
 
 const BOARD: i32 = 990_401;
@@ -18,8 +18,8 @@ async fn cheaters_store_reads_like_pg_store() {
     pg.batch_execute(&format!(
         "CREATE TABLE IF NOT EXISTS entry_p_{day} PARTITION OF entry FOR VALUES FROM ({day}) TO ({});
          INSERT INTO board VALUES ({BOARD}, 'LB_T', 'Parity Board', 'Cat_T', 'Parity', 'none') ON CONFLICT DO NOTHING;
-         INSERT INTO player (name, name_lower) VALUES ('ParityÄ', 'parityä'), ('ParityB', 'parityb')
-           ON CONFLICT (name_lower) DO NOTHING;",
+         INSERT INTO player (id, name, name_lower) VALUES (990401, 'ParityÄ', 'parityä'), (990402, 'ParityB', 'parityb')
+           ON CONFLICT DO NOTHING;",
         day + 86400
     ))
     .await
@@ -40,14 +40,11 @@ async fn cheaters_store_reads_like_pg_store() {
     let by = s.entries_by_board_at(anchor, &[i64::from(BOARD)]).await.unwrap();
     assert_eq!(by[&i64::from(BOARD)], vec![Entry { player_name: "ParityÄ".into(), rank: 1, score: 30.0 }]);
     let prev = s.previous_captures_bulk(&["parityä".into()], i64::from(BOARD), anchor, 0).await.unwrap();
-    assert_eq!(prev["ParityÄ"], (10.0, anchor - 3600));
+    assert_eq!(prev["parityä"], (10.0, anchor - 3600));
     let series = s.comovement_series(i64::from(BOARD), &["PARITYÄ".into(), "parityb".into()], 0, anchor).await.unwrap();
     assert_eq!(series.len(), 2);
-    let (items, total) = s.list_entries(i64::from(BOARD), anchor - 3600, 100, 0).await.unwrap();
-    assert_eq!((items.len(), total), (2, 2));
-    assert_eq!(s.board_reset_kind(i64::from(BOARD)).await.unwrap(), "none");
-    let (anchors, top, rows) = s.board_top_series(i64::from(BOARD), 0, 5).await.unwrap();
-    assert_eq!((anchors.len(), top.len(), rows.len()), (2, 1, 2));
+    let uids = s.uids(&["ParityB".into(), format!("Other{MARK}990403")]).await.unwrap();
+    assert_eq!((uids["ParityB"], uids[&format!("Other{MARK}990403")]), (990_402, 990_403));
     pg.batch_execute(&format!("DELETE FROM entry WHERE board_uuid = {BOARD}; DELETE FROM board WHERE uuid = {BOARD};"))
         .await
         .unwrap();

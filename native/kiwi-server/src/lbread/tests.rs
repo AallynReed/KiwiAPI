@@ -49,6 +49,7 @@ struct Fake {
     settings: Map<String, Value>,
     now_us: i64,
     archive_keys: Mutex<Vec<Value>>,
+    players: Mutex<Vec<String>>,
 }
 
 impl Fake {
@@ -68,7 +69,18 @@ impl Fake {
             settings: case["settings"].as_object().unwrap().clone(),
             now_us: case["now_us"].as_i64().unwrap(),
             archive_keys: Mutex::default(),
+            players: Mutex::default(),
         }
+    }
+
+    /// A UID for a name the recorded rows only have by name.
+    fn id(&self, name: &str) -> i64 {
+        let mut all = self.players.lock().unwrap();
+        let at = all.iter().position(|n| n.to_lowercase() == name.to_lowercase()).unwrap_or_else(|| {
+            all.push(name.to_owned());
+            all.len() - 1
+        });
+        at as i64 + 1
     }
 
     fn take(&self, name: &str, args: Value) -> Value {
@@ -155,6 +167,7 @@ impl Source for Fake {
             .iter()
             .map(|(k, v)| {
                 let e = TopEntry {
+                    player_id: self.id(v["player_name"].as_str().unwrap()),
                     player_name: v["player_name"].as_str().unwrap().into(),
                     score: v["score"].as_f64().unwrap(),
                     anchor: v["anchor"].as_i64().unwrap(),
@@ -171,6 +184,7 @@ impl Source for Fake {
             .unwrap()
             .iter()
             .map(|r| EntryRow {
+                player_id: self.id(r["player_name"].as_str().unwrap()),
                 player_name: r["player_name"].as_str().unwrap().into(),
                 rank: r["rank"].as_i64().unwrap(),
                 score: r["score"].as_f64().unwrap(),
@@ -191,14 +205,15 @@ impl Source for Fake {
         &self,
         uuid: i32,
         prev_anchor: i64,
-        names: &[String],
-    ) -> Res<HashMap<String, (i64, f64)>> {
+        ids: &[i64],
+    ) -> Res<HashMap<i64, (i64, f64)>> {
+        let names: Vec<String> = ids.iter().map(|i| self.players.lock().unwrap()[*i as usize - 1].clone()).collect();
         let ret = self.take("prev_rows_for_players", json!([uuid, prev_anchor, names]));
         Ok(ret
             .as_object()
             .unwrap()
             .iter()
-            .map(|(k, v)| (k.clone(), (v["rank"].as_i64().unwrap(), v["score"].as_f64().unwrap())))
+            .map(|(k, v)| (self.id(k), (v["rank"].as_i64().unwrap(), v["score"].as_f64().unwrap())))
             .collect())
     }
 

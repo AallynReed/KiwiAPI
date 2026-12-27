@@ -11,16 +11,15 @@ use sha2::{Digest, Sha256};
 
 use super::{
     DaysQuery, SITE, SiteHistoryQuery, V1, V1HistoryQuery, player_name,
-    store::{
-        AggRow, BoardMeta, DuplicateRow, EntryRow, RenameEdge, Store, duplicate_evidence, duplicate_json, py_lower,
-        rename_evidence,
-    },
+    lookup::{Found, Player},
+    store::{AggRow, BoardMeta, EntryRow, Store},
 };
 use crate::{
     error::{ApiError, ApiResult},
     gamedata::Gamedata,
     middleware::pyurl::scope_path,
     pyjson, request_id,
+    routes::lb_names::store::Rename,
     validation::{FromParams, Params},
 };
 
@@ -120,26 +119,6 @@ fn excluded_board_csv() {
 }
 
 #[test]
-fn jsonb_columns() {
-    for c in core_cases("rename_evidence") {
-        let got = rename_evidence(c[0].as_str().unwrap()).unwrap();
-        assert_eq!(pyjson::dumps(&got), pyjson::dumps(&c[1]), "{c}");
-    }
-    for c in core_cases("duplicate_json") {
-        let text = c[0].as_str().unwrap();
-        assert_eq!(pyjson::dumps(&duplicate_json(text, json!([])).unwrap()), pyjson::dumps(&c[1]), "{c}");
-        assert_eq!(pyjson::dumps(&duplicate_evidence(text).unwrap()), pyjson::dumps(&c[2]), "{c}");
-    }
-}
-
-#[test]
-fn python_lower() {
-    for c in core_cases("lower") {
-        assert_eq!(py_lower(kiwi_core::pystr::strip(c[0].as_str().unwrap())), s(&c[1]), "{c}");
-    }
-}
-
-#[test]
 fn reset_kinds() {
     for c in core_cases("effective_reset_kind") {
         assert_eq!(core::effective_reset_kind(c[0].as_str(), i(&c[1])), s(&c[2]), "{c}");
@@ -148,9 +127,13 @@ fn reset_kinds() {
 
 // --- routes ------------------------------------------------------------------
 
-/// The store answering from one case's recorded calls.
+/// The UID of whoever a case asks for.
+const UID: i64 = 7;
+
+/// The store answering from one case's calls, which were recorded by name.
 struct Fake {
     case: String,
+    asked: std::sync::Mutex<String>,
     settings: Map<String, Value>,
     calls: Vec<&'static Value>,
 }
@@ -160,6 +143,7 @@ impl Fake {
         let answers = golden()["answers"].as_array().unwrap();
         Fake {
             case: s(&case["name"]),
+            asked: Default::default(),
             settings: case["settings"].as_object().unwrap().clone(),
             calls: case["calls"].as_array().unwrap().iter().map(|n| &answers[n.as_u64().unwrap() as usize]).collect(),
         }
@@ -173,6 +157,24 @@ impl Fake {
         }
     }
 
+    fn recorded(&self, func: &str) -> Option<&'static Value> {
+        self.calls.iter().find(|c| c["fn"] == func).map(|c| &c["result"])
+    }
+
+    fn asked(&self) -> String {
+        self.asked.lock().unwrap().clone()
+    }
+
+    /// The name the recorded rows carry.
+    fn name(&self) -> String {
+        let row = |v: &Value| v.as_array().and_then(|r| r.first()).and_then(|r| r["player_name"].as_str()).map(str::to_owned);
+        self.recorded("player_canonical_name")
+            .and_then(|v| v.as_str().map(str::to_owned))
+            .or_else(|| self.recorded("player_rows").and_then(row))
+            .or_else(|| self.recorded("player_rows_window").and_then(row))
+            .unwrap_or_else(|| self.asked())
+    }
+
     fn api(&self, func: &str, args: Value) -> ApiResult<&'static Value> {
         self.answer(func, args).map_err(|()| ApiError::internal())
     }
@@ -183,7 +185,6 @@ fn entry_rows(v: &Value) -> Vec<EntryRow> {
         .unwrap()
         .iter()
         .map(|r| EntryRow {
-            player_name: s(&r["player_name"]),
             rank: i(&r["rank"]),
             score: f(&r["score"]),
             leaderboard: i(&r["leaderboard"]),
@@ -208,27 +209,30 @@ impl Store for Fake {
         }
     }
 
+    async fn find(&self, key: &str) -> ApiResult<Option<Found>> {
+        *self.asked.lock().unwrap() = kiwi_core::pystr::strip(key).to_owned();
+        let player =
+            Player { uid: UID, name: self.name(), boards: 1, first_seen: None, last_seen: None, last_played: None };
+        Ok(Some(Found { player, same_name: Vec::new() }))
+    }
+
     async fn player_rows(
         &self,
-        name: &str,
+        _uid: i64,
         limit: i64,
         uuid: Option<i128>,
         window_start: Option<i64>,
     ) -> ApiResult<Vec<EntryRow>> {
-        let args = json!([name, limit, uuid.map(|u| u as i64), window_start]);
+        let args = json!([self.asked(), limit, uuid.map(|u| u as i64), window_start]);
         Ok(entry_rows(self.api("player_rows", args)?))
     }
 
-    async fn player_rows_window(&self, name: &str, window_start: i64) -> ApiResult<Vec<EntryRow>> {
-        Ok(entry_rows(self.api("player_rows_window", json!([name, window_start]))?))
+    async fn player_rows_window(&self, _uid: i64, window_start: i64) -> ApiResult<Vec<EntryRow>> {
+        Ok(entry_rows(self.api("player_rows_window", json!([self.asked(), window_start]))?))
     }
 
-    async fn player_canonical_name(&self, name: &str) -> ApiResult<Option<String>> {
-        Ok(self.api("player_canonical_name", json!([name]))?.as_str().map(str::to_owned))
-    }
-
-    async fn player_board_summary(&self, name: &str) -> ApiResult<Vec<AggRow>> {
-        let rows = self.api("player_board_summary", json!([name]))?;
+    async fn player_board_summary(&self, _uid: i64) -> ApiResult<Vec<AggRow>> {
+        let rows = self.api("player_board_summary", json!([self.asked()]))?;
         Ok(rows
             .as_array()
             .unwrap()
@@ -245,9 +249,9 @@ impl Store for Fake {
             .collect())
     }
 
-    async fn player_last_played(&self, name: &str, excluded: &[i128]) -> ApiResult<Option<i64>> {
+    async fn player_last_played(&self, _uid: i64, excluded: &[i128]) -> ApiResult<Option<i64>> {
         let excluded: Vec<i64> = excluded.iter().map(|&v| v as i64).collect();
-        Ok(self.api("player_last_played", json!([name, excluded]))?.as_i64())
+        Ok(self.api("player_last_played", json!([self.asked(), excluded]))?.as_i64())
     }
 
     async fn board_meta(&self, uuids: &[i64]) -> ApiResult<HashMap<i64, BoardMeta>> {
@@ -274,53 +278,32 @@ impl Store for Fake {
         Ok(pairs.as_array().unwrap().iter().map(|p| (i(&p[0]), s(&p[1]))).collect())
     }
 
-    async fn renames_for_name(&self, name: &str) -> ApiResult<Vec<RenameEdge>> {
-        let rows = self.api("renames_for_name", json!([name]))?;
-        Ok(rows
+    async fn names_of(&self, _uid: i64) -> ApiResult<(Vec<Rename>, Vec<String>)> {
+        let Some(rows) = self.recorded("renames_for_name") else { return Ok(Default::default()) };
+        let edges: Vec<Rename> = rows
             .as_array()
-            .unwrap()
+            .ok_or_else(ApiError::internal)?
             .iter()
-            .map(|e| RenameEdge {
+            .map(|e| Rename {
                 id: i(&e["id"]),
+                uid: UID,
+                player_name: self.name(),
                 from_name: s(&e["from_name"]),
                 to_name: s(&e["to_name"]),
                 from_anchor: i(&e["from_anchor"]),
                 to_anchor: i(&e["to_anchor"]),
-                confidence: f(&e["confidence"]),
-                matched_boards: i(&e["matched_boards"]),
-                evidence: e["evidence"].clone(),
-                method_version: i(&e["method_version"]),
-                created_at: i(&e["created_at"]),
             })
-            .collect())
-    }
-
-    async fn duplicate_for_name(&self, name: &str) -> ApiResult<Option<DuplicateRow>> {
-        let r = self.api("duplicate_for_name", json!([name]))?;
-        if r.is_null() {
-            return Ok(None);
-        }
-        Ok(Some(DuplicateRow {
-            name: s(&r["name"]),
-            kind: s(&r["kind"]),
-            verdict: s(&r["verdict"]),
-            boards: i(&r["boards"]),
-            max_occurrences: i(&r["max_occurrences"]),
-            spellings: r["spellings"].clone(),
-            first_anchor: i(&r["first_anchor"]),
-            last_anchor: i(&r["last_anchor"]),
-            evidence: r["evidence"].clone(),
-            method_version: i(&r["method_version"]),
-            updated_at: i(&r["updated_at"]),
-        }))
+            .collect();
+        let names = edges.iter().map(|e| e.from_name.clone()).collect();
+        Ok((edges, names))
     }
 
     async fn latest_anchor(&self) -> ApiResult<Option<i64>> {
         Ok(self.api("list_timestamps", json!([1, null]))?.as_array().unwrap().first().map(i))
     }
 
-    async fn claim_verified(&self, claimed_lower: &str) -> bool {
-        self.answer("site_user_claim", json!([claimed_lower])).is_ok_and(|v| v.as_bool().unwrap())
+    async fn claim_verified(&self, player: &Player, _: bool) -> bool {
+        self.answer("site_user_claim", json!([player.name.to_lowercase()])).is_ok_and(|v| v.as_bool().unwrap())
     }
 
     async fn ready_anchor(&self) -> Option<i64> {
@@ -329,7 +312,15 @@ impl Store for Fake {
 
     async fn cheaters_payload(&self, anchor: i64) -> Option<Value> {
         let v = self.answer("get_cheaters", json!([anchor])).ok()?;
-        (!v.is_null()).then(|| v.clone())
+        let mut v = (!v.is_null()).then(|| v.clone())?;
+        for c in v["clusters"].as_array_mut().into_iter().flatten().filter(|c| c["members"].is_array()) {
+            let ours = self.asked().to_lowercase();
+            let members = c["members"].as_array().unwrap().iter();
+            let uids: Vec<_> =
+                members.map(|m| m.as_str().is_some_and(|m| m.to_lowercase() == ours).then_some(UID)).collect();
+            c["member_uids"] = json!(uids);
+        }
+        Some(v)
     }
 }
 

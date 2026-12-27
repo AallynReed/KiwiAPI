@@ -26,7 +26,7 @@ use crate::{
     dt,
     error::{ApiError, ErrorCode},
     pyjson::{self, PydanticJson},
-    routes::lb_players::{render, service, store::Live},
+    routes::lb_players::{lookup::UID_PREFIX, render, service, store::Live},
     state::AppState,
     validation::{DepsThenBody, Field, FromBody, FromParams, Json, Params, Path},
 };
@@ -173,8 +173,8 @@ impl FromBody for ClaimBody {
 }
 
 /// `_build_claim_baseline`: the best captured score per board uuid.
-async fn claim_baseline(state: &AppState, name: &str) -> Result<Document, ApiError> {
-    let rows = service::player_history(&Live(state), name, 500, None, false, None).await?;
+async fn claim_baseline(state: &AppState, who: &service::Who) -> Result<Document, ApiError> {
+    let rows = service::player_history(&Live(state), who, 500, None, false, None).await?;
     let mut out = Document::new();
     for r in rows {
         let key = r.row.leaderboard.to_string();
@@ -198,18 +198,22 @@ pub async fn claim(
     if name.is_empty() {
         return Err(ApiError::bad_request("Trove name can't be empty"));
     }
-    let lowered = name.to_lowercase();
-    let existing = store::find_user(&state, doc! { "claimed_trove_name": &lowered }).await?;
-    if existing.is_some_and(|e| e.id != user.id) {
+    let who = service::who(&Live(&state), &name).await?;
+    let lowered = who.name.to_lowercase();
+    let mut taken = vec![doc! { "claimed_trove_name": &lowered }];
+    taken.extend(who.uid().map(|uid| doc! { "claimed_trove_uid": uid }));
+    let existing = store::find_user(&state, doc! { "_id": { "$ne": user.id }, "$or": taken }).await?;
+    if existing.is_some() {
         return Err(ApiError::new(StatusCode::CONFLICT, ErrorCode::BadRequest, "That Trove name is already claimed."));
     }
     let claimed_at = dt::now();
     user.claimed_trove_name = Some(lowered);
-    user.claimed_trove_display = Some(name.clone());
+    user.claimed_trove_display = Some(who.name.clone());
+    user.claimed_trove_uid = who.uid();
     user.claimed_at = Some(dt::to_bson(claimed_at));
     user.claim_verified = false;
     user.claim_verified_at = None;
-    user.claim_baseline = claim_baseline(&state, &name).await?;
+    user.claim_baseline = claim_baseline(&state, &who).await?;
     user.updated_at = dt::to_bson(dt::now());
     save_user(&state, &user).await?;
     Ok(PydanticJson(to_public(&user, Some(claimed_at))))
@@ -219,6 +223,7 @@ pub async fn claim(
 pub fn clear_claim(user: &mut crate::auth::models::SiteUser) {
     user.claimed_trove_name = None;
     user.claimed_trove_display = None;
+    user.claimed_trove_uid = None;
     user.claimed_at = None;
     user.claim_verified = false;
     user.claim_verified_at = None;
@@ -259,9 +264,12 @@ pub async fn trove_stats(
     };
     let name = user.claimed_trove_display.clone().filter(|s| !s.is_empty()).unwrap_or(claimed);
     let live = Live(&state);
-    let history = service::player_history(&live, &name, 50, None, false, None).await?;
-    let series = service::player_history_series(&live, &name, 7).await?;
-    let items: Vec<Value> = history.iter().map(|r| Value::Object(render::site_row(r))).collect();
+    let key = user.claimed_trove_uid.map_or(name, |uid| format!("{UID_PREFIX}{uid}"));
+    let who = service::who(&live, &key).await?;
+    let history = service::player_history(&live, &who, 50, None, false, None).await?;
+    let items: Vec<Value> = history.iter().map(|r| Value::Object(render::site_row(&who, r))).collect();
+    let name = who.name.clone();
+    let series = service::player_history_series(&live, who, 7).await?;
     Ok(PydanticJson(json!({
         "claimed": true,
         "player_name": name,

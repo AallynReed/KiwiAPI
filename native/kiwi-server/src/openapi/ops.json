@@ -387,14 +387,6 @@
    "post"
   ],
   [
-   "/v1/leaderboards/duplicates-backfill",
-   "post"
-  ],
-  [
-   "/v1/leaderboards/duplicates-backfill-status",
-   "get"
-  ],
-  [
    "/v1/leaderboards/insert",
    "post"
   ],
@@ -404,14 +396,6 @@
   ],
   [
    "/v1/leaderboards/reingest-status",
-   "get"
-  ],
-  [
-   "/v1/leaderboards/renames-backfill",
-   "post"
-  ],
-  [
-   "/v1/leaderboards/renames-backfill-status",
    "get"
   ],
   [
@@ -918,26 +902,6 @@
   ],
   [
    "/v1/leaderboards/reingest-status",
-   "get",
-   "feature_leaderboards_enabled"
-  ],
-  [
-   "/v1/leaderboards/renames-backfill",
-   "post",
-   "feature_leaderboards_enabled"
-  ],
-  [
-   "/v1/leaderboards/renames-backfill-status",
-   "get",
-   "feature_leaderboards_enabled"
-  ],
-  [
-   "/v1/leaderboards/duplicates-backfill",
-   "post",
-   "feature_leaderboards_enabled"
-  ],
-  [
-   "/v1/leaderboards/duplicates-backfill-status",
    "get",
    "feature_leaderboards_enabled"
   ],

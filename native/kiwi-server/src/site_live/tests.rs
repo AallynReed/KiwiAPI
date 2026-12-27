@@ -226,9 +226,8 @@ fn search_rows_match_python() {
             .collect();
         assert_eq!(pyjson::dumps(&Value::Array(got)), pyjson::dumps(want), "{subject}");
     }
-    let names: Vec<&str> = f["names"].as_array().unwrap().iter().map(s).collect();
-    let got: Vec<Value> = names.iter().skip(1).take(2).map(|n| search::player_row(n)).collect();
-    assert_eq!(serde_json::json!([got, names.len()]), f["players"]);
+    let renamed = search::player_row(77, "Kiwi".into(), Some("OldKiwi".into()));
+    assert_eq!((&renamed["path"], &renamed["detail"]), (&"/player/uid:77".into(), &"UID 77 · was OldKiwi".into()));
     for (key, modpacks) in [("mods", false), ("modpacks", true)] {
         let got: Vec<Value> =
             f["cards"].as_array().unwrap().iter().filter_map(|c| search::mod_row(c, modpacks)).collect();

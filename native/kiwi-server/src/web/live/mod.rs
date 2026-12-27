@@ -109,13 +109,16 @@ async fn activity(Gate(flags): Gate, State(web): State<Arc<Web>>, uri: Uri, head
 
 async fn player(Gate(flags): Gate, State(web): State<Arc<Web>>, uri: Uri, headers: HeaderMap) -> Response {
     let path = scope_path(&uri);
-    let name = path.strip_prefix("/player/").unwrap_or("").to_owned();
-    let model = ssr::player_view(&web.api, &name).await;
+    let asked = path.strip_prefix("/player/").unwrap_or("").to_owned();
+    let model = ssr::player_view(&web.api, &asked).await;
+    let name = model["canonical"].as_str().unwrap_or(&asked).to_owned();
+    let key = model["uid"].as_i64().map_or(asked, |uid| format!("uid:{uid}"));
     let ctx = vec![
         ("og_title", Value::from(format!("{name} · Trove player profile"))),
         ("og_desc", Value::from(format!("{name}'s Trove leaderboard ranks and recent appearances."))),
-        ("og_page_url", Value::from(format!("{}/player/{name}", web.app_base()))),
+        ("og_page_url", Value::from(format!("{}/player/{key}", web.app_base()))),
         ("player_name", Value::from(name)),
+        ("player_key", Value::from(key)),
         ssr(&model),
     ];
     render(&web, &flags, &uri, &headers, "player.html", ctx)

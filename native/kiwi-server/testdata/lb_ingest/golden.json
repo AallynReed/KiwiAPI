@@ -230,6 +230,11 @@
      "entries": [
       [
        1,
+       "x",
+       "1.0"
+      ],
+      [
+       1,
        "",
        "1.0"
       ],
@@ -3547,7 +3552,13 @@
      "name": "Overlay only",
      "category": "Contest",
      "contest": null,
-     "entries": []
+     "entries": [
+      [
+       1,
+       "q",
+       "1.0"
+      ]
+     ]
     }
    ]
   },
@@ -15020,6 +15031,11 @@
      "contest": null,
      "entries": [
       [
+       1,
+       "Bob",
+       "10.0"
+      ],
+      [
        2,
        "Al ice",
        "99.5"
@@ -21640,6 +21656,11 @@
      "category": "Weekly",
      "contest": "weekly",
      "entries": [
+      [
+       1,
+       "Bob",
+       "10.0"
+      ],
       [
        2,
        "Al ice",
@@ -33216,7 +33237,7 @@
   },
   {
    "name": "cold start",
-   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999|2;P1x2;998|3;P1x3;997\nLB_2$Leaderboard_Category_Stats$2 = Board 2$STATS##1;P2x1;999|2;P2x2;998\n",
+   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999;100|2;P1x2;998;101|3;P1x3;997;102\nLB_2$Leaderboard_Category_Stats$2 = Board 2$STATS##1;P2x1;999;103|2;P2x2;998;104\n",
    "timestamp": null,
    "backfill": false,
    "now": 1761130000,
@@ -33253,7 +33274,7 @@
   },
   {
    "name": "explicit ts",
-   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999|2;P1x2;998|3;P1x3;997\nLB_2$Leaderboard_Category_Stats$2 = Board 2$STATS##1;P2x1;999|2;P2x2;998\n",
+   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999;100|2;P1x2;998;101|3;P1x3;997;102\nLB_2$Leaderboard_Category_Stats$2 = Board 2$STATS##1;P2x1;999;103|2;P2x2;998;104\n",
    "timestamp": 1761129400,
    "backfill": false,
    "now": 1761130000,
@@ -33303,7 +33324,7 @@
   },
   {
    "name": "future ts",
-   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999|2;P1x2;998|3;P1x3;997\nLB_2$Leaderboard_Category_Stats$2 = Board 2$STATS##1;P2x1;999|2;P2x2;998\n",
+   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999;100|2;P1x2;998;101|3;P1x3;997;102\nLB_2$Leaderboard_Category_Stats$2 = Board 2$STATS##1;P2x1;999;103|2;P2x2;998;104\n",
    "timestamp": 1761137200,
    "backfill": false,
    "now": 1761130000,
@@ -33341,7 +33362,7 @@
   },
   {
    "name": "old ts",
-   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999|2;P1x2;998|3;P1x3;997\n",
+   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999;100|2;P1x2;998;101|3;P1x3;997;102\n",
    "timestamp": 1759402000,
    "backfill": false,
    "now": 1761130000,
@@ -33378,7 +33399,7 @@
   },
   {
    "name": "old ts backfill",
-   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999|2;P1x2;998|3;P1x3;997\n",
+   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999;100|2;P1x2;998;101|3;P1x3;997;102\n",
    "timestamp": 1759402000,
    "backfill": true,
    "now": 1761130000,
@@ -33410,7 +33431,7 @@
   },
   {
    "name": "midnight alias",
-   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999|2;P1x2;998|3;P1x3;997\n",
+   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999;100|2;P1x2;998;101|3;P1x3;997;102\n",
    "timestamp": 1761091200,
    "backfill": false,
    "now": 1761130000,
@@ -33446,7 +33467,7 @@
   },
   {
    "name": "missing boards",
-   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999|2;P1x2;998|3;P1x3;997\n",
+   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999;100|2;P1x2;998;101|3;P1x3;997;102\n",
    "timestamp": 1761129400,
    "backfill": false,
    "now": 1761130000,
@@ -33500,7 +33521,7 @@
   },
   {
    "name": "missing ok",
-   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999|2;P1x2;998|3;P1x3;997\nLB_2$Leaderboard_Category_Stats$2 = Board 2$STATS##1;P2x1;999|2;P2x2;998\n",
+   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999;100|2;P1x2;998;101|3;P1x3;997;102\nLB_2$Leaderboard_Category_Stats$2 = Board 2$STATS##1;P2x1;999;103|2;P2x2;998;104\n",
    "timestamp": 1761129400,
    "backfill": false,
    "now": 1761130000,
@@ -33554,7 +33575,7 @@
   },
   {
    "name": "collapsed",
-   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999|2;P1x2;998|3;P1x3;997|4;P1x4;996|5;P1x5;995|6;P1x6;994|7;P1x7;993|8;P1x8;992|9;P1x9;991|10;P1x10;990|11;P1x11;989|12;P1x12;988|13;P1x13;987|14;P1x14;986|15;P1x15;985|16;P1x16;984|17;P1x17;983|18;P1x18;982|19;P1x19;981|20;P1x20;980|21;P1x21;979|22;P1x22;978|23;P1x23;977|24;P1x24;976|25;P1x25;975|26;P1x26;974|27;P1x27;973|28;P1x28;972|29;P1x29;971|30;P1x30;970\nLB_2$Leaderboard_Category_Stats$2 = Board 2$STATS##1;P2x1;999|2;P2x2;998\n",
+   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999;100|2;P1x2;998;101|3;P1x3;997;102|4;P1x4;996;105|5;P1x5;995;106|6;P1x6;994;107|7;P1x7;993;108|8;P1x8;992;109|9;P1x9;991;110|10;P1x10;990;111|11;P1x11;989;112|12;P1x12;988;113|13;P1x13;987;114|14;P1x14;986;115|15;P1x15;985;116|16;P1x16;984;117|17;P1x17;983;118|18;P1x18;982;119|19;P1x19;981;120|20;P1x20;980;121|21;P1x21;979;122|22;P1x22;978;123|23;P1x23;977;124|24;P1x24;976;125|25;P1x25;975;126|26;P1x26;974;127|27;P1x27;973;128|28;P1x28;972;129|29;P1x29;971;130|30;P1x30;970;131\nLB_2$Leaderboard_Category_Stats$2 = Board 2$STATS##1;P2x1;999;103|2;P2x2;998;104\n",
    "timestamp": 1761129400,
    "backfill": false,
    "now": 1761130000,
@@ -33603,7 +33624,7 @@
   },
   {
    "name": "thin baseline",
-   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999|2;P1x2;998|3;P1x3;997\n",
+   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999;100|2;P1x2;998;101|3;P1x3;997;102\n",
    "timestamp": 1761129400,
    "backfill": false,
    "now": 1761130000,
@@ -33656,7 +33677,7 @@
   },
   {
    "name": "guard off",
-   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999|2;P1x2;998|3;P1x3;997\n",
+   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999;100|2;P1x2;998;101|3;P1x3;997;102\n",
    "timestamp": 1761129400,
    "backfill": false,
    "now": 1761130000,
@@ -33701,7 +33722,7 @@
   },
   {
    "name": "backfill skips guard",
-   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999|2;P1x2;998|3;P1x3;997\n",
+   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999;100|2;P1x2;998;101|3;P1x3;997;102\n",
    "timestamp": 1761129400,
    "backfill": true,
    "now": 1761130000,
@@ -33746,7 +33767,7 @@
   },
   {
    "name": "reset crossed lifetime only",
-   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999|2;P1x2;998|3;P1x3;997\n",
+   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999;100|2;P1x2;998;101|3;P1x3;997;102\n",
    "timestamp": 1761131200,
    "backfill": false,
    "now": 1761131000,
@@ -33817,7 +33838,7 @@
   },
   {
    "name": "reset crossed no lifetime",
-   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999|2;P1x2;998|3;P1x3;997\n",
+   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999;100|2;P1x2;998;101|3;P1x3;997;102\n",
    "timestamp": 1761131200,
    "backfill": false,
    "now": 1761131000,
@@ -33883,7 +33904,7 @@
   },
   {
    "name": "reset crossed collapse",
-   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999|2;P1x2;998|3;P1x3;997\nLB_2$Leaderboard_Category_Stats$2 = Board 2$STATS##1;P2x1;999|2;P2x2;998|3;P2x3;997|4;P2x4;996|5;P2x5;995|6;P2x6;994|7;P2x7;993|8;P2x8;992|9;P2x9;991|10;P2x10;990\n",
+   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999;100|2;P1x2;998;101|3;P1x3;997;102\nLB_2$Leaderboard_Category_Stats$2 = Board 2$STATS##1;P2x1;999;103|2;P2x2;998;104|3;P2x3;997;132|4;P2x4;996;133|5;P2x5;995;134|6;P2x6;994;135|7;P2x7;993;136|8;P2x8;992;137|9;P2x9;991;138|10;P2x10;990;139\n",
    "timestamp": 1761131200,
    "backfill": false,
    "now": 1761131000,
@@ -33948,7 +33969,7 @@
   },
   {
    "name": "contest overlay",
-   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999|2;P1x2;998|3;P1x3;997\nLB_1$Leaderboard_Category_Contests$1 = Board 1$CONTESTS##1;P1x1;999|2;P1x2;998|3;P1x3;997\nLB_2$Leaderboard_Category_Stats$2 = Board 2$STATS##1;P2x1;999|2;P2x2;998\nLB_2$Leaderboard_Category_Contests$2 = Board 2$CONTESTS##1;P2x1;999|2;P2x2;998\n",
+   "text": "LB_1$Leaderboard_Category_Stats$1 = Board 1$STATS##1;P1x1;999;100|2;P1x2;998;101|3;P1x3;997;102\nLB_1$Leaderboard_Category_Contests$1 = Board 1$CONTESTS##1;P1x1;999;100|2;P1x2;998;101|3;P1x3;997;102\nLB_2$Leaderboard_Category_Stats$2 = Board 2$STATS##1;P2x1;999;103|2;P2x2;998;104\nLB_2$Leaderboard_Category_Contests$2 = Board 2$CONTESTS##1;P2x1;999;103|2;P2x2;998;104\n",
    "timestamp": null,
    "backfill": false,
    "now": 1761130000,

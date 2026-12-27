@@ -177,6 +177,7 @@ pub fn site_user_doc(u: &SiteUser) -> Result<Document, ApiError> {
 pub fn clear_claim(u: &mut SiteUser) {
     u.claimed_trove_name = None;
     u.claimed_trove_display = None;
+    u.claimed_trove_uid = None;
     u.claimed_at = None;
     u.claim_verified = false;
     u.claim_verified_at = None;

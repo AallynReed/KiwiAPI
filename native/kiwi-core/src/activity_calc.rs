@@ -560,16 +560,16 @@ pub fn replay_source<T>(chain: &mut Chain<T>, stamps_asc: &[i64], anchor: i64, a
 }
 
 /// `len(set().union(*names))` over a player chain.
-pub fn chain_union_len(chain: &Chain<HashSet<String>>) -> i64 {
-    let mut all: HashSet<&str> = HashSet::new();
+pub fn chain_union_len<T: Eq + std::hash::Hash>(chain: &Chain<HashSet<T>>) -> i64 {
+    let mut all: HashSet<&T> = HashSet::new();
     for (_, _, names) in chain {
-        all.extend(names.iter().map(String::as_str));
+        all.extend(names);
     }
     all.len() as i64
 }
 
 /// One window's per-class sets: names and clean names (None = unmeasurable).
-pub type ClassSets = BTreeMap<i64, (HashSet<String>, Option<HashSet<String>>)>;
+pub type ClassSets = BTreeMap<i64, (HashSet<i64>, Option<HashSet<i64>>)>;
 
 /// The chain branch of `_replay_rollups_24h`: per class measurable in every
 /// window, the raw and clean union sizes.
@@ -580,13 +580,13 @@ pub fn chain_class_rollups(chain: &Chain<ClassSets>) -> BTreeMap<i64, (i64, Opti
         if !chain.iter().all(|w| w.2.contains_key(&i)) {
             continue;
         }
-        let mut raw: HashSet<&str> = HashSet::new();
-        let mut clean: Option<HashSet<&str>> = Some(HashSet::new());
+        let mut raw: HashSet<i64> = HashSet::new();
+        let mut clean: Option<HashSet<i64>> = Some(HashSet::new());
         for w in chain {
-            let (names, c) = &w.2[&i];
-            raw.extend(names.iter().map(String::as_str));
+            let (players, c) = &w.2[&i];
+            raw.extend(players);
             match (c, clean.as_mut()) {
-                (Some(c), Some(acc)) => acc.extend(c.iter().map(String::as_str)),
+                (Some(c), Some(acc)) => acc.extend(c),
                 _ => clean = None,
             }
         }

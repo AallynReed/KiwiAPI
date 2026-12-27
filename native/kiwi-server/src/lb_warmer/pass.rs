@@ -14,7 +14,6 @@ use crate::{
     features::py_truthy,
     lb_ingest,
     lbread::{self, store::Source},
-    routes::lb_names,
     runtime_config,
     state::AppState,
 };
@@ -30,8 +29,6 @@ pub trait Ops: Sync {
     async fn detect(&self) -> anyhow::Result<Arc<Value>>;
     async fn activity(&self) -> anyhow::Result<()>;
     async fn class_activity(&self) -> anyhow::Result<()>;
-    async fn renames(&self) -> anyhow::Result<()>;
-    async fn duplicates(&self) -> anyhow::Result<()>;
     async fn warm_cache(&self) -> anyhow::Result<()>;
     /// `list_timestamps(limit=1, include_archive=False)[0]`.
     async fn latest(&self) -> anyhow::Result<Option<i64>>;
@@ -93,15 +90,13 @@ async fn soft<T>(what: &str, fut: impl std::future::Future<Output = anyhow::Resu
     }
 }
 
-/// `_warm_all`: detection, activity, class activity, renames, duplicates (each
+/// `_warm_all`: detection, activity, class activity (each
 /// non-fatal), the page snapshot, the publish, the board charts, the day list
 /// and the cold-tier drip. `last_cold` is `_last_cold_tier_ts`.
 pub async fn warm_all<O: Ops>(ops: &O, last_cold: &mut f64) -> anyhow::Result<()> {
     let res = soft("cheater/cluster detection", ops.detect()).await;
     soft("activity estimate", ops.activity()).await;
     soft("class activity estimate", ops.class_activity()).await;
-    soft("rename detection", ops.renames()).await;
-    soft("duplicate detection", ops.duplicates()).await;
     guarded(ops.warm_cache()).await?;
     let mut anchor = res.as_deref().and_then(|r| match r {
         Value::Object(m) => m.get("anchor").and_then(Value::as_i64),
@@ -257,14 +252,6 @@ impl Ops for Warm {
 
     async fn class_activity(&self) -> anyhow::Result<()> {
         activity::class::estimate_class_activity(&self.0).await.map(drop)
-    }
-
-    async fn renames(&self) -> anyhow::Result<()> {
-        lb_names::live::renames(&self.0, false).await.map(drop)
-    }
-
-    async fn duplicates(&self) -> anyhow::Result<()> {
-        lb_names::live::duplicates(&self.0, false).await.map(drop)
     }
 
     async fn warm_cache(&self) -> anyhow::Result<()> {

@@ -129,6 +129,17 @@ async fn assess(st: &impl IngestStore, boards: &[Board<'_>], anchor: i64) -> Res
         .map(|v| (v, prev, prev_counts.len(), cur_counts.len())))
 }
 
+/// Entries that can't be tied to a player or club: no UID, or not a player's.
+fn without_uid(boards: &[Board<'_>]) -> usize {
+    boards
+        .iter()
+        .map(|b| {
+            let players = kiwi_core::lbread::is_player_board(b.uuid);
+            b.entries.iter().filter(|e| e.3.is_none_or(|uid| players && uid <= 0)).count()
+        })
+        .sum()
+}
+
 /// `insert_dump(text, timestamp=, allow_backfill=)`, reading `clock` once the
 /// dump is parsed (as Python does); Err is `str(exc)`.
 pub async fn insert_dump(
@@ -146,6 +157,11 @@ pub async fn insert_dump(
     if boards.is_empty() {
         tracing::warn!("leaderboards: parsed 0 boards from {}-char dump", text.chars().count());
         return Ok(Outcome::Empty);
+    }
+
+    let nameless = without_uid(&boards);
+    if nameless > 0 {
+        return Err(format!("dump refused: {nameless} entries have no UID"));
     }
 
     let now = clock();

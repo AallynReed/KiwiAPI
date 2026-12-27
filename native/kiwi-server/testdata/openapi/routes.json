@@ -2778,30 +2778,6 @@
   ]
  },
  {
-  "path": "/v1/leaderboards/renames-backfill",
-  "methods": [
-   "POST"
-  ]
- },
- {
-  "path": "/v1/leaderboards/renames-backfill-status",
-  "methods": [
-   "GET"
-  ]
- },
- {
-  "path": "/v1/leaderboards/duplicates-backfill",
-  "methods": [
-   "POST"
-  ]
- },
- {
-  "path": "/v1/leaderboards/duplicates-backfill-status",
-  "methods": [
-   "GET"
-  ]
- },
- {
   "path": "/v1/leaderboards/reset",
   "methods": [
    "POST"

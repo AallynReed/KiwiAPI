@@ -1,5 +1,5 @@
-/* Public player-profile page (/player/<name>).
-   Fetches /site/leaderboards/players/<name>/profile (tokenless same-origin) and
+/* Public player-profile page (/player/uid:<n>; /player/<name> finds the UID).
+   Fetches /site/leaderboards/players/<key>/profile (tokenless same-origin) and
    renders the header badge, summary chips, and a recent-appearances table.
    Self-contained; degrades to a friendly empty state on no data / error. */
 (function () {
@@ -12,6 +12,7 @@
   // /player/<name> path segment if it's ever absent, so the page still resolves.
   const fromPath = decodeURIComponent((location.pathname.match(/\/player\/(.+)$/) || [])[1] || '');
   const name = (root.dataset.player || fromPath).trim();
+  const key = (root.dataset.playerKey || fromPath).trim();
   const tr = (s) => (window.BTTi18n && window.BTTi18n.t ? window.BTTi18n.t(s) : s);
 
   function num(n) {
@@ -49,7 +50,7 @@
     const recentEl = document.getElementById('pl-recent');
     let data;
     try {
-      const r = await fetch(`/site/leaderboards/players/${encodeURIComponent(name)}/profile`, { cache: 'default' });
+      const r = await fetch(`/site/leaderboards/players/${encodeURIComponent(key)}/profile`, { cache: 'default' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       data = await r.json();
     } catch (err) {
@@ -63,6 +64,13 @@
       if (badge) badge.hidden = false;
     }
     renderSigil(data.sigil);
+    if (data.uid) {
+      document.getElementById('pl-uid').textContent = `UID ${data.uid}`;
+      if (location.pathname !== `/player/uid:${data.uid}`) {
+        history.replaceState(null, '', `/player/uid:${data.uid}`);
+      }
+    }
+    renderSameName(data.same_name || []);
 
     const s = data.summary || {};
     const bestSub = s.best_rank_board_name
@@ -81,7 +89,7 @@
 
     // Username history + alt clusters (both hide themselves when empty).
     renderAliases(data.renames);
-    renderClusters(data.alt_clusters, data.player_name || name);
+    renderClusters(data.alt_clusters, data.uid);
 
     // Class boards render once, as the class cards; the groups below get the rest.
     const allBoards = data.boards || [];
@@ -247,32 +255,35 @@
       `/site/stats/sigil?power_rank=${encodeURIComponent(s.power_rank)}&mastery=${encodeURIComponent(s.mastery)}`);
   }
 
-  // Username history: the rename chain (A → B → current), each name linking to
-  // its own profile. Rendered only when the detector found a rename.
+  // The names this player has had, oldest first.
   function renderAliases(r) {
     const el = document.getElementById('pl-aliases');
-    if (!el || !r || !r.count) { if (el) el.hidden = true; return; }
-    // Build the ordered name chain from the edges (each carries from→to). Falls
-    // back to the alias set if edges are somehow absent.
-    const chain = [];
-    for (const e of (r.edges || [])) {
-      if (!chain.length) chain.push(e.from_name);
-      if (chain[chain.length - 1] !== e.to_name) chain.push(e.to_name);
-    }
-    const names = chain.length ? chain : (r.aliases || []);
-    const current = (r.current_name || names[names.length - 1] || '').toLowerCase();
-    const links = names.map((nm) => {
-      const isCur = nm.toLowerCase() === current;
-      return `<a class="pl-alias${isCur ? ' pl-alias-current' : ''}" href="/player/${encodeURIComponent(nm)}">${esc(nm)}</a>`;
-    }).join('<i class="fa-solid fa-arrow-right pl-alias-arrow" aria-hidden="true"></i>');
+    const names = r ? window.BTTUtil.nameChain(r) : [];
+    if (!el || names.length < 2) return;
+    const chain = names.map((nm, i) =>
+      `<span class="pl-alias${i === names.length - 1 ? ' pl-alias-current' : ''}">${esc(nm)}</span>`,
+    ).join('<i class="fa-solid fa-arrow-right pl-alias-arrow" aria-hidden="true"></i>');
     el.innerHTML = `
       <div class="pl-aliases-card">
         <i class="fa-solid fa-clock-rotate-left pl-aliases-icon" aria-hidden="true"></i>
         <div class="pl-aliases-body">
-          <p class="pl-aliases-title">${esc(tr('Username history'))}
-            <span class="pl-aliases-count">${num(r.count)} ${esc(tr(r.count === 1 ? 'rename' : 'renames'))}</span>
-          </p>
-          <p class="pl-aliases-chain">${links}</p>
+          <p class="pl-aliases-title">${esc(tr('Username history'))}</p>
+          <p class="pl-aliases-chain">${chain}</p>
+        </div>
+      </div>`;
+    el.hidden = false;
+  }
+
+  function renderSameName(others) {
+    const el = document.getElementById('pl-same-name');
+    if (!el || !others.length) return;
+    el.innerHTML = `
+      <div class="pl-aliases-card">
+        <i class="fa-solid fa-user-group pl-aliases-icon" aria-hidden="true"></i>
+        <div class="pl-aliases-body">
+          <p class="pl-aliases-title">${esc(tr('Other players also use this name'))}</p>
+          <p class="pl-aliases-chain">${others.map((p) =>
+            `<a class="pl-alias" href="/player/uid:${p.uid}">${esc(p.player_name)} · UID ${p.uid}</a>`).join('')}</p>
         </div>
       </div>`;
     el.hidden = false;
@@ -281,10 +292,9 @@
   // Alt clusters this identity was grouped into by the detector. Compact card per
   // cluster: label + method + confidence, member chips (this player highlighted),
   // and the board count. Only shown when membership was found.
-  function renderClusters(clusters, playerName) {
+  function renderClusters(clusters, uid) {
     const el = document.getElementById('pl-clusters');
     if (!el || !clusters || !clusters.length) { if (el) el.hidden = true; return; }
-    const me = (playerName || '').toLowerCase();
     const methodLabel = (m) => ({
       co_movement: tr('Lockstep'), name_stem: tr('Name match'),
       schedule: tr('Schedule'), both: tr('Multi-signal'),
@@ -292,9 +302,10 @@
     const conf = (c) => (c >= 1 ? '1.00' : (Math.floor(c * 100) / 100).toFixed(2));
     const cards = clusters.map((c) => {
       const members = c.members || [];
-      const chips = members.map((nm) => {
-        const mine = nm.toLowerCase() === me;
-        return `<a class="pl-cl-chip${mine ? ' pl-cl-chip-me' : ''}" href="/player/${encodeURIComponent(nm)}">${esc(nm)}</a>`;
+      const uids = c.member_uids || [];
+      const chips = members.map((nm, i) => {
+        const at = uids[i] ? `uid:${uids[i]}` : encodeURIComponent(nm);
+        return `<a class="pl-cl-chip${uids[i] === uid ? ' pl-cl-chip-me' : ''}" href="/player/${at}">${esc(nm)}</a>`;
       }).join('');
       const more = c.members_truncated > 0
         ? `<span class="pl-cl-chip pl-cl-more">+${num(c.members_truncated)}</span>` : '';

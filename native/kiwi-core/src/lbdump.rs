@@ -1,8 +1,11 @@
 //! The capture bot's LeaderBot.cfg dump, mirroring
-//! `app/trove/leaderboards/parser.py`: board lines and their `rank;player;score`
-//! entries. `None` from `parse` means "something here needs Python's exact
+//! `app/trove/leaderboards/parser.py`: board lines and their `rank;player;score;uid`
+//! entries (`uid` is absent from captures made before UIDs were read). `None` from `parse` means "something here needs Python's exact
 //! semantics" (Unicode digits or spaces, a score only Python reads), and the
 //! caller parses the whole dump in Python instead.
+
+/// `(rank, name, score, uid)`.
+pub type Entry<'a> = (i64, &'a str, f64, Option<i64>);
 
 /// One `name_id$category_id$uuid = name$category##entries` line.
 pub struct Line<'a> {
@@ -11,7 +14,7 @@ pub struct Line<'a> {
     pub uuid: &'a str,
     pub name: &'a str,
     pub category: &'a str,
-    pub entries: Vec<(i64, &'a str, f64)>,
+    pub entries: Vec<Entry<'a>>,
 }
 
 /// Python `str.isspace` for one character.
@@ -63,7 +66,7 @@ fn match_line(line: &str) -> LineMatch<'_> {
 }
 
 /// `_parse_entries`; None when Python's answer can't be reproduced exactly.
-fn parse_entries(raw: &str) -> Option<Vec<(i64, &str, f64)>> {
+fn parse_entries(raw: &str) -> Option<Vec<Entry<'_>>> {
     let mut out = Vec::with_capacity(raw.len() / 24);
     for chunk in raw.split('|') {
         let chunk = chunk.trim_matches(py_space);
@@ -71,8 +74,8 @@ fn parse_entries(raw: &str) -> Option<Vec<(i64, &str, f64)>> {
             continue;
         }
         let mut parts = chunk.split(';');
-        let (Some(rank_s), Some(player), Some(score_s), None) =
-            (parts.next(), parts.next(), parts.next(), parts.next())
+        let (Some(rank_s), Some(player), Some(score_s), uid, None) =
+            (parts.next(), parts.next(), parts.next(), parts.next(), parts.next())
         else {
             continue;
         };
@@ -87,7 +90,7 @@ fn parse_entries(raw: &str) -> Option<Vec<(i64, &str, f64)>> {
             Ok(v) => v,
             Err(_) => return None,
         };
-        out.push((rank, player, score));
+        out.push((rank, player, score, uid.and_then(|u| u.parse().ok())));
     }
     Some(out)
 }
@@ -113,12 +116,12 @@ mod tests {
 
     #[test]
     fn parses_a_board_line() {
-        let text = "x=1\nN$C$12 = Name$Cat##1;Bob;10|2;Al ice;9.5| |bad\r\n";
+        let text = "x=1\nN$C$12 = Name$Cat##1;Bob;10;77|2;Al ice;9.5;x|3;Old;1| |bad\r\n";
         let lines = parse(text).unwrap();
         assert_eq!(lines.len(), 1);
         let l = &lines[0];
         assert_eq!((l.name_id, l.category_id, l.uuid, l.name, l.category), ("N", "C", "12", "Name", "Cat"));
-        assert_eq!(l.entries, vec![(1, "Bob", 10.0), (2, "Al ice", 9.5)]);
+        assert_eq!(l.entries, vec![(1, "Bob", 10.0, Some(77)), (2, "Al ice", 9.5, None), (3, "Old", 1.0, None)]);
     }
 
     #[test]

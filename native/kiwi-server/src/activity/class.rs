@@ -8,7 +8,7 @@ use std::{
 };
 
 use kiwi_core::{
-    activity::{Capture, ClassSet, ResetWindow, class_sets},
+    activity::{Capture, ResetWindow, class_sets},
     activity_calc::{
         self as calc, BACKFILL_ANCHOR_MARGIN, CLASS_ACTIVE_RETENTION, Chain, ClassCount, ClassSeriesRow, ClassSets,
         DAY, ResetKind, RollupSource, SHORT_RESET_WINDOW, Thresholds,
@@ -174,32 +174,14 @@ pub fn build_current(
     })
 }
 
-/// `_sets_for(...)` on decoded captures: per class, active names and clean
-/// names (`None` = unmeasurable), in class order.
-async fn sets_for(
-    state: &AppState,
-    early: &Capture,
-    late: &Capture,
-    gates: &Capture,
-    early_ts: i64,
-    late_ts: i64,
-    t: &Thresholds,
-) -> anyhow::Result<ClassSets> {
+/// Per class, the active players and the clean ones (`None` = unmeasurable).
+fn sets_for(early: &Capture, late: &Capture, gates: &Capture, early_ts: i64, late_ts: i64, t: &Thresholds) -> ClassSets {
     let crossed = calc::reset_crossed(ResetKind::Weekly, early_ts, late_ts);
     let short = crossed && late_ts - early_ts <= SHORT_RESET_WINDOW;
-    let rows: Vec<ClassSet> = class_sets(early, late, gates, &ResetWindow { crossed, short }, &t.floors());
-    let mut ids: Vec<i64> = rows.iter().flat_map(|(_, a, _)| a.iter().copied()).collect();
-    ids.sort_unstable();
-    ids.dedup();
-    let names = store::player_names(state.pg(), &ids).await?;
-    let name = |p: &i64| names.get(p).cloned().ok_or_else(|| anyhow::anyhow!("player {p} has no name"));
-    let mut out = ClassSets::new();
-    for (i, active, clean) in rows {
-        let a = active.iter().map(name).collect::<anyhow::Result<HashSet<_>>>()?;
-        let c = clean.map(|c| c.iter().map(name).collect::<anyhow::Result<HashSet<_>>>()).transpose()?;
-        out.insert(i, (a, c));
-    }
-    Ok(out)
+    class_sets(early, late, gates, &ResetWindow { crossed, short }, &t.floors())
+        .into_iter()
+        .map(|(i, active, clean)| (i, (active.into_iter().collect(), clean.map(|c| c.into_iter().collect()))))
+        .collect()
 }
 
 /// `_counts_of(sets)`.
@@ -238,17 +220,14 @@ pub fn rows(
         .collect()
 }
 
-/// `record_class_active_window` rows: `(class, lower(name), clean)` with each
-/// `(class, lower)` once and `clean` OR-ed, as the upsert folds them.
-pub fn active_rows(sets: &ClassSets) -> Vec<(i32, String, bool)> {
-    let mut merged: BTreeMap<(i32, String), bool> = BTreeMap::new();
-    for (&i, (names, clean)) in sets {
-        for n in names.iter().filter(|n| !n.is_empty()) {
-            let is_clean = clean.as_ref().is_some_and(|c| c.contains(n));
-            *merged.entry((i as i32, n.to_lowercase())).or_insert(false) |= is_clean;
-        }
+/// `record_class_active_window` rows: `(class, player, clean)`.
+pub fn active_rows(sets: &ClassSets) -> Vec<(i32, i64, bool)> {
+    let mut out = Vec::new();
+    for (&i, (players, clean)) in sets {
+        out.extend(players.iter().map(|p| (i as i32, *p, clean.as_ref().is_some_and(|c| c.contains(p)))));
     }
-    merged.into_iter().map(|((i, n), c)| (i, n, c)).collect()
+    out.sort_unstable();
+    out
 }
 
 /// The span `_stored_rollups_24h` reads: `(early, windows in (early, late])`,
@@ -305,7 +284,7 @@ pub async fn estimate_class_activity(state: &AppState) -> anyhow::Result<Value> 
     let late_cap = store::capture(pg, late, &boards).await?;
     let early_cap = store::capture(pg, early, &boards).await?;
     let gates = store::capture(pg, late, &t.gate_uuids()).await?;
-    let sets = sets_for(state, &early_cap, &late_cap, &gates, early, late, &t).await?;
+    let sets = sets_for(&early_cap, &late_cap, &gates, early, late, &t);
     let counts = counts_of(&sets);
     let now = unix_now();
     if !counts.is_empty() {
@@ -545,7 +524,7 @@ pub async fn backfill_class_history(
                     }
                 };
                 let gates = store::capture(pg, anchor, &gate_uuids).await?;
-                let sets = sets_for(state, early_cap, &cur, &gates, early, anchor, &t).await?;
+                let sets = sets_for(early_cap, &cur, &gates, early, anchor, &t);
                 if anchor >= active_floor {
                     store::record_class_active_window(pg, anchor, &active_rows(&sets)).await?;
                 }

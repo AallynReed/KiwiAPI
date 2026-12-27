@@ -5,22 +5,23 @@
 use serde_json::{Map, Value, json};
 
 use super::{
-    service::{Boards, HistRow, PlayerBoards, Profile, Series},
+    lookup,
+    service::{Boards, HistRow, PlayerBoards, Profile, Series, Who},
     store::internal,
 };
 use crate::{error::ApiResult, pyjson};
 
-pub(crate) fn site_row(r: &HistRow) -> Map<String, Value> {
+fn same_name(who: &Who) -> Vec<Value> {
+    who.same_name.iter().map(lookup::value).collect()
+}
+
+pub(crate) fn site_row(who: &Who, r: &HistRow) -> Map<String, Value> {
     let mut m = Map::new();
-    m.insert("player_name".into(), r.row.player_name.clone().into());
+    m.insert("player_name".into(), who.name.clone().into());
     m.insert("rank".into(), r.row.rank.into());
     m.insert("score".into(), r.row.score.into());
     m.insert("leaderboard".into(), r.row.leaderboard.into());
     m.insert("created_at".into(), r.row.created_at.into());
-    if let Some((slot, slots)) = r.slot {
-        m.insert("slot".into(), slot.into());
-        m.insert("slots".into(), slots.into());
-    }
     if let Some(d) = &r.deltas {
         m.insert("prev_rank".into(), d.prev_rank.into());
         m.insert("prev_score".into(), d.prev_score.into());
@@ -31,19 +32,22 @@ pub(crate) fn site_row(r: &HistRow) -> Map<String, Value> {
 }
 
 /// `GET /site/leaderboards/players/{name}/history`.
-pub fn site_history(player_name: &str, rows: &[HistRow]) -> String {
-    let items: Vec<Value> = rows.iter().map(|r| Value::Object(site_row(r))).collect();
-    pyjson::dumps(&json!({"player_name": player_name, "items": items, "count": rows.len()}))
+pub fn site_history(who: &Who, rows: &[HistRow]) -> String {
+    let items: Vec<Value> = rows.iter().map(|r| Value::Object(site_row(who, r))).collect();
+    pyjson::dumps(&json!({
+        "uid": who.uid(), "player_name": who.name, "same_name": same_name(who), "items": items, "count": rows.len(),
+    }))
 }
 
 /// `LeaderboardPlayerHistory`.
-pub fn v1_history(player_name: &str, rows: &[HistRow]) -> String {
+pub fn v1_history(who: &Who, rows: &[HistRow]) -> String {
     let items: Vec<Value> = rows
         .iter()
         .map(|r| {
             json!({
                 "rank": r.row.rank,
-                "player_name": r.row.player_name,
+                "player_name": who.name,
+                "uid": who.uid(),
                 "score": r.row.score,
                 "prev_rank": null,
                 "prev_score": null,
@@ -55,7 +59,9 @@ pub fn v1_history(player_name: &str, rows: &[HistRow]) -> String {
             })
         })
         .collect();
-    pyjson::pydantic(&json!({"player_name": player_name, "items": items, "count": rows.len()}))
+    pyjson::pydantic(&json!({
+        "uid": who.uid(), "player_name": who.name, "same_name": same_name(who), "items": items, "count": rows.len(),
+    }))
 }
 
 fn board_name(b: &Boards, uuid: i64) -> Value {
@@ -126,7 +132,9 @@ fn v1_boards_rows(b: &Boards) -> Vec<Value> {
 /// `PlayerBoardsResponse`.
 pub fn v1_boards(p: &PlayerBoards) -> String {
     pyjson::pydantic(&json!({
-        "player_name": p.player_name,
+        "uid": p.who.uid(),
+        "player_name": p.who.name,
+        "same_name": same_name(&p.who),
         "summary": summary(&p.boards, None),
         "boards": v1_boards_rows(&p.boards),
     }))
@@ -167,20 +175,21 @@ pub fn site_profile(p: &Profile) -> String {
         .recent
         .iter()
         .map(|r| {
-            let mut m = site_row(r);
+            let mut m = site_row(&p.who, r);
             m.insert("board_name".into(), board_name(&p.boards, r.row.leaderboard));
             Value::Object(m)
         })
         .collect();
     pyjson::dumps(&json!({
-        "player_name": p.player_name,
+        "uid": p.who.uid(),
+        "player_name": p.who.name,
+        "same_name": same_name(&p.who),
         "verified": p.verified,
         "summary": summary(&p.boards, Some(p.last_played)),
         "boards": site_boards(&p.boards),
         "recent": recent,
         "renames": p.renames,
         "alt_clusters": p.alt_clusters,
-        "duplicate": p.duplicate,
         "sigil": sigil(p),
         "classes": classes(p),
     }))
@@ -199,7 +208,7 @@ pub fn v1_profile(p: &Profile) -> ApiResult<String> {
         .map(|r| {
             let d = r.deltas.as_ref();
             json!({
-                "player_name": r.row.player_name,
+                "player_name": p.who.name,
                 "leaderboard": r.row.leaderboard,
                 "board_name": board_name(&p.boards, r.row.leaderboard),
                 "rank": r.row.rank,
@@ -214,7 +223,9 @@ pub fn v1_profile(p: &Profile) -> ApiResult<String> {
         })
         .collect();
     Ok(pyjson::pydantic(&json!({
-        "player_name": p.player_name,
+        "uid": p.who.uid(),
+        "player_name": p.who.name,
+        "same_name": same_name(&p.who),
         "verified": p.verified,
         "summary": summary(&p.boards, Some(p.last_played)),
         "boards": v1_boards_rows(&p.boards),
@@ -239,8 +250,9 @@ pub fn site_series(s: &Series) -> String {
 /// The `player_history_series` dict.
 pub(crate) fn site_series_value(s: &Series) -> Value {
     let mut m = json!({
-        "player_name": s.player_name,
-        "canonical_name": s.canonical_name,
+        "uid": s.who.uid(),
+        "player_name": s.who.name,
+        "canonical_name": s.who.name,
         "days": s.days,
         "window_start": s.window_start,
         "window_end": s.window_end,
@@ -252,7 +264,6 @@ pub(crate) fn site_series_value(s: &Series) -> Value {
             map.insert("series".into(), json!([]));
         }
         Some(lines) => {
-            map.insert("duplicate_boards".into(), s.duplicate_boards.into());
             map.insert("anchors".into(), s.anchors.clone().into());
             let series: Vec<Value> = lines
                 .iter()
@@ -261,8 +272,6 @@ pub(crate) fn site_series_value(s: &Series) -> Value {
                         "uuid": l.uuid,
                         "name": l.name,
                         "best_rank": l.best_rank,
-                        "slot": l.slot,
-                        "slots": l.slots,
                         "points": points(&l.points),
                     })
                 })
@@ -282,8 +291,9 @@ pub fn v1_series(s: &Series) -> String {
         .map(|l| json!({"uuid": l.uuid, "name": l.name, "best_rank": l.best_rank, "points": points(&l.points)}))
         .collect();
     pyjson::pydantic(&json!({
-        "player_name": s.player_name,
-        "canonical_name": s.canonical_name,
+        "uid": s.who.uid(),
+        "player_name": s.who.name,
+        "canonical_name": s.who.name,
         "days": s.days,
         "window_start": s.window_start,
         "window_end": s.window_end,

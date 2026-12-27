@@ -177,6 +177,7 @@ fn user(username: &str) -> SiteUser {
         token_version: 0,
         claimed_trove_name: None,
         claimed_trove_display: None,
+        claimed_trove_uid: None,
         claimed_at: None,
         claim_verified: false,
         claim_baseline: Document::new(),

@@ -201,7 +201,7 @@ pub static TABS: [Destination; 17] = [
     tab("Market Analytics", "/market?tab=analytics", "market_enabled", "Market", &["movers", "liquidity", "volume", "deals"]),
     tab("Market Listings", "/market?tab=listings", "market_enabled", "Market", &["prices", "sell"]),
 
-    tab("Possible Renames", "/leaderboards?tab=renames", "leaderboard_renames_enabled", "Leaderboards", &["name change"]),
+    tab("Renames", "/leaderboards?tab=renames", "leaderboard_renames_enabled", "Leaderboards", &["name change"]),
     tab("Cheaters", "/leaderboards?tab=cheaters", "cheater_detection_enabled", "Leaderboards", &["anti-cheat", "suspicious"]),
     tab("Alt Clusters", "/leaderboards?tab=clusters", "alt_clusters_enabled", "Leaderboards", &["alts", "multi-account"]),
 

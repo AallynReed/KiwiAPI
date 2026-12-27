@@ -25,7 +25,10 @@ use crate::{
     },
     error::{ApiError, ErrorCode},
     pyjson::PydanticJson,
-    routes::store::service::re_escape,
+    routes::{
+        lb_players::{service, store::Live},
+        store::service::re_escape,
+    },
     state::AppState,
     validation::{DepsThenBody, Field, FromBody, FromParams, Params},
 };
@@ -162,7 +165,9 @@ async fn load_site_user(state: &AppState, id: &str, message: &str) -> Result<Sit
 }
 
 async fn save_user(state: &AppState, u: &SiteUser) -> Result<(), ApiError> {
-    docs::save(&coll(state, SITE_USERS), u.id, docs::site_user_doc(u)?).await
+    let mut set = docs::site_user_doc(u)?;
+    set.insert("claimed_trove_uid", u.claimed_trove_uid);
+    docs::save(&coll(state, SITE_USERS), u.id, set).await
 }
 
 /// The caller's edits saved together with `revoke_all_sessions(user)`.
@@ -502,14 +507,19 @@ pub async fn set_site_claimed_name(
     if name.is_empty() {
         docs::clear_claim(&mut u);
     } else {
-        let low = name.to_lowercase();
-        let clash: Option<SiteUser> = find_one(&coll(&state, SITE_USERS), doc! {"claimed_trove_name": &low}).await?;
-        if clash.is_some_and(|c| c.id != u.id) {
+        let who = service::who(&Live(&state), &name).await?;
+        let low = who.name.to_lowercase();
+        let mut taken = vec![doc! {"claimed_trove_name": &low}];
+        taken.extend(who.uid().map(|uid| doc! {"claimed_trove_uid": uid}));
+        let clash: Option<SiteUser> =
+            find_one(&coll(&state, SITE_USERS), doc! {"_id": {"$ne": u.id}, "$or": taken}).await?;
+        if clash.is_some() {
             return Err(ApiError::conflict(format!("'{name}' is already claimed by another user.")));
         }
         let now = docs::now();
         u.claimed_trove_name = Some(low);
-        u.claimed_trove_display = Some(name);
+        u.claimed_trove_uid = who.uid();
+        u.claimed_trove_display = Some(who.name);
         u.claimed_at = Some(now);
         u.claim_verified = true;
         u.claim_verified_at = Some(now);

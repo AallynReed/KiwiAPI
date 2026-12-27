@@ -125,8 +125,8 @@ async fn codex(
     Ok((rows.iter().map(|r| codex_row(&r.to_map())).collect(), total.int().unwrap_or(0)))
 }
 
-/// `pg_store.search_players(query, limit=limit)`: prefix matches first.
-pub async fn search_players(state: &AppState, query: &str, limit: i64) -> anyhow::Result<(Vec<String>, i64)> {
+/// Player cards for a query.
+pub async fn search_players(state: &AppState, query: &str, limit: i64) -> anyhow::Result<(Vec<Value>, i64)> {
     let term = kiwi_core::pystr::strip(query);
     if term.chars().count() < 2 {
         return Ok((Vec::new(), 0));
@@ -134,22 +134,39 @@ pub async fn search_players(state: &AppState, query: &str, limit: i64) -> anyhow
     let like = term.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_").to_lowercase();
     let pool = state.inner.db.pg.as_ref().ok_or_else(|| anyhow::anyhow!("POSTGRES_DSN not configured"))?;
     let client = pool.get().await?;
-    const IS_A_PLAYER: &str =
-        "EXISTS (SELECT 1 FROM player_board_agg a WHERE a.player_id = p.id AND NOT (a.board_uuid = ANY($4::int[]))) ";
-    let sql = format!(
-        "SELECT name FROM (  (SELECT name, name_lower, 0 AS tier FROM player p     WHERE name_lower LIKE $1 || '%' ESCAPE '\\' AND {IS_A_PLAYER}    ORDER BY name_lower LIMIT $3)  UNION ALL   (SELECT name, name_lower, 1 AS tier FROM player p     WHERE name_lower LIKE '%' || $1 || '%' ESCAPE '\\'       AND name_lower NOT LIKE $1 || '%' ESCAPE '\\' AND {IS_A_PLAYER}    LIMIT $3)) s ORDER BY tier, length(name_lower), name_lower LIMIT $2"
-    );
     let boards: Vec<i32> = kiwi_core::activity_calc::NON_PLAYER_BOARDS.to_vec();
+    let stmt = client.prepare_cached(PLAYERS).await?;
     let wide = (limit * 4).max(100);
-    let stmt = client.prepare_cached(&sql).await?;
     let rows = client.query(&stmt, &[&like, &limit, &wide, &boards]).await?;
-    let names = rows.iter().map(|r| r.try_get::<_, String>(0)).collect::<Result<Vec<_>, _>>()?;
-    let total = names.len() as i64;
-    Ok((names, total))
+    let rows: Vec<Value> = rows
+        .iter()
+        .map(|r| Ok(player_row(r.try_get(0)?, r.try_get(1)?, r.try_get(2)?)))
+        .collect::<Result<_, tokio_postgres::Error>>()?;
+    let total = rows.len() as i64;
+    Ok((rows, total))
 }
 
-pub fn player_row(name: &str) -> Value {
-    json!({"name": name, "path": format!("/player/{}", quote(name, "")), "detail": "", "kind": "player"})
+/// Players by a current or past name, names that start with the term first.
+const PLAYERS: &str = "SELECT p.id, p.name, CASE WHEN n.name_lower = p.name_lower THEN NULL ELSE n.name END \
+    FROM (SELECT DISTINCT ON (player_id) player_id, name, name_lower, tier FROM (\
+        (SELECT player_id, name, name_lower, 0 AS tier FROM player_name \
+         WHERE name_lower LIKE $1 || '%' ESCAPE '\\' ORDER BY name_lower LIMIT $3) \
+        UNION ALL \
+        (SELECT player_id, name, name_lower, 1 AS tier FROM player_name \
+         WHERE name_lower LIKE '%' || $1 || '%' ESCAPE '\\' AND name_lower NOT LIKE $1 || '%' ESCAPE '\\' LIMIT $3)\
+      ) hits ORDER BY player_id, tier, length(name_lower), name_lower) n \
+    JOIN player p ON p.id = n.player_id \
+    WHERE EXISTS (SELECT 1 FROM player_board_agg a WHERE a.player_id = p.id AND NOT (a.board_uuid = ANY($4::int[]))) \
+    ORDER BY n.tier, length(n.name_lower), n.name_lower, p.id LIMIT $2";
+
+/// `was` is the past name the search matched, when the current one didn't.
+pub fn player_row(uid: i64, name: String, was: Option<String>) -> Value {
+    json!({
+        "name": name,
+        "path": format!("/player/uid:{uid}"),
+        "detail": was.map_or_else(|| format!("UID {uid}"), |w| format!("UID {uid} · was {w}")),
+        "kind": "player",
+    })
 }
 
 /// One hub card as `_mods` reshapes it; `None` without a handle and slug.
@@ -212,7 +229,7 @@ async fn run(
         SUBJECT_PAGES => Ok(pages(query, flags, limit, offset)),
         SUBJECT_PLAYERS => search_players(state, query, limit + offset)
             .await
-            .map(|(names, total)| (window(names, offset, limit).iter().map(|n| player_row(n)).collect(), total)),
+            .map(|(rows, total)| (window(rows, offset, limit), total)),
         SUBJECT_MODS | SUBJECT_MODPACKS => mods(state, query, limit, offset, subject == SUBJECT_MODPACKS).await,
         _ => codex(state, query, subject, branch, limit, offset).await,
     };

@@ -523,10 +523,22 @@
         </div>`;
     }
 
+    /** A player's names, oldest first, from a rename history's edges and aliases. */
+    function nameChain({ aliases, edges, current_name: current }) {
+        const chain = [];
+        for (const e of edges) {
+            if (chain[chain.length - 1] !== e.from_name) chain.push(e.from_name);
+            chain.push(e.to_name);
+        }
+        if (!chain.length) chain.push(current);
+        const known = new Set(chain.map((n) => n.toLowerCase()));
+        return aliases.filter((n) => !known.has(n.toLowerCase())).concat(chain);
+    }
+
     window.BTTUtil = {
         esc, apiUrl, getJSON, fetchJSON, copy, debounce, timeAgo, getFocusable, trapFocus,
         segmentGaps, boardIconName, boardIconImg, crownHtml,
         delveKind, delveDepth, delveRunMinutes, delveClock, delveReading, delveGap,
-        siteLang, textVersions, pickLang, localized, modeHint, takedownNotice,
+        siteLang, textVersions, pickLang, localized, modeHint, takedownNotice, nameChain,
     };
 })();

@@ -29,7 +29,7 @@
     <link rel="stylesheet" href="/static/style.min.css">
     <link rel="stylesheet" href="/static/player.min.css">
 </head>
-<body class="landing player-page" data-player="{{ player_name }}">
+<body class="landing player-page" data-player="{{ player_name }}" data-player-key="{{ player_key }}">
 
     <a class="skip-link" href="#main" data-i18n>Skip to main content</a>
 
@@ -40,7 +40,7 @@
             <div class="pl-head">
                 <div class="pl-avatar" id="pl-avatar" aria-hidden="true"></div>
                 <div class="pl-head-text">
-                    <h1 class="pl-name" id="pl-name">{{ player_name }}</h1>
+                    <h1 class="pl-name" id="pl-name">{{ player_name }} <span class="pl-uid" id="pl-uid">{% if ssr and ssr.uid %}UID {{ ssr.uid }}{% endif %}</span></h1>
                     <!-- Sigil inputs - filled + unhidden by player.js when on record. -->
                     <p class="pl-sigil-meta" id="pl-sigil-meta" hidden></p>
                     <span class="pl-badge" id="pl-verified" hidden>
@@ -59,6 +59,7 @@
 
         <!-- Username history (renames) - injected + unhidden by player.js when found. -->
         <div class="pl-aliases" id="pl-aliases" hidden></div>
+        <div class="pl-aliases" id="pl-same-name" hidden></div>
 
         <!-- One card per class (Power Rank + Effort) - filled + unhidden by player.js. -->
         <section class="pl-section" id="pl-classes" aria-labelledby="pl-classes-title" hidden></section>

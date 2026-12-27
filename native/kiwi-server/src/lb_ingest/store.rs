@@ -128,6 +128,10 @@ impl CopyBuf {
         self.buf.put_i32(v.len() as i32);
         self.buf.put_slice(v.as_bytes());
     }
+    fn bool(&mut self, v: bool) {
+        self.buf.put_i32(1);
+        self.buf.put_u8(v.into());
+    }
     fn opt_i64(&mut self, v: Option<i64>) {
         match v {
             Some(v) => self.i64(v),
@@ -208,41 +212,48 @@ const BOARD_UPSERT: &str = "INSERT INTO board (uuid, name_id, name, category_id,
     category_id = EXCLUDED.category_id, category = EXCLUDED.category";
 const CONTEST_INSERT: &str =
     "INSERT INTO board_contest (board_uuid, anchor, type) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING";
-const STAGING: &str =
-    "CREATE TEMP TABLE _stg (board_uuid int, anchor bigint, rank int, score float8, name text) ON COMMIT DROP";
-const STAGING_COPY: &str = "COPY _stg (board_uuid, anchor, rank, score, name) FROM STDIN BINARY";
-const PLAYER_UPSERT: &str = "INSERT INTO player (name, name_lower) \
-    SELECT min(name COLLATE \"C\"), lower(name) COLLATE \"C\" FROM _stg \
-    GROUP BY lower(name) COLLATE \"C\" \
-    ON CONFLICT (name_lower) DO UPDATE SET name = EXCLUDED.name \
-    WHERE player.name IS DISTINCT FROM EXCLUDED.name";
+const STAGING: &str = "CREATE TEMP TABLE _stg (board_uuid int, anchor bigint, rank int, score float8, name text, \
+    uid bigint, club bool) ON COMMIT DROP";
+const STAGING_COPY: &str = "COPY _stg (board_uuid, anchor, rank, score, name, uid, club) FROM STDIN BINARY";
+/// Each name a player holds in this capture. A row keeps the name it was last
+/// scored under, so after a rename a player's untouched rows still carry the
+/// old one; `fresh` counts the rows whose score moved, which carry the new.
+const STAGING_NAMES: &str = "CREATE TEMP TABLE _names ON COMMIT DROP AS \
+    SELECT s.uid, s.name, count(*) AS boards, \
+           count(*) FILTER (WHERE a.latest_score <> s.score) AS fresh \
+    FROM _stg s LEFT JOIN player_board_agg a ON a.player_id = s.uid AND a.board_uuid = s.board_uuid \
+    WHERE NOT s.club GROUP BY s.uid, s.name";
+const PLAYER_INSERT: &str = "INSERT INTO player (id, name, name_lower) \
+    SELECT DISTINCT ON (uid) uid, name, lower(name) FROM _names \
+    ORDER BY uid, boards DESC, name COLLATE \"C\" ON CONFLICT (id) DO NOTHING";
+/// Players whose moved scores carry another name than the stored one. A name
+/// they held before only counts when no moved score still has the stored name.
+const NAME_CHANGES: &str = "CREATE TEMP TABLE _changed ON COMMIT DROP AS \
+    SELECT DISTINCT ON (n.uid) n.uid, p.name AS from_name, n.name AS to_name \
+    FROM _names n JOIN player p ON p.id = n.uid \
+    LEFT JOIN _names cur ON cur.uid = n.uid AND cur.name = p.name \
+    WHERE n.fresh > 0 AND n.name <> p.name \
+      AND (COALESCE(cur.fresh, 0) = 0 OR NOT EXISTS (\
+        SELECT 1 FROM player_name k WHERE k.player_id = n.uid AND k.name_lower = lower(n.name))) \
+    ORDER BY n.uid, n.fresh DESC, n.boards DESC, n.name COLLATE \"C\"";
+const RENAME_INSERT: &str = "INSERT INTO player_rename (player_id, from_name, to_name, from_anchor, to_anchor) \
+    SELECT uid, from_name, to_name, $1::bigint, $2::bigint FROM _changed \
+    WHERE lower(from_name) <> lower(to_name) ON CONFLICT DO NOTHING";
+const NAME_UPDATE: &str =
+    "UPDATE player p SET name = c.to_name, name_lower = lower(c.to_name) FROM _changed c WHERE p.id = c.uid";
+const NAMES_SEEN: &str = "INSERT INTO player_name (player_id, name_lower, name, first_seen) \
+    SELECT uid, lower(name), min(name COLLATE \"C\"), $1::bigint FROM _names GROUP BY uid, lower(name) \
+    ON CONFLICT DO NOTHING";
+const CLUB_INSERT: &str = "INSERT INTO player (id, name, name_lower, club_id) \
+    SELECT -nextval('player_club_seq'), name, lower(name), uid FROM (\
+      SELECT DISTINCT ON (uid) uid, name FROM _stg WHERE club ORDER BY uid, name COLLATE \"C\") c \
+    WHERE NOT EXISTS (SELECT 1 FROM player p WHERE p.club_id = c.uid)";
+const CLUB_UPDATE: &str = "UPDATE player p SET name = c.name, name_lower = lower(c.name) FROM (\
+      SELECT DISTINCT ON (uid) uid, name FROM _stg WHERE club ORDER BY uid, name COLLATE \"C\") c \
+    WHERE p.club_id = c.uid AND p.name <> c.name";
 const ENTRY_INSERT: &str = "INSERT INTO entry (board_uuid, anchor, rank, score, player_id) \
-    SELECT s.board_uuid, s.anchor, s.rank, s.score, p.id \
-    FROM _stg s JOIN player p ON p.name_lower = lower(s.name)";
-const CASE_COLLISIONS: &str = "INSERT INTO player_duplicate (name_lower, name, kind, verdict, boards, \
-    max_occurrences, spellings, first_anchor, last_anchor, evidence, \
-    method_version, updated_at) \
-    SELECT lower(s.name), max(s.name), 'case', 'case_only', \
-           count(DISTINCT s.board_uuid)::int, count(DISTINCT s.name)::int, \
-           to_jsonb(array_agg(DISTINCT s.name)), $1, $1, '{}'::jsonb, 1, $1 \
-    FROM _stg s WHERE lower(s.name) COLLATE \"C\" IN (\
-      SELECT lower(name) COLLATE \"C\" FROM _stg GROUP BY 1 \
-      HAVING min(name COLLATE \"C\") <> max(name COLLATE \"C\")) \
-    GROUP BY lower(s.name) HAVING count(DISTINCT s.name) > 1 \
-    ON CONFLICT (name_lower) DO UPDATE SET \
-      name = EXCLUDED.name, \
-      kind = CASE WHEN player_duplicate.kind IN ('same_name', 'both') \
-                  THEN 'both' ELSE 'case' END, \
-      verdict = CASE WHEN player_duplicate.kind IN ('same_name', 'both') \
-                     THEN player_duplicate.verdict ELSE EXCLUDED.verdict END, \
-      boards = CASE WHEN player_duplicate.kind IN ('same_name', 'both') \
-                    THEN player_duplicate.boards ELSE EXCLUDED.boards END, \
-      max_occurrences = GREATEST(player_duplicate.max_occurrences, \
-                                 EXCLUDED.max_occurrences), \
-      spellings = EXCLUDED.spellings, \
-      first_anchor = LEAST(player_duplicate.first_anchor, EXCLUDED.first_anchor), \
-      last_anchor = GREATEST(player_duplicate.last_anchor, EXCLUDED.last_anchor), \
-      updated_at = EXCLUDED.updated_at";
+    SELECT s.board_uuid, s.anchor, s.rank, s.score, CASE WHEN s.club THEN p.id ELSE s.uid END \
+    FROM _stg s LEFT JOIN player p ON s.club AND p.club_id = s.uid";
 
 /// `_LAST_RISE_RULE`.
 const LAST_RISE_RULE: &str = "CASE WHEN EXCLUDED.last_seen > a.last_seen AND EXCLUDED.latest_score > a.latest_score \
@@ -282,6 +293,7 @@ pub async fn write_snapshot(pool: &Pool, boards: &[Board<'_>], anchor: i64) -> P
     let tx = con.transaction().await.map_err(pg_err)?;
     tx.batch_execute(SNAPSHOT_TIMEOUT).await.map_err(pg_err)?;
     tx.batch_execute(&partition_ddl(anchor)).await.map_err(pg_err)?;
+    let newest_before = fetch_i64(&*tx, "SELECT max(anchor) FROM entry", &[]).await?;
     let cleared = exec(&*tx, "DELETE FROM entry WHERE anchor = $1", &[anchor]).await?;
 
     // executemany: one statement, every row pipelined in order.
@@ -315,17 +327,19 @@ pub async fn write_snapshot(pool: &Pool, boards: &[Board<'_>], anchor: i64) -> P
     let (mut bi, mut ei) = (0, 0);
     copy_in(tx.copy_in(STAGING_COPY).await.map_err(pg_err)?, |buf| {
         while let Some(b) = boards.get(bi) {
-            let Some(&(rank, name, score)) = b.entries.get(ei) else {
+            let Some(&(rank, name, score, uid)) = b.entries.get(ei) else {
                 (bi, ei) = (bi + 1, 0);
                 continue;
             };
             ei += 1;
-            buf.row(5);
+            buf.row(7);
             buf.i32(copy_int4(b.uuid)?);
             buf.i64(anchor);
             buf.i32(copy_int4(rank)?);
             buf.f64(score);
             buf.text(name);
+            buf.opt_i64(uid);
+            buf.bool(!kiwi_core::lbread::is_player_board(b.uuid));
             if buf.full() {
                 return Ok(true);
             }
@@ -334,9 +348,18 @@ pub async fn write_snapshot(pool: &Pool, boards: &[Board<'_>], anchor: i64) -> P
     })
     .await?;
     tx.batch_execute("ANALYZE _stg").await.map_err(pg_err)?;
-    tx.batch_execute(PLAYER_UPSERT).await.map_err(pg_err)?;
+    for sql in [STAGING_NAMES, "ANALYZE _names", PLAYER_INSERT, CLUB_INSERT] {
+        tx.batch_execute(sql).await.map_err(pg_err)?;
+    }
+    // An older or replaced capture says nothing about the names of today.
+    if let Some(before) = newest_before.filter(|&b| b < anchor) {
+        tx.batch_execute(NAME_CHANGES).await.map_err(pg_err)?;
+        exec(&*tx, RENAME_INSERT, &[before, anchor]).await?;
+        tx.batch_execute(NAME_UPDATE).await.map_err(pg_err)?;
+        tx.batch_execute(CLUB_UPDATE).await.map_err(pg_err)?;
+    }
+    exec(&*tx, NAMES_SEEN, &[anchor]).await?;
     tx.batch_execute(ENTRY_INSERT).await.map_err(pg_err)?;
-    exec(&*tx, CASE_COLLISIONS, &[anchor]).await?;
     exec(&*tx, &fold_sql("player_board_agg"), &[anchor]).await?;
     let committed = tx.commit().await;
     crate::lbread::store::entries_written(Some(anchor));
@@ -404,9 +427,8 @@ pub async fn reset_all(pool: &Pool, drop_boards: bool) -> PgResult<ResetTally> {
     let estimates = fetch_i64(&**con, "SELECT count(*) FROM activity_estimate", &[]).await?.unwrap_or(0);
     let tx = con.transaction().await.map_err(pg_err)?;
     tx.batch_execute(
-        "TRUNCATE entry, player, activity_estimate, activity_active, \
+        "TRUNCATE entry, player, player_name, activity_estimate, activity_active, \
          class_activity_estimate, class_activity_active, player_rename, \
-         player_duplicate, \
          player_board_agg RESTART IDENTITY",
     )
     .await

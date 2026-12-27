@@ -182,6 +182,13 @@ fn current_matches_python() {
 }
 
 /// Fixture score maps as captures, players numbered by first sight.
+fn lowered<'a>(names: impl Iterator<Item = &'a str>) -> Vec<String> {
+    let mut out: Vec<String> = names.map(str::to_lowercase).collect();
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
 struct Ids(HashMap<String, i64>);
 
 impl Ids {
@@ -248,7 +255,7 @@ fn compute_matches_python() {
         };
         assert_eq!(pyjson::dumps(&w.payload()), pyjson::dumps(want), "compute {late}");
         let writes = arr(&c["writes"]);
-        let lowered = store::lowered(names.iter().map(String::as_str));
+        let lowered = lowered(names.iter().map(String::as_str));
         assert_eq!(json!(["record_active_window", late, lowered]), writes[0]);
         assert_eq!(json!(["prune_active_windows", late - ACTIVE_RETENTION]), writes[1]);
         let r = w.row();
@@ -337,7 +344,7 @@ fn class_compute_matches_python() {
         let short = crossed && late - early <= calc::SHORT_RESET_WINDOW;
         let mut sets = ClassSets::new();
         for (k, a, cl) in class_sets(&early_cap, &late_cap, &gates, &ResetWindow { crossed, short }, &t.floors()) {
-            sets.insert(k, (ids.names(&a), cl.map(|cl| ids.names(&cl))));
+            sets.insert(k, (a.into_iter().collect(), cl.map(|cl| cl.into_iter().collect())));
         }
         let counts = class::counts_of(&sets);
         let writes = arr(&c["writes"]);
@@ -362,8 +369,10 @@ fn class_compute_matches_python() {
         if counts.is_empty() {
             assert!(writes.is_empty(), "{label}");
         } else {
-            let active: Vec<Value> =
-                class::active_rows(&sets).into_iter().map(|(k, n, cl)| json!([k, n, cl])).collect();
+            let name = |id: i64| ids.names(&[id]).into_iter().next().unwrap().to_lowercase();
+            let mut active: Vec<_> =
+                class::active_rows(&sets).into_iter().map(|(k, id, cl)| (k, name(id), cl)).collect();
+            active.sort();
             assert_eq!(writes[0], json!(["record_class_active_window", late, active]), "{label}");
             assert_eq!(writes[1], json!(["prune_class_active_windows", late - CLASS_ACTIVE_RETENTION]), "{label}");
             let first = class::rows(early, late, &counts, &BTreeMap::new(), now());
@@ -431,18 +440,21 @@ fn replay_matches_python() {
         assert_eq!(chain_pairs(&chain), step["chain"], "player chain {late}");
     }
     let mut chain: Chain<ClassSets> = Chain::new();
+    let mut known = HashMap::new();
     for step in arr(&r["class"]) {
         let (early, late) = (i(&step["early"]), i(&step["late"]));
         if step["reset"].as_bool().unwrap() {
             chain.clear();
         }
-        let set = |v: &Value| arr(v).iter().map(|n| s(n).to_owned()).collect::<HashSet<String>>();
+        let mut ids = Ids(std::mem::take(&mut known));
+        let mut set = |v: &Value| arr(v).iter().map(|n| ids.id(s(n))).collect::<HashSet<i64>>();
         let sets: ClassSets = step["sets"]
             .as_object()
             .unwrap()
             .iter()
             .map(|(k, v)| (k.parse().unwrap(), (set(&v[0]), (!v[1].is_null()).then(|| set(&v[1])))))
             .collect();
+        known = ids.0;
         calc::chain_push(&mut chain, early, late, sets);
         let got = match calc::replay_source(&mut chain, &stamps, late, floor) {
             RollupSource::None => json!({}),
@@ -570,11 +582,11 @@ async fn store_round_trip() {
         .build()
         .unwrap();
     store::delete_all_active_windows(&pool).await.unwrap();
-    store::record_active_window(&pool, 100, &store::lowered(["Ab", "ab", "Ünï"])).await.unwrap();
-    store::record_active_window(&pool, 200, &store::lowered(["AB", "cd"])).await.unwrap();
+    store::record_active_window(&pool, 100, &[1, 2]).await.unwrap();
+    store::record_active_window(&pool, 200, &[1, 3]).await.unwrap();
     assert_eq!(store::count_active_since(&pool, 0, 200).await.unwrap(), 3);
     assert_eq!(store::count_active_since(&pool, 100, 200).await.unwrap(), 2);
-    let rows = [(1, "x".to_owned(), false), (1, "y".to_owned(), true), (2, "x".to_owned(), true)];
+    let rows = [(1, 5, false), (1, 6, true), (2, 5, true)];
     store::record_class_active_window(&pool, 300, &rows).await.unwrap();
     store::upsert_class_estimates(
         &pool,

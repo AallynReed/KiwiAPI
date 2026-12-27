@@ -15521,8 +15521,8 @@
     "tags": [
      "leaderboards"
     ],
-    "summary": "Detected player renames (reconstructed name changes)",
-    "description": "Players who appear to have **renamed**, most-recent-first.\n\nTrove leaderboards carry no stable player id, so a rename is reconstructed\nfrom behaviour: a name that vanished between two adjacent captures (within\n``renames_max_gap_seconds``, default 1.5h) while a NEW name appeared carrying\nthe same **lifetime-board** score fingerprint (Trove/Geode Mastery, Power\nRank - boards that never reset and survive a rename, making the match\nreset-immune). A rename is only recorded when the fingerprint matches on\n≥ ``renames_min_boards`` boards AND the old/new names are a *mutual,\nunambiguous* best match; anything ambiguous is dropped, not guessed.\n\nEach event carries its matched boards (score_from/score_to/drift), the\nconfidence sub-terms, and a summary. Thresholds are runtime-tunable from the\nmaster panel (``renames_*`` keys).",
+    "summary": "Player renames",
+    "description": "Players who changed name, most recent first.\n\nEvery leaderboard row carries the player's Trove UID, so a rename is recorded when a UID turns up\nunder a new name.",
     "operationId": "list_renames_v1_leaderboards_renames_get",
     "security": [
      {
@@ -15633,8 +15633,8 @@
     "tags": [
      "leaderboards"
     ],
-    "summary": "Full rename chain/history for one name",
-    "description": "Every rename edge touching ``name``, walked in BOTH directions so an\nidentity that renamed several times (A→B→C) returns its whole timeline plus\nthe set of aliases and the current name. Case-insensitive.",
+    "summary": "Name history of one player",
+    "description": "Every name change of one player, oldest first, with every name they have had (``aliases``) and the one\nthey have now. ``name`` is a name, now or past, or ``uid:<n>``.",
     "operationId": "rename_history_v1_leaderboards_renames__name__get",
     "security": [
      {
@@ -15731,8 +15731,8 @@
     "tags": [
      "leaderboards"
     ],
-    "summary": "Names that resolve to more than one player",
-    "description": "Names that do **not** map to a single player, still-current first.\n\nTrove's leaderboard dump carries no player id - only ``rank;name;score`` -\nso identity here is keyed by name. That breaks two ways, and this endpoint\nreports both:\n\n* ``same_name`` - the game's own capture lists the *identical* spelling twice\n  on the same board, at two ranks with two scores. Both rows resolve to one\n  player, so a naive per-player read interleaves two people's numbers.\n* ``case`` - two spellings differing only in capitalisation (``Robot`` /\n  ``robot``) fold into one name key, merging two accounts.\n\nEach group carries a per-board breakdown of the separated score lines and\nwhether each one is still moving or has stalled. The ``verdict`` describes\nthat pattern; it never asserts which identity is the \"real\" player, because\nnothing in the data supports that. Thresholds are runtime-tunable from the\nmaster panel (``duplicates_*`` keys).",
+    "summary": "Names used by more than one player",
+    "description": "Names that more than one player uses, the most recently played first, each with its players.\n\n* ``same_name`` - at least two of them spell it alike.\n* ``case`` - only the capitals differ (``Robot`` / ``robot``).",
     "operationId": "list_duplicates_v1_leaderboards_duplicates_get",
     "security": [
      {
@@ -15862,8 +15862,8 @@
     "tags": [
      "leaderboards"
     ],
-    "summary": "Does one name resolve to more than one player?",
-    "description": "The duplicate-name record for ``name``, case-insensitive.\n\n``found=false`` is the normal answer and means the name is unambiguous. When\ntrue, treat that player's aggregate stats as covering more than one identity:\nthe per-board evidence separates the score lines, but the lifetime aggregate\n(best rank, appearances) cannot be split retroactively.",
+    "summary": "Players who use one name",
+    "description": "The players who use ``name``, case-insensitive. ``found=false`` means at most one does.",
     "operationId": "duplicate_lookup_v1_leaderboards_duplicates__name__get",
     "security": [
      {
@@ -16481,7 +16481,7 @@
      "leaderboards"
     ],
     "summary": "Get Player History",
-    "description": "Recent dump appearances for ``player_name`` (most recent first).\n\nUseful for a player profile: their last N ranks across whatever boards they\nwere on, optionally pinned to a single board with ``?uuid=``.\n\n**Hot-only.** The scan is floored at the hot/cold storage boundary\n(``leaderboards_pg_tier_after_days``), so appearances older than that window\nare not returned - this endpoint never reads cold-tiered partitions.",
+    "description": "Recent dump appearances for ``player_name`` (most recent first).\n\nTheir last N ranks across the boards they were on, or on one board with ``?uuid=``.\n\n**Hot-only.** The scan is floored at the hot/cold storage boundary\n(``leaderboards_pg_tier_after_days``), so appearances older than that window\nare not returned - this endpoint never reads cold-tiered partitions.\n\n``player_name`` is a name or ``uid:<n>``. A name goes to the player who has it now, or who had it if\nnobody does; when several do, to the one who played last, with the others in ``same_name``.",
     "operationId": "get_player_history_v1_leaderboards_players__player_name__history_get",
     "security": [
      {
@@ -16609,7 +16609,7 @@
      "leaderboards"
     ],
     "summary": "Get Player Profile",
-    "description": "**Tokenless.** Public profile for a player: recent leaderboard appearances\n(board names + day-over-day deltas), summary stats (boards, best rank, last\nseen), and whether the name is a verified claimed identity. Powers the\n/player/<name> page and a future Discord ``/rank`` deep-link. Unknown names\nreturn an empty profile rather than 404.\n\n**Hot-only.** The ``recent`` and ``last_played`` windows are floored at the hot/cold storage\nboundary (``leaderboards_pg_tier_after_days``), so this endpoint never reads\ncold-tiered partitions. The ``boards`` summary spans all history regardless\n(it's the always-hot ``player_board_agg`` aggregate).",
+    "description": "**Tokenless.** Public profile for a player: recent leaderboard appearances\n(board names + day-over-day deltas), summary stats (boards, best rank, last\nseen), and whether a site account has claimed the player. Powers the\n/player/uid:<n> page and a future Discord ``/rank`` deep-link. Unknown names\nreturn an empty profile rather than 404.\n\n**Hot-only.** The ``recent`` and ``last_played`` windows are floored at the hot/cold storage\nboundary (``leaderboards_pg_tier_after_days``), so this endpoint never reads\ncold-tiered partitions. The ``boards`` summary spans all history regardless\n(it's the always-hot ``player_board_agg`` aggregate).\n\n``player_name`` is a name or ``uid:<n>``. A name goes to the player who has it now, or who had it if\nnobody does; when several do, to the one who played last, with the others in ``same_name``.",
     "operationId": "get_player_profile_v1_leaderboards_players__player_name__profile_get",
     "security": [
      {
@@ -16707,7 +16707,7 @@
      "leaderboards"
     ],
     "summary": "Get Player Boards",
-    "description": "**Tokenless.** A player's per-leaderboard aggregate, read straight from the\nmaterialised ``player_board_agg`` table: one row per board they've ever\nappeared on (best rank ever, current rank/score, capture count, first/last\nseen), best boards first, plus a roll-up summary.\n\nLeaner and cheaper than ``/profile`` - an O(boards) aggregate read with no\nrename reconstruction, alt-cluster detection, or last-played activity scan.\nUse ``/profile`` when you want those extras and the recent per-capture rows;\nuse this when you just want the aggregate. Unknown names return an empty\n``boards`` list rather than 404.\n\nPublic: readable without a token (stricter per-IP rate limit); sending a token\nthat carries ``leaderboards:read`` earns the higher per-token limit.",
+    "description": "**Tokenless.** A player's per-leaderboard aggregate, read straight from the\nmaterialised ``player_board_agg`` table: one row per board they've ever\nappeared on (best rank ever, current rank/score, capture count, first/last\nseen), best boards first, plus a roll-up summary.\n\nLeaner and cheaper than ``/profile`` - an O(boards) aggregate read with no\nrename reconstruction, alt-cluster detection, or last-played activity scan.\nUse ``/profile`` when you want those extras and the recent per-capture rows;\nuse this when you just want the aggregate. Unknown names return an empty\n``boards`` list rather than 404.\n\nPublic: readable without a token (stricter per-IP rate limit); sending a token\nthat carries ``leaderboards:read`` earns the higher per-token limit.\n\n``player_name`` is a name or ``uid:<n>``. A name goes to the player who has it now, or who had it if\nnobody does; when several do, to the one who played last, with the others in ``same_name``.",
     "operationId": "get_player_boards_v1_leaderboards_players__player_name__boards_get",
     "security": [
      {
@@ -17029,7 +17029,7 @@
      "leaderboards"
     ],
     "summary": "Get Player History Series",
-    "description": "Score-vs-time trajectories for ONE player, grouped per board they\nappear on, over the last ``days`` days. Drives the per-player chart\nin the leaderboards page's history side-panel.\n\n**Hot-only.** ``days`` is capped at the hot/cold storage boundary\n(``leaderboards_pg_tier_after_days``), so the trajectory never reaches into\ncold-tiered partitions even when a larger window is requested.",
+    "description": "Score-vs-time trajectories for ONE player, grouped per board they\nappear on, over the last ``days`` days. Drives the per-player chart\nin the leaderboards page's history side-panel.\n\n**Hot-only.** ``days`` is capped at the hot/cold storage boundary\n(``leaderboards_pg_tier_after_days``), so the trajectory never reaches into\ncold-tiered partitions even when a larger window is requested.\n\n``player_name`` is a name or ``uid:<n>``. A name goes to the player who has it now, or who had it if\nnobody does; when several do, to the one who played last, with the others in ``same_name``.",
     "operationId": "get_player_history_series_v1_leaderboards_players__player_name__series_get",
     "security": [
      {
@@ -17675,390 +17675,6 @@
          "additionalProperties": true,
          "type": "object",
          "title": "Response Reingest Status V1 Leaderboards Reingest Status Get"
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Bad request",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Authentication required or invalid",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Forbidden (insufficient scope / privileges / IP not allowed)",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Not found",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "429": {
-      "description": "Rate limit exceeded",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "APIToken": []
-     }
-    ]
-   }
-  },
-  "/v1/leaderboards/renames-backfill": {
-   "post": {
-    "tags": [
-     "leaderboards"
-    ],
-    "summary": "Rebuild rename history from the archive (master)",
-    "description": "**Master only.** Walk the WHOLE stored capture history backwards over every\nadjacent pair within ``renames_max_gap_seconds`` and (re)detect renames into\n``player_rename``. Reset-safe (lifetime-board fingerprint only) and gap-gated\n(multi-hour outage gaps are skipped). Idempotent - safe to re-run; pass\n``clear_first`` to wipe and rebuild. Returns immediately; poll\n``/renames-backfill-status`` for live progress.",
-    "operationId": "renames_backfill_v1_leaderboards_renames_backfill_post",
-    "security": [
-     {
-      "APIToken": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "clear_first",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "type": "boolean",
-       "description": "Delete all recorded renames first, then rebuild from scratch.",
-       "default": false,
-       "title": "Clear First"
-      },
-      "description": "Delete all recorded renames first, then rebuild from scratch."
-     }
-    ],
-    "responses": {
-     "202": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "additionalProperties": true,
-         "title": "Response Renames Backfill V1 Leaderboards Renames Backfill Post"
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Bad request",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Authentication required or invalid",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Forbidden (insufficient scope / privileges / IP not allowed)",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Not found",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "429": {
-      "description": "Rate limit exceeded",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/v1/leaderboards/renames-backfill-status": {
-   "get": {
-    "tags": [
-     "leaderboards"
-    ],
-    "summary": "Rename backfill progress (master)",
-    "description": "**Master only.** Live progress of the rename-history backfill (poll this),\nplus how many renames are currently recorded.",
-    "operationId": "renames_backfill_status_v1_leaderboards_renames_backfill_status_get",
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "type": "object",
-         "title": "Response Renames Backfill Status V1 Leaderboards Renames Backfill Status Get"
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Bad request",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Authentication required or invalid",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Forbidden (insufficient scope / privileges / IP not allowed)",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Not found",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "429": {
-      "description": "Rate limit exceeded",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "APIToken": []
-     }
-    ]
-   }
-  },
-  "/v1/leaderboards/duplicates-backfill": {
-   "post": {
-    "tags": [
-     "leaderboards"
-    ],
-    "summary": "Rebuild duplicate-name history from the archive (master)",
-    "description": "**Master only.** Walk EVERY stored capture and (re)detect names that\nresolve to more than one identity into ``player_duplicate``.\n\nThe live pass only ever sees the newest capture, so it can't date when a\nduplication started - this can, folding each anchor into the record so\n``first_anchor`` reaches back to the real beginning. Idempotent; pass\n``clear_first`` to wipe and rebuild. Returns immediately; poll\n``/duplicates-backfill-status`` for live progress.\n\nNOTE: ``case`` groups are captured at INGEST (the raw spellings are gone by\nthe time the entries are stored), so this pass rebuilds ``same_name`` groups\nonly - a ``clear_first`` run drops case history that only a re-ingest of the\nbacklog can restore.",
-    "operationId": "duplicates_backfill_v1_leaderboards_duplicates_backfill_post",
-    "security": [
-     {
-      "APIToken": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "clear_first",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "type": "boolean",
-       "description": "Delete all recorded duplicate groups first, then rebuild.",
-       "default": false,
-       "title": "Clear First"
-      },
-      "description": "Delete all recorded duplicate groups first, then rebuild."
-     }
-    ],
-    "responses": {
-     "202": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "additionalProperties": true,
-         "title": "Response Duplicates Backfill V1 Leaderboards Duplicates Backfill Post"
-        }
-       }
-      }
-     },
-     "400": {
-      "description": "Bad request",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "401": {
-      "description": "Authentication required or invalid",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "403": {
-      "description": "Forbidden (insufficient scope / privileges / IP not allowed)",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "404": {
-      "description": "Not found",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     },
-     "429": {
-      "description": "Rate limit exceeded",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/ErrorResponse"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/v1/leaderboards/duplicates-backfill-status": {
-   "get": {
-    "tags": [
-     "leaderboards"
-    ],
-    "summary": "Duplicate-name backfill progress (master)",
-    "description": "**Master only.** Live progress of the duplicate-name backfill (poll this),\nplus how many groups are currently recorded.",
-    "operationId": "duplicates_backfill_status_v1_leaderboards_duplicates_backfill_status_get",
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "type": "object",
-         "title": "Response Duplicates Backfill Status V1 Leaderboards Duplicates Backfill Status Get"
         }
        }
       }
@@ -21637,6 +21253,18 @@
    },
    "BoardHistorySeries": {
     "properties": {
+     "uid": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uid",
+      "description": "The player's Trove UID, which stays the same when they change name. Null for clubs and for names nobody has."
+     },
      "player_name": {
       "type": "string",
       "title": "Player Name"
@@ -23515,6 +23143,22 @@
       "additionalProperties": true,
       "type": "object",
       "title": "Measurements"
+     },
+     "member_uids": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Member Uids",
+      "description": "The UIDs of `members`, in the same order.",
+      "default": []
      }
     },
     "type": "object",
@@ -23695,6 +23339,18 @@
    },
    "CheaterPlayer": {
     "properties": {
+     "uid": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uid",
+      "description": "The player's Trove UID, which stays the same when they change name. Null for clubs and for names nobody has."
+     },
      "player_name": {
       "type": "string",
       "title": "Player Name"
@@ -26198,65 +25854,38 @@
      },
      "kind": {
       "type": "string",
+      "enum": [
+       "same_name",
+       "case"
+      ],
       "title": "Kind"
      },
      "verdict": {
       "type": "string",
+      "enum": [
+       "one_live",
+       "multi_live",
+       "all_idle"
+      ],
       "title": "Verdict"
      },
-     "boards": {
-      "type": "integer",
-      "title": "Boards"
-     },
-     "max_occurrences": {
-      "type": "integer",
-      "title": "Max Occurrences"
-     },
-     "spellings": {
+     "players": {
       "items": {
-       "type": "string"
+       "$ref": "#/components/schemas/NamedPlayer"
       },
       "type": "array",
-      "title": "Spellings",
+      "title": "Players",
       "default": []
-     },
-     "first_anchor": {
-      "type": "integer",
-      "title": "First Anchor"
-     },
-     "last_anchor": {
-      "type": "integer",
-      "title": "Last Anchor"
-     },
-     "evidence": {
-      "additionalProperties": true,
-      "type": "object",
-      "title": "Evidence",
-      "default": {}
-     },
-     "method_version": {
-      "type": "integer",
-      "title": "Method Version",
-      "default": 1
-     },
-     "updated_at": {
-      "type": "integer",
-      "title": "Updated At"
      }
     },
     "type": "object",
     "required": [
      "name",
      "kind",
-     "verdict",
-     "boards",
-     "max_occurrences",
-     "first_anchor",
-     "last_anchor",
-     "updated_at"
+     "verdict"
     ],
     "title": "DuplicateGroup",
-    "description": "One name that resolves to more than one identity.\n\n``verdict`` is descriptive, never a claim about which identity is the \"real\"\none - the dump carries no player id, so nothing in the data supports that:\n\n* ``one_live`` - exactly one score line still moves; the rest are frozen\n  (what a leftover leaderboard row looks like).\n* ``multi_live`` - two or more lines still move: separate active identities.\n* ``all_idle`` - nothing moved in the window, so they can't be told apart.\n* ``case_only`` - the spellings differ only in capitalisation.\n* ``not_analysed`` - dated by the archive backfill but never measured. The\n  backfill only reads the score series for names still present in the newest\n  capture (an older window is cold-tiered and costs ~35s apiece), so a\n  duplication that ended months ago is recorded and dated with no evidence.\n  ``evidence`` is ``{}`` for these; it is NOT a finding of \"nothing moved\"."
+    "description": "A name more than one player uses.\n\n``kind`` is ``same_name`` when at least two spell it alike and ``case`` when only the capitals differ.\n``verdict`` counts the players whose score rose in the last 7 days: none (``all_idle``), one\n(``one_live``) or more (``multi_live``)."
    },
    "DuplicateLookupResponse": {
     "properties": {
@@ -26307,85 +25936,13 @@
       ],
       "title": "Verdict"
      },
-     "boards": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Boards"
-     },
-     "max_occurrences": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Max Occurrences"
-     },
-     "spellings": {
+     "players": {
       "items": {
-       "type": "string"
+       "$ref": "#/components/schemas/NamedPlayer"
       },
       "type": "array",
-      "title": "Spellings",
+      "title": "Players",
       "default": []
-     },
-     "first_anchor": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "First Anchor"
-     },
-     "last_anchor": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Last Anchor"
-     },
-     "evidence": {
-      "additionalProperties": true,
-      "type": "object",
-      "title": "Evidence",
-      "default": {}
-     },
-     "method_version": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Method Version"
-     },
-     "updated_at": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Updated At"
      }
     },
     "type": "object",
@@ -26393,7 +25950,7 @@
      "query"
     ],
     "title": "DuplicateLookupResponse",
-    "description": "Whether ONE name resolves to more than one identity. ``found=false`` is the\nnormal answer - it means the name is unambiguous."
+    "description": "Whether more than one player uses a name. ``found=false`` means at most one does."
    },
    "DuplicatesResponse": {
     "properties": {
@@ -26410,22 +25967,6 @@
       "title": "Total",
       "default": 0
      },
-     "current": {
-      "type": "integer",
-      "title": "Current",
-      "default": 0
-     },
-     "latest_anchor": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Latest Anchor"
-     },
      "limit": {
       "type": "integer",
       "title": "Limit",
@@ -26440,11 +25981,6 @@
       "type": "boolean",
       "title": "Enabled",
       "default": true
-     },
-     "method_version": {
-      "type": "integer",
-      "title": "Method Version",
-      "default": 1
      }
     },
     "type": "object",
@@ -28412,6 +27948,18 @@
    },
    "LeaderboardEntryOut": {
     "properties": {
+     "uid": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uid",
+      "description": "The player's Trove UID, which stays the same when they change name. Null for clubs and for names nobody has."
+     },
      "rank": {
       "type": "integer",
       "title": "Rank"
@@ -28588,6 +28136,18 @@
    },
    "LeaderboardPlayerEntry": {
     "properties": {
+     "uid": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uid",
+      "description": "The player's Trove UID, which stays the same when they change name. Null for clubs and for names nobody has."
+     },
      "rank": {
       "type": "integer",
       "title": "Rank"
@@ -28670,9 +28230,30 @@
    },
    "LeaderboardPlayerHistory": {
     "properties": {
+     "uid": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uid",
+      "description": "The player's Trove UID, which stays the same when they change name. Null for clubs and for names nobody has."
+     },
      "player_name": {
       "type": "string",
       "title": "Player Name"
+     },
+     "same_name": {
+      "items": {
+       "$ref": "#/components/schemas/NamedPlayer"
+      },
+      "type": "array",
+      "title": "Same Name",
+      "description": "Other players who use this name. Ask for `uid:<n>` to get one of them.",
+      "default": []
      },
      "items": {
       "items": {
@@ -29314,6 +28895,18 @@
    },
    "MasteryRecord": {
     "properties": {
+     "uid": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uid",
+      "description": "The player's Trove UID, which stays the same when they change name. Null for clubs and for names nobody has."
+     },
      "points": {
       "type": "integer",
       "title": "Points"
@@ -29468,6 +29061,65 @@
      "count"
     ],
     "title": "ModdingSoftware"
+   },
+   "NamedPlayer": {
+    "properties": {
+     "uid": {
+      "type": "integer",
+      "title": "Uid"
+     },
+     "player_name": {
+      "type": "string",
+      "title": "Player Name"
+     },
+     "boards": {
+      "type": "integer",
+      "title": "Boards",
+      "description": "How many leaderboards they have been on."
+     },
+     "first_seen": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Seen"
+     },
+     "last_seen": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Seen"
+     },
+     "last_played": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Played",
+      "description": "The last capture in which a score of theirs rose."
+     }
+    },
+    "type": "object",
+    "required": [
+     "uid",
+     "player_name",
+     "boards"
+    ],
+    "title": "NamedPlayer",
+    "description": "One of the players who use a name."
    },
    "OcrStatValue": {
     "properties": {
@@ -29641,9 +29293,30 @@
    },
    "PlayerBoardsResponse": {
     "properties": {
+     "uid": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uid",
+      "description": "The player's Trove UID, which stays the same when they change name. Null for clubs and for names nobody has."
+     },
      "player_name": {
       "type": "string",
       "title": "Player Name"
+     },
+     "same_name": {
+      "items": {
+       "$ref": "#/components/schemas/NamedPlayer"
+      },
+      "type": "array",
+      "title": "Same Name",
+      "description": "Other players who use this name. Ask for `uid:<n>` to get one of them.",
+      "default": []
      },
      "summary": {
       "$ref": "#/components/schemas/PlayerProfileSummary"
@@ -29762,6 +29435,18 @@
    },
    "PlayerHistorySeriesResponse": {
     "properties": {
+     "uid": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uid",
+      "description": "The player's Trove UID, which stays the same when they change name. Null for clubs and for names nobody has."
+     },
      "player_name": {
       "type": "string",
       "title": "Player Name"
@@ -30005,9 +29690,30 @@
    },
    "PlayerProfileResponse": {
     "properties": {
+     "uid": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uid",
+      "description": "The player's Trove UID, which stays the same when they change name. Null for clubs and for names nobody has."
+     },
      "player_name": {
       "type": "string",
       "title": "Player Name"
+     },
+     "same_name": {
+      "items": {
+       "$ref": "#/components/schemas/NamedPlayer"
+      },
+      "type": "array",
+      "title": "Same Name",
+      "description": "Other players who use this name. Ask for `uid:<n>` to get one of them.",
+      "default": []
      },
      "verified": {
       "type": "boolean",
@@ -30185,6 +29891,18 @@
    },
    "PowerRankRecord": {
     "properties": {
+     "uid": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uid",
+      "description": "The player's Trove UID, which stays the same when they change name. Null for clubs and for names nobody has."
+     },
      "value": {
       "type": "integer",
       "title": "Value"
@@ -30287,6 +30005,15 @@
       "type": "integer",
       "title": "Id"
      },
+     "uid": {
+      "type": "integer",
+      "title": "Uid"
+     },
+     "player_name": {
+      "type": "string",
+      "title": "Player Name",
+      "description": "The player's name now."
+     },
      "from_name": {
       "type": "string",
       "title": "From Name"
@@ -30297,52 +30024,42 @@
      },
      "from_anchor": {
       "type": "integer",
-      "title": "From Anchor"
+      "title": "From Anchor",
+      "description": "The last capture with the old name."
      },
      "to_anchor": {
       "type": "integer",
-      "title": "To Anchor"
-     },
-     "confidence": {
-      "type": "number",
-      "title": "Confidence"
-     },
-     "matched_boards": {
-      "type": "integer",
-      "title": "Matched Boards"
-     },
-     "evidence": {
-      "additionalProperties": true,
-      "type": "object",
-      "title": "Evidence",
-      "default": {}
-     },
-     "method_version": {
-      "type": "integer",
-      "title": "Method Version",
-      "default": 1
-     },
-     "created_at": {
-      "type": "integer",
-      "title": "Created At"
+      "title": "To Anchor",
+      "description": "The first capture with the new name."
      }
     },
     "type": "object",
     "required": [
      "id",
+     "uid",
+     "player_name",
      "from_name",
      "to_name",
      "from_anchor",
-     "to_anchor",
-     "confidence",
-     "matched_boards",
-     "created_at"
+     "to_anchor"
     ],
     "title": "RenameEvent",
-    "description": "One detected rename ``from_name -> to_name`` across an adjacent capture\npair. ``evidence`` carries the matched lifetime boards (score_from/score_to/\ndrift), the confidence sub-terms, and a human-readable summary."
+    "description": "One name change of one player."
    },
    "RenameHistoryResponse": {
     "properties": {
+     "uid": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uid",
+      "description": "The player's Trove UID, which stays the same when they change name. Null for clubs and for names nobody has."
+     },
      "query": {
       "type": "string",
       "title": "Query"
@@ -30379,7 +30096,7 @@
      "current_name"
     ],
     "title": "RenameHistoryResponse",
-    "description": "The full rename chain touching a name - edges walked in both directions so\nan identity that renamed several times (A→B→C) returns its whole timeline."
+    "description": "Every name change of one player, oldest first."
    },
    "RenamesResponse": {
     "properties": {
@@ -30410,11 +30127,6 @@
       "type": "boolean",
       "title": "Enabled",
       "default": true
-     },
-     "method_version": {
-      "type": "integer",
-      "title": "Method Version",
-      "default": 1
      }
     },
     "type": "object",

@@ -500,9 +500,17 @@ fn records(data: Option<&Json>) -> Vec<Json> {
             "value": if level { format!("Level {}", num(r.get("level"))) } else { num(r.get("value")) },
             "meta": if level { format!("{} pts", num(points)) } else { "Highest across all classes".to_owned() },
             "holder": or(r.get("player_name"), ""),
+            "url": player_url(r),
         }));
     }
     out
+}
+
+fn player_url(r: &Map<String, Json>) -> String {
+    match r.get("uid").and_then(Json::as_i64) {
+        Some(uid) => format!("/player/uid:{uid}"),
+        None => format!("/player/{}", crate::middleware::pyurl::quote(&pstr(&g(r, "player_name")), "/")),
+    }
 }
 
 fn mod_url(m: &Map<String, Json>) -> String {
@@ -837,7 +845,7 @@ pub async fn leaderboards_view(api: &InternalApi) -> Json {
             json!({
                 "rank": num(e.get("rank")),
                 "player": player,
-                "url": format!("/player/{}", crate::middleware::pyurl::quote(&pstr(&player), "/")),
+                "url": if t(e.get("uid")) { player_url(e) } else { String::new() },
                 "score": num(e.get("score")),
             })
         })
@@ -886,6 +894,7 @@ pub async fn player_view(api: &InternalApi, name: &str) -> Json {
         .collect();
     json!({
         "canonical": or(d.get("player_name"), name),
+        "uid": g(d, "uid"),
         "verified": t(d.get("verified")),
         "summary": chips,
         "boards": boards,

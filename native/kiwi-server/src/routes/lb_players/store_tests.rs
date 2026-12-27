@@ -1,132 +1,93 @@
-//! The live store against real Postgres/Redis/Mongo, opt-in because it
-//! writes: point POSTGRES_DSN (with the leaderboards schema, or an empty
-//! database), REDIS_URL and MONGO_URI at throwaway stores and run
+//! Captures written, then read back as the player routes read them. Opt-in
+//! because it writes: point POSTGRES_DSN at an empty database, REDIS_URL and
+//! MONGO_URI at throwaway stores and run
 //! `cargo test -p kiwi-server lb_players_live -- --ignored`.
 
 use mongodb::bson::{Document, doc};
 use serde_json::json;
 
 use super::store::{Live, Store};
-use crate::{config::Settings, state::AppState};
+use crate::{config::Settings, lb_ingest, routes::lb_names, state::AppState};
 
-const DDL: &str = "
-CREATE TABLE IF NOT EXISTS board (uuid INTEGER PRIMARY KEY, name_id TEXT NOT NULL, name TEXT NOT NULL,
-    category_id TEXT NOT NULL, category TEXT NOT NULL, reset_kind_override TEXT);
-CREATE TABLE IF NOT EXISTS player (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, name TEXT NOT NULL,
-    name_lower TEXT NOT NULL UNIQUE);
-CREATE TABLE IF NOT EXISTS entry (board_uuid INTEGER NOT NULL, anchor BIGINT NOT NULL, rank INTEGER NOT NULL,
-    score DOUBLE PRECISION NOT NULL, player_id BIGINT NOT NULL) PARTITION BY RANGE (anchor);
-CREATE INDEX IF NOT EXISTS entry_pa ON entry (player_id, anchor);
-CREATE TABLE IF NOT EXISTS entry_p_lbp_test PARTITION OF entry FOR VALUES FROM (4102444800) TO (4102531200);
-CREATE TABLE IF NOT EXISTS player_board_agg (player_id BIGINT NOT NULL, board_uuid INTEGER NOT NULL,
-    best_rank INTEGER NOT NULL, appearances BIGINT NOT NULL, first_seen BIGINT NOT NULL, last_seen BIGINT NOT NULL,
-    latest_rank INTEGER NOT NULL, latest_score DOUBLE PRECISION NOT NULL, last_folded_anchor BIGINT NOT NULL,
-    PRIMARY KEY (player_id, board_uuid));
-ALTER TABLE player_board_agg ADD COLUMN IF NOT EXISTS last_rise BIGINT;
-CREATE TABLE IF NOT EXISTS player_rename (id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    from_name TEXT NOT NULL, from_name_lower TEXT NOT NULL, to_name TEXT NOT NULL, to_name_lower TEXT NOT NULL,
-    from_anchor BIGINT NOT NULL, to_anchor BIGINT NOT NULL, confidence DOUBLE PRECISION NOT NULL,
-    matched_boards INTEGER NOT NULL, evidence JSONB NOT NULL DEFAULT '{}'::jsonb,
-    method_version INTEGER NOT NULL DEFAULT 1, created_at BIGINT NOT NULL,
-    UNIQUE (from_name_lower, to_name_lower, to_anchor));
-CREATE TABLE IF NOT EXISTS player_duplicate (name_lower TEXT PRIMARY KEY, name TEXT NOT NULL,
-    kind TEXT NOT NULL DEFAULT 'same_name', verdict TEXT NOT NULL DEFAULT 'all_idle',
-    boards INTEGER NOT NULL DEFAULT 0, max_occurrences INTEGER NOT NULL DEFAULT 2,
-    spellings JSONB NOT NULL DEFAULT '[]'::jsonb, first_anchor BIGINT NOT NULL, last_anchor BIGINT NOT NULL,
-    evidence JSONB NOT NULL DEFAULT '{}'::jsonb, method_version INTEGER NOT NULL DEFAULT 1,
-    updated_at BIGINT NOT NULL);
-";
+const SCHEMA: &str = include_str!("../../startup/leaderboards.sql");
+const A: i64 = 4_102_398_000 + 3600;
+const HOUR: i64 = 3600;
 
-const A: i64 = 4_102_444_800;
+/// Two player boards and the club board, whose third row is a club that has a
+/// player's number.
+fn dump(one: &str, two: &str) -> String {
+    format!(
+        "N$Leaderboard_Category_Stats$1 = Trove Mastery$STATS##{one}\n\
+         N$Leaderboard_Category_Stats$1000 = Effort$STATS##{two}\n\
+         N$Leaderboard_Category_Clubs$1100 = Clubs$CLUBS##1;Kiwis;9;-77|2;Foxes;8;11\n"
+    )
+}
+
+async fn write(state: &AppState, anchor: i64, text: &str) {
+    let boards = kiwi_core::lbparse::parse_dump(text).unwrap();
+    lb_ingest::store::write_snapshot(state.pg(), &boards, anchor).await.unwrap();
+}
 
 #[tokio::test]
-#[ignore = "creates and drops rows in POSTGRES_DSN, keys in REDIS_URL and a doc in MONGO_URI"]
+#[ignore = "writes to POSTGRES_DSN, REDIS_URL and MONGO_URI"]
 async fn lb_players_live() {
     let state = AppState::new(Settings::from_env().unwrap()).await.unwrap();
-    let pg = state.inner.db.pg.clone().expect("POSTGRES_DSN").get().await.unwrap();
-    pg.batch_execute(DDL).await.unwrap();
-    let name = format!("LbpTest{}", std::process::id());
-    let lower = name.to_lowercase();
-    let id: i64 = pg
-        .query_one("INSERT INTO player (name, name_lower) VALUES ($1, $2) RETURNING id", &[&name, &lower])
-        .await
-        .unwrap()
-        .get(0);
-    pg.batch_execute(
-        "INSERT INTO board VALUES (990001, 'n1', 'Board One', 'c', 'Cat', 'weekly'), \
-         (990002, 'n2', 'Board Two', 'c', 'Cat', 'bogus'), (1100, 'club', 'Club PR', 'c', 'Clubs', NULL) \
-         ON CONFLICT (uuid) DO NOTHING",
-    )
-    .await
-    .unwrap();
-    for (board, anchor, rank, score) in [
-        (990001i32, A, 5i32, 10.0f64),
-        (990002, A, 1, 2.5),
-        (1100, A, 1, 99.0),
-        (990001, A + 3600, 4, 20.0),
-        (990002, A + 3600, 2, 1e16),
-    ] {
-        pg.execute(
-            "INSERT INTO entry (board_uuid, anchor, rank, score, player_id) VALUES ($1, $2, $3, $4, $5)",
-            &[&board, &anchor, &rank, &score, &id],
-        )
-        .await
-        .unwrap();
-    }
-    pg.execute(
-        "INSERT INTO player_board_agg VALUES ($1, 990001, 4, 2, $2, $3, 4, 20.0, $3, $3), \
-         ($1, 990002, 1, 2, $2, $3, 2, 1e16, $3, NULL), ($1, 1100, 1, 1, $2, $2, 1, 99.0, $2, $3)",
-        &[&id, &A, &(A + 3600)],
-    )
-    .await
-    .unwrap();
-    pg.execute(
-        "INSERT INTO player_rename (from_name, from_name_lower, to_name, to_name_lower, from_anchor, to_anchor, \
-         confidence, matched_boards, evidence, created_at) VALUES \
-         ('Old', 'old', $1, $2, $3, $3, 0.5, 2, to_jsonb('{\"z\": 1, \"a\": 2.0}'::text), 1), \
-         ($1, $2, 'Newer', 'newer', $3, $3 + 1, 1, 3, '{\"z\": 1, \"a\": [1]}'::jsonb, 2)",
-        &[&name, &lower, &A],
-    )
-    .await
-    .unwrap();
-    pg.execute(
-        "INSERT INTO player_duplicate (name_lower, name, spellings, first_anchor, last_anchor, evidence, updated_at) \
-         VALUES ($1, $2, to_jsonb('[\"x\"]'::text), 1, 2, '{\"summary\": \"s\"}'::jsonb, 3)",
-        &[&lower, &name],
-    )
-    .await
-    .unwrap();
+    state.pg().get().await.unwrap().batch_execute(SCHEMA).await.unwrap();
+
+    write(&state, A, &dump("1;Old;100;11|2;Twin;90;12|3;twin;80;13", "1;Old;50;11|2;Twin;40;12")).await;
+    // Only the moved score carries the new name.
+    write(&state, A + HOUR, &dump("1;New;101;11|2;Twin;90;12|3;twin;80;13", "1;Old;50;11|2;Twin;41;12")).await;
+    write(&state, A + 2 * HOUR, &dump("1;New;101;11|2;Twin;90;12|3;twin;80;13", "1;Old;50;11|2;Twin;41;12")).await;
 
     let s = Live(&state);
-    let padded = format!("  {}  ", name.to_uppercase());
-    let rows = s.player_rows(&padded, 10, None, None).await.unwrap();
-    assert_eq!(rows.len(), 4, "club board left out");
-    assert!(rows.iter().all(|r| r.player_name == name));
-    assert_eq!(rows[0].created_at, A + 3600);
-    let one = s.player_rows(&name, 1, Some(990001), Some(A)).await.unwrap();
-    assert_eq!((one.len(), one[0].rank, one[0].score), (1, 4, 20.0));
-    assert!(s.player_rows(&name, 1, Some(1i128 << 40), None).await.is_err(), "int4 overflow is a 500");
-    assert!(s.player_rows("nobody-lbp", 1, Some(1i128 << 40), None).await.unwrap().is_empty());
-    assert_eq!(s.player_rows_window(&name, A + 1).await.unwrap().len(), 2);
-    assert_eq!(s.player_canonical_name(&padded).await.unwrap().as_deref(), Some(name.as_str()));
-    let agg = s.player_board_summary(&name).await.unwrap();
-    assert_eq!(agg.iter().map(|a| a.leaderboard).collect::<Vec<_>>(), vec![990002, 990001]);
-    assert_eq!(agg[0].latest_score, 1e16);
-    assert_eq!(s.player_last_played(&name, &[]).await.unwrap(), Some(A + 3600));
-    assert_eq!(s.player_last_played(&name, &[990001]).await.unwrap(), None);
-    assert!(s.player_last_played(&name, &[1i128 << 40]).await.is_err());
-    let meta = s.board_meta(&[990001, 990002, 990003]).await.unwrap();
-    assert_eq!((meta[&990001].reset_kind.as_str(), meta[&990002].reset_kind.as_str()), ("weekly", "default"));
-    assert_eq!(meta.len(), 2);
-    assert_eq!(s.board_kinds(&[990001]).await.unwrap()[&990001], "weekly");
-    let edges = s.renames_for_name(&format!(" {} ", name.to_uppercase())).await.unwrap();
-    assert_eq!(edges.len(), 2);
-    assert_eq!(edges[0].to_name, "Newer", "to_anchor DESC");
-    assert_eq!(crate::pyjson::dumps(&edges[0].evidence), r#"{"a":[1],"z":1}"#, "jsonb key order");
-    assert_eq!(crate::pyjson::dumps(&edges[1].evidence), r#"{"z":1,"a":2.0}"#, "double-encoded keeps its order");
-    let dup = s.duplicate_for_name(&padded).await.unwrap().unwrap();
-    assert_eq!((dup.spellings, dup.evidence), (json!(["x"]), json!({"summary": "s"})));
-    assert!(s.latest_anchor().await.unwrap().is_some_and(|a| a >= A + 3600));
+    for key in ["uid:11", " NEW ", "old"] {
+        let f = s.find(key).await.unwrap().unwrap();
+        assert_eq!((f.player.uid, f.player.name.as_str(), f.same_name.len()), (11, "New", 0), "{key}");
+        assert_eq!((f.player.boards, f.player.last_played), (2, Some(A + HOUR)), "{key}");
+    }
+    let twins = s.find("TWIN").await.unwrap().unwrap();
+    assert_eq!((twins.player.uid, twins.same_name[0].uid), (12, 13), "the one who played last");
+    assert_eq!(s.find("uid:13").await.unwrap().unwrap().same_name[0].uid, 12);
+    for nobody in ["Kiwis", "uid:77", "uid:-1", "uid:x", "nobody"] {
+        assert_eq!(s.find(nobody).await.unwrap(), None, "{nobody}");
+    }
+
+    let (renames, names) = s.names_of(11).await.unwrap();
+    assert_eq!(names, ["Old", "New"]);
+    let edge = &renames[0];
+    assert_eq!(
+        (renames.len(), edge.from_name.as_str(), edge.to_name.as_str(), edge.from_anchor, edge.to_anchor),
+        (1, "Old", "New", A, A + HOUR)
+    );
+    assert_eq!(lb_names::store::list_renames(&state, 10, 0).await.unwrap().1, 1);
+    let shared: Vec<i64> = lb_names::store::shared_names(&state).await.unwrap().iter().map(|p| p.uid).collect();
+    assert_eq!(shared, [12, 13]);
+
+    let rows = s.player_rows(11, 10, None, None).await.unwrap();
+    assert_eq!(rows.len(), 6, "the club with the same number is someone else");
+    assert_eq!(rows[0].created_at, A + 2 * HOUR);
+    assert_eq!(s.player_rows(11, 1, Some(1000), Some(A)).await.unwrap()[0].score, 50.0);
+    assert!(s.player_rows(11, 1, Some(1i128 << 40), None).await.is_err(), "int4 overflow is a 500");
+    assert_eq!(s.player_rows_window(11, A + 1).await.unwrap().len(), 4);
+    assert_eq!(s.player_board_summary(11).await.unwrap().len(), 2);
+    assert_eq!(s.player_last_played(11, &[]).await.unwrap(), Some(A + HOUR));
+    assert_eq!(s.player_last_played(11, &[1]).await.unwrap(), None);
+    assert_eq!(s.board_meta(&[1, 1000, 990003]).await.unwrap().len(), 2);
+    assert_eq!(s.latest_anchor().await.unwrap(), Some(A + 2 * HOUR));
+
+    let clubs: Vec<(i64, i64, String)> = state
+        .pg()
+        .get()
+        .await
+        .unwrap()
+        .query("SELECT id, club_id, name FROM player WHERE club_id IS NOT NULL ORDER BY club_id", &[])
+        .await
+        .unwrap()
+        .iter()
+        .map(|r| (r.get(0), r.get(1), r.get(2)))
+        .collect();
+    assert!(clubs.iter().all(|c| c.0 < 0));
+    assert_eq!(clubs.iter().map(|c| (c.1, c.2.as_str())).collect::<Vec<_>>(), [(-77, "Kiwis"), (11, "Foxes")]);
 
     if let Some(mut redis) = state.inner.db.redis.clone() {
         let key = format!("lb:cache:cheaters:{A}");
@@ -138,18 +99,12 @@ async fn lb_players_live() {
     }
     if let Some(db) = state.inner.db.mongo.clone() {
         let users = db.collection::<Document>("site_users");
-        users.insert_one(doc! { "claimed_trove_name": &lower, "claim_verified": true }).await.unwrap();
-        assert!(s.claim_verified(&lower).await);
-        assert!(!s.claim_verified(&name).await);
-        users.delete_many(doc! { "claimed_trove_name": &lower }).await.unwrap();
+        let player = s.find("uid:12").await.unwrap().unwrap().player;
+        users.insert_one(doc! { "claimed_trove_name": "twin", "claim_verified": true }).await.unwrap();
+        assert!(s.claim_verified(&player, true).await);
+        assert!(!s.claim_verified(&player, false).await, "an old claim on a shared name proves nothing");
+        users.update_one(doc! {}, doc! { "$set": { "claimed_trove_uid": 12i64 } }).await.unwrap();
+        assert!(s.claim_verified(&player, false).await);
+        users.delete_many(doc! {}).await.unwrap();
     }
-
-    pg.execute("DELETE FROM player_duplicate WHERE name_lower = $1", &[&lower]).await.unwrap();
-    pg.execute("DELETE FROM player_rename WHERE from_name_lower = $1 OR to_name_lower = $1", &[&lower]).await.unwrap();
-    pg.execute("DELETE FROM player_board_agg WHERE player_id = $1", &[&id]).await.unwrap();
-    pg.execute("DELETE FROM entry WHERE player_id = $1", &[&id]).await.unwrap();
-    pg.execute("DELETE FROM player WHERE id = $1", &[&id]).await.unwrap();
-    pg.batch_execute("DELETE FROM board WHERE uuid IN (990001, 990002); DROP TABLE IF EXISTS entry_p_lbp_test")
-        .await
-        .unwrap();
 }

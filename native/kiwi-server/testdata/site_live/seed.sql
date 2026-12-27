@@ -16,9 +16,10 @@ CREATE TABLE IF NOT EXISTS board_contest (
     PRIMARY KEY (board_uuid, anchor)
 );
 CREATE TABLE IF NOT EXISTS player (
-    id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id         BIGINT PRIMARY KEY,
     name       TEXT NOT NULL,
-    name_lower TEXT NOT NULL UNIQUE
+    name_lower TEXT NOT NULL,
+    club_id    BIGINT UNIQUE
 );
 CREATE TABLE IF NOT EXISTS entry (
     board_uuid INTEGER NOT NULL,
@@ -52,9 +53,9 @@ INSERT INTO board_contest (board_uuid, anchor, type) VALUES
     (1000, 1893927600, 'daily'), (1, 1894100400, 'weekly')
 ON CONFLICT DO NOTHING;
 
-INSERT INTO player (name, name_lower)
-SELECT n, lower(n) FROM unnest(ARRAY['Alpha', 'bravo', 'Charlie_99', 'ΣΊΣΥΦΟΣ', 'İstanbul', 'ẞIG', 'Delta',
-                                     'echo', 'Foxtrot', 'golfé', 'Hotel', 'ΜΙΚΡΟΣ']) AS n
+INSERT INTO player (id, name, name_lower)
+SELECT 100 + i, n, lower(n) FROM unnest(ARRAY['Alpha', 'bravo', 'Charlie_99', 'ΣΊΣΥΦΟΣ', 'İstanbul', 'ẞIG', 'Delta',
+                                     'echo', 'Foxtrot', 'golfé', 'Hotel', 'ΜΙΚΡΟΣ']) WITH ORDINALITY AS u(n, i)
 ON CONFLICT DO NOTHING;
 
 WITH a(anchor, k) AS (VALUES (1893841200, 0), (1893927600, 1), (1893942000, 2), (1894014000, 3),
@@ -96,7 +97,18 @@ CREATE TABLE IF NOT EXISTS player_board_agg (
 ALTER TABLE player_board_agg ADD COLUMN IF NOT EXISTS last_rise BIGINT;
 
 -- A name seen only on the club board is a club, not a player: search skips it.
-INSERT INTO player (name, name_lower) VALUES ('Alphaclub', 'alphaclub'), ('Al_pha%', 'al_pha%')
+INSERT INTO player (id, name, name_lower, club_id) VALUES (-1, 'Alphaclub', 'alphaclub', 9), (120, 'Al_pha%', 'al_pha%', NULL)
+ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS player_name (
+    player_id  BIGINT NOT NULL,
+    name_lower TEXT   NOT NULL,
+    name       TEXT   NOT NULL,
+    first_seen BIGINT NOT NULL,
+    PRIMARY KEY (player_id, name_lower)
+);
+INSERT INTO player_name (player_id, name_lower, name, first_seen)
+SELECT id, name_lower, name, 1893841200 FROM player WHERE club_id IS NULL
+UNION ALL SELECT 101, 'oldalpaca', 'OldAlpaca', 1893841100
 ON CONFLICT DO NOTHING;
 
 INSERT INTO player_board_agg (player_id, board_uuid, best_rank, appearances, first_seen, last_seen,

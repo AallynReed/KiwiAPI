@@ -547,7 +547,7 @@
 40
 ],
 [
-"Possible Renames",
+"Renames",
 40
 ],
 [
@@ -762,8 +762,8 @@
 "query": "renames",
 "hits": [
 [
-"Possible Renames",
-60
+"Renames",
+100
 ]
 ]
 },
@@ -1360,7 +1360,7 @@
 40
 ],
 [
-"Possible Renames",
+"Renames",
 40
 ],
 [
@@ -1527,8 +1527,8 @@
 "query": "renames",
 "hits": [
 [
-"Possible Renames",
-60
+"Renames",
+100
 ]
 ]
 },

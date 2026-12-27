@@ -91,8 +91,10 @@ pub fn user_doc(u: &SiteUser) -> Document {
 
 /// Beanie's `save()` of a `SiteUser`.
 pub async fn save_user(state: &AppState, u: &SiteUser) -> Result<(), ApiError> {
+    let mut set = user_doc(u);
+    set.insert("claimed_trove_uid", u.claimed_trove_uid);
     coll(state, SITE_USERS)?
-        .update_one(doc! { "_id": u.id }, doc! { "$set": user_doc(u) })
+        .update_one(doc! { "_id": u.id }, doc! { "$set": set })
         .upsert(true)
         .await
         .map_err(internal)?;

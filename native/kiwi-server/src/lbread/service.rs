@@ -12,7 +12,7 @@ use serde_json::{Map, Value, json};
 
 use super::{
     cache::{self, Kv},
-    store::{Board, EntryRow, Res, Source, py_lower},
+    store::{Board, EntryRow, Res, Source, uid},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -50,6 +50,7 @@ impl Entry {
     /// The service dict: delta keys only when the page compares.
     pub fn to_value(&self) -> Value {
         let mut m = Map::new();
+        m.insert("uid".into(), json!(uid(self.row.player_id)));
         m.insert("player_name".into(), json!(self.row.player_name));
         m.insert("rank".into(), json!(self.row.rank));
         m.insert("score".into(), json!(self.row.score));
@@ -73,7 +74,8 @@ impl Entry {
             score_delta: None,
         });
         json!({
-            "rank": self.row.rank, "player_name": self.row.player_name, "score": self.row.score,
+            "rank": self.row.rank, "uid": uid(self.row.player_id), "player_name": self.row.player_name,
+            "score": self.row.score,
             "prev_rank": d.prev_rank, "prev_score": d.prev_score, "rank_delta": d.rank_delta,
             "score_delta": d.score_delta, "is_new": d.is_new,
         })
@@ -118,10 +120,10 @@ pub async fn list_entries_with_deltas<S: Source>(
         return Ok(EntriesPage { items, total, comparison });
     }
     if !items.is_empty() {
-        let names: Vec<String> = items.iter().map(|it| it.row.player_name.clone()).collect();
-        let prev = src.prev_rows_for_players(uuid, prev_anchor, &names).await?;
+        let ids: Vec<i64> = items.iter().map(|it| it.row.player_id).collect();
+        let prev = src.prev_rows_for_players(uuid, prev_anchor, &ids).await?;
         for it in &mut items {
-            it.delta = Some(match prev.get(&py_lower(&it.row.player_name)) {
+            it.delta = Some(match prev.get(&it.row.player_id) {
                 None => Delta { is_new: true, prev_rank: None, prev_score: None, rank_delta: None, score_delta: None },
                 Some(&(rank, score)) => Delta {
                     is_new: false,
@@ -197,6 +199,7 @@ async fn history<S: Source>(src: &S, uuid: i32, days: i64, top: i64, now: i64, w
         .map(|m| {
             let points = core::inject_reset_zeros(&per_player[&m.player_id], kind);
             json!({
+                "uid": uid(m.player_id),
                 "player_name": names[&m.player_id],
                 "current_rank": current_rank.get(&m.player_id),
                 "points": points.iter().map(point_value).collect::<Vec<_>>(),
@@ -263,6 +266,7 @@ fn mastery_block(top: Option<&super::store::TopEntry>, cap: Option<i64>) -> Res<
     m.insert("level".into(), json!(cap.map_or(level, |c| level.min(c))));
     m.insert("points_into_level".into(), json!(into));
     m.insert("points_to_next_level".into(), json!(to_next));
+    m.insert("uid".into(), json!(uid(top.player_id)));
     m.insert("player_name".into(), json!(top.player_name));
     m.insert("anchor".into(), json!(top.anchor));
     if let Some(cap) = cap {
@@ -292,7 +296,8 @@ pub async fn mastery_records<S: Source, K: Kv>(src: &S, kv: &K) -> Res<Value> {
         }
     }
     let power = power.map_or(Value::Null, |(value, uuid, top)| {
-        json!({"value": value, "board_uuid": uuid, "player_name": top.player_name, "anchor": top.anchor})
+        json!({"value": value, "board_uuid": uuid, "uid": uid(top.player_id), "player_name": top.player_name,
+               "anchor": top.anchor})
     });
     Ok(json!({
         "trove_mastery": mastery_block(tops.get(&i64::from(TROVE_MASTERY_UUID)), None)?,
@@ -379,6 +384,7 @@ pub fn history_v1(payload: &Value) -> Res<Value> {
             }));
         }
         series.push(json!({
+            "uid": s.get("uid").cloned().unwrap_or(Value::Null),
             "player_name": as_str(pick(s, "player_name")?)?,
             "current_rank": as_opt_int(pick(s, "current_rank")?)?,
             "points": points,
@@ -399,11 +405,12 @@ pub fn records_v1(payload: &Value) -> Value {
             Value::Object(keys.iter().map(|&k| (k.to_owned(), m.get(k).cloned().unwrap_or(Value::Null))).collect())
         }
     };
-    const MASTERY: [&str; 9] = [
+    const MASTERY: [&str; 10] = [
         "points",
         "level",
         "points_into_level",
         "points_to_next_level",
+        "uid",
         "player_name",
         "anchor",
         "level_cap",
@@ -413,6 +420,6 @@ pub fn records_v1(payload: &Value) -> Value {
     json!({
         "trove_mastery": block(&payload["trove_mastery"], &MASTERY),
         "geode_mastery": block(&payload["geode_mastery"], &MASTERY),
-        "power_rank": block(&payload["power_rank"], &["value", "board_uuid", "player_name", "anchor"]),
+        "power_rank": block(&payload["power_rank"], &["value", "board_uuid", "uid", "player_name", "anchor"]),
     })
 }

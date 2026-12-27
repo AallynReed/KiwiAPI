@@ -16,11 +16,13 @@ async fn site_live_store_reads() {
     state.pg().get().await.unwrap().batch_execute(SEED).await.unwrap();
 
     let (names, total) = super::search::search_players(&state, " AL ", 10).await.unwrap();
-    assert_eq!(names.first().map(String::as_str), Some("Alpha"));
-    assert!(names.iter().all(|n| n != "Alphaclub"), "{names:?}");
+    assert_eq!((&names[0]["name"], &names[0]["path"]), (&json!("Alpha"), &json!("/player/uid:101")));
+    assert!(names.iter().all(|n| n["name"] != "Alphaclub"), "{names:?}");
     assert_eq!(total, names.len() as i64);
     let (escaped, _) = super::search::search_players(&state, "al_pha%", 10).await.unwrap();
-    assert_eq!(escaped, ["Al_pha%"]);
+    assert_eq!(escaped.iter().map(|p| &p["name"]).collect::<Vec<_>>(), ["Al_pha%"]);
+    let (past, _) = super::search::search_players(&state, "oldalp", 10).await.unwrap();
+    assert_eq!((&past[0]["name"], &past[0]["detail"]), (&json!("Alpha"), &json!("UID 101 · was OldAlpaca")));
     assert_eq!(super::search::search_players(&state, "a", 10).await.unwrap(), (Vec::new(), 0));
 
     let cached = json!({"repo": "r", "repo_url": "u", "groups": [], "rate_limited": false});

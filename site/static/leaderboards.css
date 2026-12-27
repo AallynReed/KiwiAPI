@@ -505,115 +505,61 @@
   display: block;
 }
 
-/* ─── Possible renames ───────────────────────────────────────────── */
-.lb-rename {
+/* ─── Renames and shared names ───────────────────────────────────── */
+.lb-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 10px 14px;
+  margin: 8px 0;
   background: var(--nd-fill, rgba(255,255,255,.02));
   border: 1px solid var(--nd-line, rgba(255,255,255,.06));
   border-radius: 10px;
-  margin: 8px 0;
-  overflow: hidden;
 }
-.lb-rename-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  width: 100%;
-  background: transparent;
-  border: none;
-  color: var(--text);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.lb-rename-head:hover { background: var(--nd-fill, rgba(255,255,255,.04)); }
-.lb-rename-names {
+.lb-name-row-names {
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-width: 0;
   flex-wrap: wrap;
-  font-weight: 600;
+  gap: 4px 10px;
+  min-width: 0;
+  margin: 0;
   font-size: .95rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
-.lb-rename-name {
-  color: var(--text);
-  text-decoration: none;
-  border-bottom: 1px dotted transparent;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.lb-rename-name:hover { color: var(--accent-blue); border-bottom-color: currentColor; }
-.lb-rename-from { color: var(--text-mute); }
-.lb-rename-arrow { color: var(--accent-orange); flex-shrink: 0; font-size: .8rem; }
-.lb-rename-tags {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-.lb-rename-count {
-  font-family: SFMono-Regular, Consolas, monospace;
-  font-size: .72rem;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--nd-fill-2, rgba(255,255,255,.06));
-  color: var(--text-mute);
-  white-space: nowrap;
-}
-.lb-rename-caret {
-  color: var(--text-mute);
-  transition: transform .15s ease;
-  flex-shrink: 0;
-}
-.lb-rename.expanded .lb-rename-caret { transform: rotate(180deg); }
-.lb-rename-detail { padding: 0 14px 14px; display: none; }
-.lb-rename.expanded .lb-rename-detail { display: block; }
-.lb-rename-summary {
-  font-size: .86rem;
-  color: var(--text-mute);
-  line-height: 1.5;
-  margin: 0 0 8px;
-}
-.lb-rename-when {
-  font-size: .76rem;
-  color: var(--text-mute);
-  margin: 0 0 10px;
-}
-.lb-rename-boards {
+.lb-name-old { color: var(--text-mute); }
+.lb-name-arrow { color: var(--accent-orange); font-size: .8rem; }
+.lb-name-row-meta { font-size: .78rem; color: var(--text-mute); white-space: nowrap; }
+.lb-name-players {
+  flex-basis: 100%;
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
-.lb-rename-board {
+.lb-name-players li {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  background: var(--nd-fill, rgba(255,255,255,.02));
-  border: 1px solid var(--nd-line, rgba(255,255,255,.05));
-  border-radius: 8px;
-  font-size: .82rem;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  padding: 4px 0;
 }
-.lb-rename-board-name { flex: 1; min-width: 0; font-weight: 600; }
-.lb-rename-board-scores {
-  font-family: SFMono-Regular, Consolas, monospace;
-  color: var(--text-mute);
-  white-space: nowrap;
+.lb-player-btn {
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent-blue);
+  background: none;
+  border: none;
+  border-radius: 5px;
+  padding: 2px 0;
+  cursor: pointer;
+  text-align: left;
+  overflow-wrap: anywhere;
 }
-.lb-rename-board-drift {
-  font-family: SFMono-Regular, Consolas, monospace;
-  font-size: .74rem;
-  color: var(--accent-green, #7bd88f);
-  min-width: 46px;
-  text-align: right;
-}
+.lb-player-btn:hover { text-decoration: underline; }
+.lb-player-btn:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.lb-player-uid { font-size: .78rem; font-weight: 400; color: var(--text-mute); }
 
 .lb-cheater-board {
   background: var(--nd-fill, rgba(255,255,255,.02));
@@ -1195,15 +1141,6 @@ button.lb-cheater-board-name.lb-cheater-board-link:hover i {
   align-items: center;
   gap: 8px;
 }
-.lb-aliases-count {
-  text-transform: none;
-  letter-spacing: 0;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--nd-fill-2, rgba(255,255,255,.06));
-  color: var(--text-mute);
-  font-weight: 600;
-}
 .lb-aliases-chain {
   margin: 0;
   display: flex;
@@ -1216,13 +1153,9 @@ button.lb-cheater-board-name.lb-cheater-board-link:hover i {
   font-weight: 600;
   font-size: .9rem;
   color: var(--text);
-  background: none;
-  border: none;
   padding: 1px 3px;
-  cursor: pointer;
   border-radius: 5px;
 }
-.lb-alias:hover { color: var(--accent-blue); background: var(--nd-fill, rgba(255,255,255,.04)); }
 .lb-alias-current {
   color: var(--nd-green, #5dd078);
   background: var(--nd-green-bg, rgba(93,208,120,.12));
@@ -1871,9 +1804,6 @@ button.lb-cheater-board-name.lb-cheater-board-link:hover i {
 
   /* Renames: the count pill + caret are flex-shrink:0 and squeezed the
      old→new name pair into ~150px. Let the tags drop to their own line. */
-  .lb-rename-head { flex-wrap: wrap; }
-  .lb-rename-names { flex: 1 1 100%; }
-  .lb-rename-tags { flex-basis: 100%; justify-content: flex-start; }
 
   /* Sub-10px labels in the board sidebar. Below ~11px these stop being
      readable at arm's length on a phone; nudge them back over the floor. */
@@ -2079,189 +2009,7 @@ button.lb-cheater-board-name.lb-cheater-board-link:hover i {
   .lb-chart-legend-item { font-size: .72rem; padding: 3px 8px; }
 }
 
-/* ── Possible duplicates tab ────────────────────────────────────────────
-   Names that resolve to more than one player. Structurally a sibling of
-   the renames cards (collapsed head + expandable detail), with a cause
-   filter instead of a confidence slider - there is no confidence to
-   threshold here, the duplication is a fact in the capture. */
-.lb-dupe-filter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-}
-.lb-dupe-chip {
-  font: inherit;
-  font-size: .78rem;
-  font-weight: 600;
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--nd-line, rgba(255,255,255,.1));
-  background: var(--nd-fill, rgba(255,255,255,.03));
-  color: var(--text-mute);
-  cursor: pointer;
-}
-.lb-dupe-chip:hover { color: var(--text); border-color: var(--nd-line, rgba(255,255,255,.2)); }
-.lb-dupe-chip.active {
-  color: var(--text);
-  background: var(--nd-fill-2, rgba(255,255,255,.08));
-  border-color: var(--nd-line, rgba(255,255,255,.24));
-}
-.lb-dupe-chip:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
-
-.lb-dupe {
-  background: var(--nd-fill, rgba(255,255,255,.02));
-  border: 1px solid var(--nd-line, rgba(255,255,255,.06));
-  border-radius: 10px;
-  margin: 8px 0;
-  overflow: hidden;
-}
-.lb-dupe-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  width: 100%;
-  background: transparent;
-  border: none;
-  color: var(--text);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.lb-dupe-head:hover { background: var(--nd-fill, rgba(255,255,255,.04)); }
-.lb-dupe-head:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
-.lb-dupe-names {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  flex-wrap: wrap;
-  font-weight: 600;
-  font-size: .95rem;
-}
-.lb-dupe-name {
-  color: var(--text);
-  text-decoration: none;
-  border-bottom: 1px dotted transparent;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.lb-dupe-name:hover { color: var(--accent-blue); border-bottom-color: currentColor; }
-.lb-dupe-multiplier {
-  font-family: SFMono-Regular, Consolas, monospace;
-  font-size: .76rem;
-  color: var(--text-mute);
-  flex-shrink: 0;
-}
-.lb-dupe-tags {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-.lb-dupe-verdict,
-.lb-dupe-kind,
-.lb-dupe-count {
-  font-size: .72rem;
-  padding: 3px 8px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-.lb-dupe-kind,
-.lb-dupe-count {
-  font-family: SFMono-Regular, Consolas, monospace;
-  background: var(--nd-fill-2, rgba(255,255,255,.06));
-  color: var(--text-mute);
-}
-.lb-dupe-verdict { font-weight: 600; }
-/* Two identities both still playing is the case a reader most needs to
-   notice; a stalled leftover row is milder; idle is neutral. */
-.lb-dupe-verdict-hot {
-  background: var(--nd-red-bg, rgba(255,138,128,.14));
-  color: color-mix(in srgb, var(--accent-red, #ff8a80) 75%, var(--nd-lift, white));
-}
-.lb-dupe-verdict-warm {
-  background: var(--nd-orange-bg, rgba(255,183,77,.14));
-  color: var(--accent-orange, #ffb74d);
-}
-.lb-dupe-verdict-cool {
-  background: var(--nd-fill-2, rgba(255,255,255,.06));
-  color: var(--text-mute);
-}
-.lb-dupe-caret {
-  color: var(--text-mute);
-  transition: transform .15s ease;
-  flex-shrink: 0;
-}
-.lb-dupe.expanded .lb-dupe-caret { transform: rotate(180deg); }
-.lb-dupe-detail { padding: 0 14px 14px; display: none; }
-.lb-dupe.expanded .lb-dupe-detail { display: block; }
-.lb-dupe-summary {
-  font-size: .86rem;
-  color: var(--text-mute);
-  line-height: 1.5;
-  margin: 0 0 8px;
-}
-.lb-dupe-when,
-.lb-dupe-spellings {
-  font-size: .76rem;
-  color: var(--text-mute);
-  margin: 0 0 10px;
-}
-.lb-dupe-spellings code {
-  font-size: .74rem;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: var(--nd-fill-2, rgba(255,255,255,.06));
-  color: var(--text);
-}
-.lb-dupe-boards {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.lb-dupe-board {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  background: var(--nd-fill, rgba(255,255,255,.02));
-  border: 1px solid var(--nd-line, rgba(255,255,255,.05));
-  border-radius: 8px;
-  font-size: .82rem;
-  flex-wrap: wrap;
-}
-.lb-dupe-board-name { flex: 1; min-width: 0; font-weight: 600; }
-.lb-dupe-board-lines {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.lb-dupe-line {
-  font-family: SFMono-Regular, Consolas, monospace;
-  font-size: .76rem;
-  color: var(--text-mute);
-  white-space: nowrap;
-}
-.lb-dupe-line b { color: var(--text); font-weight: 700; }
-.lb-dupe-line i { font-style: normal; opacity: .75; }
-.lb-dupe-line-live i { color: var(--accent-green, #7bd88f); opacity: 1; }
-.lb-dupe-line-dead i { color: var(--accent-orange, #ffb74d); opacity: 1; }
-
-/* Shared-name warning inside the player panel. Same shape as the rename
-   aliases banner, warmer border so it reads as a caveat about the data
-   below rather than a neutral fact about the player. */
+/* The other players with this name, inside the player panel. */
 .lb-player-dupe {
   display: flex;
   align-items: flex-start;
@@ -2293,35 +2041,6 @@ button.lb-cheater-board-name.lb-cheater-board-link:hover i {
   line-height: 1.5;
   color: var(--text-mute);
 }
-.lb-player-dupe-link {
-  font: inherit;
-  font-size: .8rem;
-  font-weight: 600;
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--accent-blue);
-  cursor: pointer;
-  text-decoration: underline;
-}
-.lb-player-dupe-link:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
-
-/* Board tile badge in the history panel: which of the two identities this
-   tile belongs to. */
-.lb-ph-tile-dupe { border-color: var(--nd-orange-line, rgba(255,183,77,.28)); }
-.lb-ph-slot {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-family: SFMono-Regular, Consolas, monospace;
-  font-size: .68rem;
-  font-weight: 700;
-  background: var(--nd-orange-bg, rgba(255,183,77,.16));
-  color: var(--accent-orange, #ffb74d);
-  vertical-align: middle;
-}
-
 /* New design */
 html[data-vx-tod] {
   --nd-blue: var(--accent);
@@ -2350,15 +2069,14 @@ html[data-vx-tod] {
 }
 html[data-vx-tod] :is(.lb-toolbar-label, .lb-day-meta, .lb-tab-badge, .lb-cheaters-count, .lb-cheaters-toggle,
   .lb-cheaters-filter-label, .lb-cheaters-filter-hint, .lb-confidence, .lb-cheater-name-link, .lb-stat-pill,
-  .lb-rename-count, .lb-rename-when, .lb-rename-board-drift, .lb-cheater-board-meta, .lb-evidence-type,
+  .lb-cheater-board-meta, .lb-evidence-type,
   .lb-cluster-method, .lb-cluster-sig, .lb-cluster-chip, .lb-cluster-chart-toggle, .lb-cheaters-coverage,
   .lb-cheaters-coverage-count, .lb-cov-stat-label, .lb-cov-group-head, .lb-cov-group-count, .lb-cov-row-meta,
   .lb-cov-skipped-head, .lb-cov-skipped-count, .lb-player-close, .lb-aliases-title, .lb-ph-latest-label,
   .lb-ph-latest-count, .lb-mobile-prefix, .lb-category-count, .lb-score-note, .lb-delta, .lb-day-date,
   .lb-name-pill, .lb-chart-caption, .lb-chart-meta, .lb-chart-tooltip, .lb-chart-tooltip-when,
-  .lb-chart-empty, .lb-dupe-chip, .lb-dupe-multiplier, .lb-dupe-verdict, .lb-dupe-kind, .lb-dupe-count,
-  .lb-dupe-when, .lb-dupe-line, .lb-player-dupe-title, .lb-player-dupe-link, .lb-ph-slot),
-html[data-vx-tod] .lb-dupe-spellings code,
+  .lb-chart-empty,
+  .lb-player-dupe-title),
 html[data-vx-tod] :is(.lb-ph-tile .lb-ph-rank, .lb-board .lb-name-pill, .lb-entries-table .lb-th, .lb-delta.new) { font-size: .875rem; }
 
 html[data-vx-tod] .lb-chart .lb-chart-axis-label { font-size: 14px; }
@@ -2374,13 +2092,12 @@ html[data-vx-tod] .lb-entries-table .lb-th,
 html[data-vx-tod] .lb-board .lb-name-pill,
 html[data-vx-tod] .lb-delta.new { text-transform: none; letter-spacing: 0; font-weight: 600; }
 html[data-vx-tod] :is(.lb-tab-badge, .lb-cheaters-count, .lb-cheaters-filter-value, .lb-cheaters-filter-hint,
-  .lb-confidence, .lb-stat-pill, .lb-rename-count, .lb-rename-board-scores, .lb-rename-board-drift,
-  .lb-cheater-board-meta, .lb-cluster-label, .lb-cluster-chip, .lb-rank, .lb-score, .lb-dupe-multiplier,
-  .lb-dupe-kind, .lb-dupe-count, .lb-dupe-line, .lb-ph-slot),
+  .lb-confidence, .lb-stat-pill,
+  .lb-cheater-board-meta, .lb-cluster-label, .lb-cluster-chip, .lb-rank, .lb-score),
 html[data-vx-tod] .lb-ph-tile :is(.lb-ph-rank, .lb-ph-score) {
   font-family: 'Inter', system-ui, sans-serif;
 }
-html[data-vx-tod] :is(.lb-rank, .lb-score, .lb-rename-board-scores, .lb-rename-board-drift, .lb-dupe-line) { font-variant-numeric: tabular-nums; }
+html[data-vx-tod] :is(.lb-rank, .lb-score) { font-variant-numeric: tabular-nums; }
 
 html[data-vx-tod] :is(.lb-select, .lb-search-input) {
   min-height: 44px;
@@ -2446,7 +2163,7 @@ html[data-vx-tod] .lb-load-more:disabled { opacity: 1; color: var(--text-mute); 
 html[data-vx-tod] :is(.lb-loading, .lb-hint, .lb-board-empty, .lb-error, .lb-cheaters-empty) { font-size: 1rem; }
 html[data-vx-tod] .lb-error { border-radius: 8px; }
 html[data-vx-tod] .lb-source { margin-inline: 0; max-width: 72ch; text-align: left; }
-html[data-vx-tod] :is(.lb-source, .lb-clusters-blurb, .lb-cheaters-meta, .lb-cheaters-method, .lb-dupe-spellings, .lb-entries-meta) { font-size: 1rem; }
+html[data-vx-tod] :is(.lb-source, .lb-clusters-blurb, .lb-cheaters-meta, .lb-cheaters-method, .lb-entries-meta) { font-size: 1rem; }
 html[data-vx-tod] :is(.lb-clusters-blurb, .lb-cheaters-method p) { max-width: 75ch; }
 
 /* The chart sits inside a card already */
@@ -2465,23 +2182,23 @@ html[data-vx-tod] .lb-chart-legend-item:hover { background: var(--nd-fill-2); }
 html[data-vx-tod] .lb-chart-legend-gap { color: var(--text-mute); }
 
 /* Renames, duplicates, cheaters and clusters: one list, a line between rows */
-html[data-vx-tod] :is(.lb-rename, .lb-dupe, .lb-cheater-row, .lb-cluster-row) {
+html[data-vx-tod] :is(.lb-cheater-row, .lb-cluster-row) {
   margin: 0;
   border: 0;
   border-bottom: 1px solid var(--bg-line);
   border-radius: 0;
   background: none;
 }
-html[data-vx-tod] :is(.lb-rename-head, .lb-dupe-head, .lb-cheater-summary, .lb-cluster-summary) { min-height: 52px; padding: 10px 0; }
-html[data-vx-tod] :is(.lb-rename-head, .lb-dupe-head, .lb-cheater-summary, .lb-cluster-summary):hover { background: none; }
-html[data-vx-tod] :is(.lb-rename-head, .lb-dupe-head, .lb-cheater-summary, .lb-cluster-summary):hover :is(.lb-rename-caret, .lb-dupe-caret, .lb-cheater-caret) { color: var(--accent); }
+html[data-vx-tod] :is(.lb-cheater-summary, .lb-cluster-summary) { min-height: 52px; padding: 10px 0; }
+html[data-vx-tod] :is(.lb-cheater-summary, .lb-cluster-summary):hover { background: none; }
+html[data-vx-tod] :is(.lb-cheater-summary, .lb-cluster-summary):hover :is(.lb-cheater-caret) { color: var(--accent); }
 html[data-vx-tod] :is(.lb-confidence-high, .lb-cluster-method-both) { background: var(--nd-red-bg); }
 html[data-vx-tod] :is(.lb-confidence-mid, .lb-evidence-type-rank) { background: color-mix(in srgb, var(--accent-orange) 12%, transparent); }
-html[data-vx-tod] :is(.lb-rename-detail, .lb-dupe-detail, .lb-cheater-detail, .lb-cluster-detail) { padding: 4px 0 18px; }
-html[data-vx-tod] :is(.lb-rename-names, .lb-dupe-names, .lb-cluster-title),
+html[data-vx-tod] :is(.lb-cheater-detail, .lb-cluster-detail) { padding: 4px 0 18px; }
+html[data-vx-tod] :is(.lb-cluster-title),
 html[data-vx-tod] .lb-cheater-summary .lb-cheater-name { font-size: 1rem; }
-html[data-vx-tod] :is(.lb-rename-summary, .lb-dupe-summary, .lb-cluster-summary-text) { max-width: 75ch; font-size: 1rem; }
-html[data-vx-tod] :is(.lb-rename-board, .lb-dupe-board, .lb-cheater-board, .lb-cluster-board, .lb-evidence-row) {
+html[data-vx-tod] :is(.lb-cluster-summary-text) { max-width: 75ch; font-size: 1rem; }
+html[data-vx-tod] :is(.lb-cheater-board, .lb-cluster-board, .lb-evidence-row) {
   padding: 8px 0;
   border: 0;
   border-top: 1px solid var(--bg-line);
@@ -2489,12 +2206,9 @@ html[data-vx-tod] :is(.lb-rename-board, .lb-dupe-board, .lb-cheater-board, .lb-c
   background: none;
   font-size: 1rem;
 }
-html[data-vx-tod] :is(.lb-rename-boards, .lb-dupe-boards) { gap: 0; }
-html[data-vx-tod] .lb-dupe-line i { opacity: 1; }
 html[data-vx-tod] :is(.lb-evidence-type, .lb-cluster-method, .lb-cluster-sig) { border-radius: 8px; }
 html[data-vx-tod] button.lb-cheater-board-name.lb-cheater-board-link i { opacity: 1; }
 html[data-vx-tod] .lb-dupe-chip { min-height: 36px; padding: 6px 14px; border-radius: 8px; background: var(--bg-card); }
-html[data-vx-tod] .lb-dupe-chip.active { background: var(--accent); border-color: var(--accent); color: var(--vx-accent-ink); }
 html[data-vx-tod] .lb-cluster-chart-toggle { min-height: 36px; border-radius: 8px; }
 html[data-vx-tod] .lb-cheaters-filter { padding: 0; border: 0; background: none; }
 html[data-vx-tod] .lb-cheaters-filter-range::-webkit-slider-runnable-track { background: var(--text-mute); }
@@ -2524,24 +2238,24 @@ html[data-vx-tod] .board-crown-silver { color: var(--tier-silver); filter: none;
 html[data-vx-tod] .board-crown-bronze { color: var(--tier-bronze); filter: none; }
 
 @media (max-width: 1099.98px) {
-  html[data-vx-tod] :is(.lb-category, .lb-board, .lb-dupe-chip, .lb-cluster-chart-toggle, button.lb-alias, .lb-player-dupe-link,
+  html[data-vx-tod] :is(.lb-category, .lb-board, .lb-cluster-chart-toggle, button.lb-alias,
     .lb-cheaters-coverage > summary) { min-height: 44px; }
   html[data-vx-tod] .lb-player { min-height: 44px; margin-block: -10px; }
   html[data-vx-tod] .lb-day { padding-inline: 4px; }
   html[data-vx-tod] .lb-player-close { min-width: 44px; min-height: 44px; }
-  html[data-vx-tod] :is(.lb-rename-name, .lb-dupe-name) { padding-block: 12px; }
+  html[data-vx-tod] .lb-player-btn { padding-block: 12px; }
   html[data-vx-tod] .lb-cheaters-filter-range { height: 44px; margin-block: -11px; background: none; }
   html[data-vx-tod] main details > summary:not([class]) { padding-block: 11px; }
 }
 @media (max-width: 760px) {
   html[data-vx-tod] .lb-toolbar { max-width: none; }
-  html[data-vx-tod] :is(.lb-dupe-head, .lb-cheater-summary, .lb-cluster-summary) {
+  html[data-vx-tod] :is(.lb-cheater-summary, .lb-cluster-summary) {
     display: grid;
     grid-template-columns: 1fr auto;
     gap: 8px 12px;
   }
-  html[data-vx-tod] :is(.lb-dupe-tags, .lb-cheater-stats, .lb-cluster-stats) { grid-column: 1 / -1; justify-content: flex-start; }
-  html[data-vx-tod] :is(.lb-dupe-caret, .lb-cheater-caret) { grid-area: 1 / 2; }
+  html[data-vx-tod] :is(.lb-cheater-stats, .lb-cluster-stats) { grid-column: 1 / -1; justify-content: flex-start; }
+  html[data-vx-tod] :is(.lb-cheater-caret) { grid-area: 1 / 2; }
   html[data-vx-tod] .lb-tabs { flex-wrap: wrap; gap: 0 20px; padding: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }
   html[data-vx-tod] .lb-tab i { display: none; }
   html[data-vx-tod] .lb-day-picker { grid-auto-columns: minmax(120px, 1fr); }

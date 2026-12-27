@@ -110,8 +110,8 @@ gates! {
     DmSubs => DM_SUBS_FLAG, "DM subscriptions";
     Delves => DELVES_FLAG, "Delve rotation data";
     Store => STORE_FLAG, "Store catalog";
-    LeaderboardRenames => RENAMES_FLAG, "Rename detection";
-    LeaderboardDuplicates => DUPLICATES_FLAG, "Duplicate-name detection";
+    LeaderboardRenames => RENAMES_FLAG, "Rename history";
+    LeaderboardDuplicates => DUPLICATES_FLAG, "Shared-name list";
     Embed => EMBED_FLAG, "embeddable viewer";
     DressingRoom => DRESSING_ROOM_FLAG, "Dressing Room";
     Tomes => TOMES_FLAG, "Tomes";

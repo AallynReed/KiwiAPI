@@ -14,11 +14,26 @@ CREATE TABLE IF NOT EXISTS board_contest (
     PRIMARY KEY (board_uuid, anchor)
 );
 
+-- A player's id is their Trove UID. Clubs have UIDs of their own that overlap
+-- the players', so a club's id is negative and its UID is in club_id.
 CREATE TABLE IF NOT EXISTS player (
-    id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id         BIGINT PRIMARY KEY,
     name       TEXT NOT NULL,
-    name_lower TEXT NOT NULL UNIQUE
+    name_lower TEXT NOT NULL,
+    club_id    BIGINT UNIQUE
 );
+CREATE INDEX IF NOT EXISTS player_name_lower ON player (name_lower);
+CREATE SEQUENCE IF NOT EXISTS player_club_seq;
+
+-- Every name a player has been seen under.
+CREATE TABLE IF NOT EXISTS player_name (
+    player_id  BIGINT NOT NULL,
+    name_lower TEXT   NOT NULL,
+    name       TEXT   NOT NULL,
+    first_seen BIGINT NOT NULL,
+    PRIMARY KEY (player_id, name_lower)
+);
+CREATE INDEX IF NOT EXISTS player_name_by_name ON player_name (name_lower);
 
 CREATE TABLE IF NOT EXISTS entry (
     board_uuid INTEGER NOT NULL,
@@ -42,9 +57,9 @@ CREATE TABLE IF NOT EXISTS activity_estimate (
 );
 
 CREATE TABLE IF NOT EXISTS activity_active (
-    window_end   BIGINT NOT NULL,
-    player_lower TEXT   NOT NULL,
-    PRIMARY KEY (window_end, player_lower)
+    window_end BIGINT NOT NULL,
+    player_id  BIGINT NOT NULL,
+    PRIMARY KEY (window_end, player_id)
 );
 
 CREATE TABLE IF NOT EXISTS player_board_agg (
@@ -73,40 +88,15 @@ CREATE TABLE IF NOT EXISTS class_activity_estimate (
 );
 
 CREATE TABLE IF NOT EXISTS player_rename (
-    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    from_name       TEXT   NOT NULL,
-    from_name_lower TEXT   NOT NULL,
-    to_name         TEXT   NOT NULL,
-    to_name_lower   TEXT   NOT NULL,
-    from_anchor     BIGINT NOT NULL,
-    to_anchor       BIGINT NOT NULL,
-    confidence      DOUBLE PRECISION NOT NULL,
-    matched_boards  INTEGER NOT NULL,
-    evidence        JSONB   NOT NULL DEFAULT '{}'::jsonb,
-    method_version  INTEGER NOT NULL DEFAULT 1,
-    created_at      BIGINT  NOT NULL,
-    UNIQUE (from_name_lower, to_name_lower, to_anchor)
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    player_id   BIGINT NOT NULL,
+    from_name   TEXT   NOT NULL,
+    to_name     TEXT   NOT NULL,
+    from_anchor BIGINT NOT NULL,
+    to_anchor   BIGINT NOT NULL,
+    UNIQUE (player_id, to_anchor)
 );
 CREATE INDEX IF NOT EXISTS player_rename_to_anchor ON player_rename (to_anchor DESC);
-CREATE INDEX IF NOT EXISTS player_rename_from ON player_rename (from_name_lower);
-CREATE INDEX IF NOT EXISTS player_rename_to ON player_rename (to_name_lower);
-
-CREATE TABLE IF NOT EXISTS player_duplicate (
-    name_lower      TEXT   PRIMARY KEY,
-    name            TEXT   NOT NULL,
-    kind            TEXT   NOT NULL DEFAULT 'same_name',
-    verdict         TEXT   NOT NULL DEFAULT 'all_idle',
-    boards          INTEGER NOT NULL DEFAULT 0,
-    max_occurrences INTEGER NOT NULL DEFAULT 2,
-    spellings       JSONB   NOT NULL DEFAULT '[]'::jsonb,
-    first_anchor    BIGINT  NOT NULL,
-    last_anchor     BIGINT  NOT NULL,
-    evidence        JSONB   NOT NULL DEFAULT '{}'::jsonb,
-    method_version  INTEGER NOT NULL DEFAULT 1,
-    updated_at      BIGINT  NOT NULL
-);
-CREATE INDEX IF NOT EXISTS player_duplicate_last ON player_duplicate (last_anchor DESC);
-CREATE INDEX IF NOT EXISTS player_duplicate_kind ON player_duplicate (kind);
 
 CREATE INDEX IF NOT EXISTS class_activity_we ON class_activity_estimate (window_end);
 ALTER TABLE class_activity_estimate ADD COLUMN IF NOT EXISTS estimate_clean INTEGER;
@@ -117,7 +107,7 @@ ALTER TABLE class_activity_estimate ADD COLUMN IF NOT EXISTS estimate_24h_clean 
 CREATE TABLE IF NOT EXISTS class_activity_active (
     window_end   BIGINT  NOT NULL,
     class_index  INTEGER NOT NULL,
-    player_lower TEXT    NOT NULL,
+    player_id    BIGINT  NOT NULL,
     clean        BOOLEAN NOT NULL,
-    PRIMARY KEY (window_end, class_index, player_lower)
+    PRIMARY KEY (window_end, class_index, player_id)
 );

@@ -636,7 +636,7 @@
       if (!r) return;
       var raw = k[2] ? r.level : r.value;
       var value = k[2] ? tr("Level") + " " + num(r.level) + (r.points != null ? " · " + num(r.points) + " " + tr("points") : "") : num(r.value);
-      var holder = r.player_name ? '<a href="/player/' + encodeURIComponent(r.player_name) + '">' + esc(r.player_name) + "</a>" : "—";
+      var holder = r.player_name ? '<a href="/player/' + (r.uid ? "uid:" + r.uid : encodeURIComponent(r.player_name)) + '">' + esc(r.player_name) + "</a>" : "—";
       rows.push('<li class="vx-record" data-key="' + k[0] + '" data-raw="' + (raw == null ? "" : raw) + '"><div class="vx-podium" aria-hidden="true"></div><div>' +
         '<p class="vx-metric">' + esc(tr(k[1])) + '</p><p class="vx-holder">' + holder + '</p><p class="vx-value">' + esc(value) + "</p></div></li>");
     });

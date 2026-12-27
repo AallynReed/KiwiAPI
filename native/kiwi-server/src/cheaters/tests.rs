@@ -16,8 +16,9 @@ use serde_json::Value;
 
 use super::{
     cache_control, detect, reset,
-    store::{BoardRow, Store, TopSeries, series_from_rows, trove_day_start},
-    views, wire,
+    drop_marks,
+    store::{BoardRow, Store, series_from_rows},
+    wire,
 };
 use crate::pyjson;
 
@@ -156,17 +157,6 @@ impl Store for Fake {
         }
     }
 
-    async fn redis_scan(&self, pattern: &str) -> anyhow::Result<Vec<String>> {
-        let prefix = pattern.strip_suffix('*').unwrap();
-        let r = self.redis.as_ref().unwrap().lock().unwrap();
-        Ok(r.iter().filter(|(k, _)| k.starts_with(prefix)).map(|(k, _)| k.clone()).collect())
-    }
-
-    async fn redis_del(&self, keys: &[String]) -> anyhow::Result<()> {
-        self.redis.as_ref().unwrap().lock().unwrap().retain(|(k, _)| !keys.contains(k));
-        Ok(())
-    }
-
     async fn list_timestamps(&self, limit: i64) -> anyhow::Result<Vec<i64>> {
         let mut a: Vec<i64> = self.rows.iter().map(|r| r.anchor).collect();
         a.sort_unstable_by(|x, y| y.cmp(x));
@@ -250,70 +240,9 @@ impl Store for Fake {
         ))
     }
 
-    async fn list_entries(&self, uuid: i64, anchor: i64, limit: i64, offset: i64) -> anyhow::Result<(Vec<Entry>, i64)> {
-        let mut rows: Vec<&Row> = self.rows.iter().filter(|r| r.uuid == uuid && r.anchor == anchor).collect();
-        rows.sort_by_key(|r| r.rank);
-        let canon = self.canonical();
-        let items = rows
-            .iter()
-            .skip(offset as usize)
-            .take(limit as usize)
-            .map(|r| Entry { player_name: canon[&r.name.to_lowercase()].clone(), rank: r.rank, score: r.score })
-            .collect();
-        Ok((items, rows.len() as i64))
-    }
-
-    async fn previous_day_anchor(&self, uuid: i64, anchor: i64) -> anyhow::Result<Option<i64>> {
-        let day = trove_day_start(anchor);
-        Ok(self.rows.iter().filter(|r| r.uuid == uuid && r.anchor < day).map(|r| r.anchor).max())
-    }
-
-    async fn board_reset_kind(&self, uuid: i64) -> anyhow::Result<String> {
-        let over = self
-            .boards
-            .iter()
-            .find(|b| b["uuid"].as_i64() == Some(uuid))
-            .and_then(|b| b["reset_kind_override"].as_str());
-        Ok(effective_reset_kind(over, uuid))
-    }
-
-    async fn prev_rows_for_players(
-        &self,
-        uuid: i64,
-        prev_anchor: i64,
-        names: &[String],
-    ) -> anyhow::Result<HashMap<String, (i64, f64)>> {
-        let lowered: Vec<String> = names.iter().map(|n| n.to_lowercase()).collect();
-        let mut out = HashMap::new();
-        for r in &self.rows {
-            let lo = r.name.to_lowercase();
-            if r.uuid == uuid && r.anchor == prev_anchor && lowered.contains(&lo) {
-                out.insert(lo, (r.rank, r.score));
-            }
-        }
-        Ok(out)
-    }
-
-    async fn board_top_series(&self, uuid: i64, window_start: i64, top: i64) -> anyhow::Result<TopSeries> {
-        let mut anchors: Vec<i64> =
-            self.rows.iter().filter(|r| r.uuid == uuid && r.anchor >= window_start).map(|r| r.anchor).collect();
-        anchors.sort_unstable();
-        anchors.dedup();
-        let Some(&latest) = anchors.last() else { return Ok((Vec::new(), Vec::new(), Vec::new())) };
-        let (ids, canon) = (self.player_ids(), self.canonical());
-        let mut at: Vec<&Row> = self.rows.iter().filter(|r| r.uuid == uuid && r.anchor == latest).collect();
-        at.sort_by_key(|r| r.rank);
-        at.truncate(top as usize);
-        let meta: Vec<(i64, String, i64)> =
-            at.iter().map(|r| (ids[&r.name.to_lowercase()], canon[&r.name.to_lowercase()].clone(), r.rank)).collect();
-        let pids: Vec<i64> = meta.iter().map(|m| m.0).collect();
-        let series = self
-            .rows
-            .iter()
-            .filter(|r| r.uuid == uuid && r.anchor >= window_start && pids.contains(&ids[&r.name.to_lowercase()]))
-            .map(|r| (ids[&r.name.to_lowercase()], r.anchor, r.rank, r.score))
-            .collect();
-        Ok((anchors, meta, series))
+    async fn uids(&self, names: &[String]) -> anyhow::Result<HashMap<String, i64>> {
+        let ids = self.player_ids();
+        Ok(names.iter().filter_map(|n| Some((n.clone(), *ids.get(&n.to_lowercase())?))).collect())
     }
 }
 
@@ -389,19 +318,6 @@ async fn serving_matches_python() {
     }
 }
 
-#[tokio::test]
-async fn views_recompute_matches_python() {
-    let _g = SERIAL.lock().await;
-    for case in cases("views") {
-        let label = s(case, "name");
-        let f = Fake::new(case, Some(&case["redis"]));
-        let body = views::recompute(&f).await.unwrap();
-        assert_eq!(case["reply"]["status"], 200, "{label}");
-        assert_eq!(pyjson::pydantic(&body), s(&case["reply"], "body"), "{label}: body");
-        same_maps(f.redis_state(), &case["redis_after"], &label);
-    }
-}
-
 #[test]
 fn helpers_match_python() {
     let u = &golden()["units"];
@@ -433,9 +349,12 @@ fn helpers_match_python() {
         let (a, k) = (c[0].as_i64().unwrap(), c[1].as_str().unwrap());
         assert_eq!(reset_boundary_before(a, k), c[2].as_i64().unwrap(), "reset before {a} {k}");
     }
-    for c in u["reset_boundaries"].as_array().unwrap() {
-        let got = views::reset_boundaries(c[0].as_str().unwrap(), c[1].as_i64().unwrap(), c[2].as_i64().unwrap());
-        let want: Vec<i64> = c[3].as_array().unwrap().iter().map(|x| x.as_i64().unwrap()).collect();
-        assert_eq!(got, want, "boundaries {c}");
-    }
+
+}
+
+#[test]
+fn marks_leave_only_the_name() {
+    let mut v = serde_json::json!({"a": "Kiwi\u{1f}77, Kiwi\u{1f}8 and 9Lives", "b": ["Kiwi\u{1f}77"]});
+    drop_marks(&mut v);
+    assert_eq!(v, serde_json::json!({"a": "Kiwi, Kiwi and 9Lives", "b": ["Kiwi"]}));
 }

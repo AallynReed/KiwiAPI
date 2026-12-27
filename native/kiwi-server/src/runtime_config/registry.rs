@@ -766,12 +766,9 @@ pub static REGISTRY: &[Spec] = &[
         key: "feature_leaderboard_renames_enabled",
         ty: Ty::Bool,
         category: "features",
-        description: "Master switch for player-rename detection. OFF stops the leaderboards warmer \
-            from running the live rename pass each capture, 404s the rename endpoints \
-            (/v1/leaderboards/renames, /site/leaderboards/renames), and hides the Possible-renames \
-            tab on the /leaderboards page. Already-recorded renames are kept and reappear \
-            when toggled back ON. Tuning knobs live in the 'Player rename detection' \
-            category.",
+        description: "Master switch for the rename history. OFF 404s the rename endpoints \
+            (/v1/leaderboards/renames, /site/leaderboards/renames) and hides the Renames tab on the \
+            /leaderboards page. Renames are kept while it is OFF.",
         default: DefaultValue::Bool(true),
         ..Spec::BASE
     },
@@ -779,15 +776,9 @@ pub static REGISTRY: &[Spec] = &[
         key: "feature_leaderboard_duplicates_enabled",
         ty: Ty::Bool,
         category: "features",
-        description: "Master switch for duplicate-name detection. OFF stops the leaderboards warmer \
-            from scanning each capture for names that resolve to more than one identity, \
-            404s the duplicate endpoints (/v1/leaderboards/duplicates, /site/leaderboards/duplicates), \
-            and hides the Possible-duplicates tab on the /leaderboards page. Already-recorded \
-            groups are kept and reappear when toggled back ON. NOTE: this does NOT disable \
-            the per-identity SPLIT in the player chart / history deltas - that is a \
-            correctness fix (it stops two people's scores being drawn as one sawtooth \
-            line) and always applies. Tuning knobs live in the 'Duplicate-name detection' \
-            category.",
+        description: "Master switch for the list of names used by more than one player. OFF 404s its endpoints \
+            (/v1/leaderboards/duplicates, /site/leaderboards/duplicates) and hides the Shared names \
+            tab on the /leaderboards page.",
         default: DefaultValue::Bool(true),
         ..Spec::BASE
     },
@@ -1513,161 +1504,6 @@ pub static REGISTRY: &[Spec] = &[
         default: DefaultValue::Setting(|s| Value::from(s.cheaters_weekly_uptime_fraction)),
         min_value: Some(Num::Float(0.0)),
         max_value: Some(Num::Float(1.0)),
-        ..Spec::BASE
-    },
-    Spec {
-        key: "renames_max_gap_seconds",
-        ty: Ty::Int,
-        category: "renames",
-        description: "Only compare two captures for renames when they are within this many seconds \
-            of each other. Captures land every ~6h, so 27000s (7.5h) is 'the adjacent \
-            capture plus slack for a delayed one' - never an outage gap, across which \
-            score drift + population churn would corrupt the fingerprint match. Pairs \
-            beyond this are skipped.",
-        default: DefaultValue::Setting(|s| Value::from(s.renames_max_gap_seconds)),
-        min_value: Some(Num::Int(3600)),
-        max_value: Some(Num::Int(86400)),
-        ..Spec::BASE
-    },
-    Spec {
-        key: "renames_min_boards",
-        ty: Ty::Int,
-        category: "renames",
-        description: "A rename is emitted only when the vanished and appeared names match on at \
-            least this many LIFETIME boards (Trove/Geode Mastery, Power Rank - boards \
-            that never reset and carry a score across a rename). 2+ near-identical Mastery-scale \
-            scores coinciding by chance between two accounts is astronomically unlikely \
-            - the core false-positive guard. Raise to be even stricter.",
-        default: DefaultValue::Setting(|s| Value::from(s.renames_min_boards)),
-        min_value: Some(Num::Int(1)),
-        max_value: Some(Num::Int(10)),
-        ..Spec::BASE
-    },
-    Spec {
-        key: "renames_score_drift_pct",
-        ty: Ty::Float,
-        category: "renames",
-        description: "Per-board score match tolerance (relative). A renamed player keeps grinding, \
-            so the new name's score may sit slightly ABOVE the old (never below, on \
-            an accumulating board). A board matches when the rise (score_to - score_from) \
-            / score_from is between 0 and this. 0.02 = up to 2% higher. Tighter = only \
-            near-exact carries match.",
-        default: DefaultValue::Setting(|s| Value::from(s.renames_score_drift_pct)),
-        min_value: Some(Num::Float(0.0)),
-        max_value: Some(Num::Float(0.25)),
-        ..Spec::BASE
-    },
-    Spec {
-        key: "renames_min_score",
-        ty: Ty::Float,
-        category: "renames",
-        description: "Ignore lifetime-board entries whose score is below this when fingerprinting. \
-            Tiny/round early scores aren't distinctive and collide across many players. \
-            Higher = fingerprint only on meaningful, high-entropy scores (fewer, more \
-            certain matches).",
-        default: DefaultValue::Setting(|s| Value::from(s.renames_min_score)),
-        min_value: Some(Num::Float(0.0)),
-        max_value: Some(Num::Float(1000000000.0)),
-        ..Spec::BASE
-    },
-    Spec {
-        key: "renames_min_confidence",
-        ty: Ty::Float,
-        category: "renames",
-        description: "Minimum blended confidence to persist/emit a rename. Conservative matching \
-            (mutual-exclusive best match on >= renames_min_boards boards) already keeps \
-            survivors high; this is the floor below which a candidate is dropped rather \
-            than guessed. 0.5 is permissive-ish; raise toward 0.8 to only record near-certain \
-            renames.",
-        default: DefaultValue::Setting(|s| Value::from(s.renames_min_confidence)),
-        min_value: Some(Num::Float(0.0)),
-        max_value: Some(Num::Float(1.0)),
-        ..Spec::BASE
-    },
-    Spec {
-        key: "renames_excluded_board_uuids",
-        ty: Ty::Str,
-        category: "renames",
-        description: "Comma-separated LIFETIME-board UUIDs to exclude from the rename fingerprint \
-            (e.g. a board where many accounts legitimately tie). Whitespace ignored. \
-            Empty = use every lifetime board. Resetting (daily/weekly) boards are never \
-            used regardless.",
-        default: DefaultValue::Setting(|s| Value::from(s.renames_excluded_board_uuids.clone())),
-        ..Spec::BASE
-    },
-    Spec {
-        key: "renames_cache_ttl_seconds",
-        ty: Ty::Int,
-        category: "renames",
-        description: "Cache-Control max-age on the rename-list endpoints. The record is a cheap \
-            indexed read and only changes when a new capture lands, so this is just \
-            CDN/browser politeness.",
-        default: DefaultValue::Setting(|s| Value::from(s.renames_cache_ttl_seconds)),
-        min_value: Some(Num::Int(0)),
-        max_value: Some(Num::Int(86400)),
-        ..Spec::BASE
-    },
-    Spec {
-        key: "duplicates_lookback_days",
-        ty: Ty::Int,
-        category: "duplicates",
-        description: "How far back the evidence pass looks when judging a duplicated name's score \
-            lines. Each line is classed as still MOVING or FROZEN over this window, \
-            which is what separates 'two active players sharing a name' from 'one player \
-            plus a leftover leaderboard row'. Longer = a more confident read, at the \
-            cost of a wider scan.",
-        default: DefaultValue::Setting(|s| Value::from(s.duplicates_lookback_days)),
-        min_value: Some(Num::Int(1)),
-        max_value: Some(Num::Int(30)),
-        ..Spec::BASE
-    },
-    Spec {
-        key: "duplicates_min_boards",
-        ty: Ty::Int,
-        category: "duplicates",
-        description: "Only record a name duplicated on at least this many boards. 1 records every \
-            occurrence, including a one-off scrape artefact on a single board; raise \
-            it to keep the tab to names with a systematic, multi-board duplication (the \
-            real cases span 20+ boards).",
-        default: DefaultValue::Setting(|s| Value::from(s.duplicates_min_boards)),
-        min_value: Some(Num::Int(1)),
-        max_value: Some(Num::Int(100)),
-        ..Spec::BASE
-    },
-    Spec {
-        key: "duplicates_frozen_min_captures",
-        ty: Ty::Int,
-        category: "duplicates",
-        description: "A flat score line is only called FROZEN once it has been seen this many \
-            times in the lookback window. Below it, a flat line is just an idle hour \
-            rather than evidence of a stalled leaderboard row.",
-        default: DefaultValue::Setting(|s| Value::from(s.duplicates_frozen_min_captures)),
-        min_value: Some(Num::Int(2)),
-        max_value: Some(Num::Int(200)),
-        ..Spec::BASE
-    },
-    Spec {
-        key: "duplicates_max_names",
-        ty: Ty::Int,
-        category: "duplicates",
-        description: "Safety cap on how many duplicated names one detection pass records (widest \
-            blast radius first). The live figure is ~16, so this only bites if a malformed \
-            dump duplicates everything - in which case writing thousands of rows per \
-            capture is the wrong response.",
-        default: DefaultValue::Setting(|s| Value::from(s.duplicates_max_names)),
-        min_value: Some(Num::Int(1)),
-        max_value: Some(Num::Int(100000)),
-        ..Spec::BASE
-    },
-    Spec {
-        key: "duplicates_cache_ttl_seconds",
-        ty: Ty::Int,
-        category: "duplicates",
-        description: "Cache-Control max-age on the duplicate-list endpoints. The record only changes \
-            when a new capture lands, so this is just CDN/browser politeness.",
-        default: DefaultValue::Setting(|s| Value::from(s.duplicates_cache_ttl_seconds)),
-        min_value: Some(Num::Int(0)),
-        max_value: Some(Num::Int(86400)),
         ..Spec::BASE
     },
     Spec {

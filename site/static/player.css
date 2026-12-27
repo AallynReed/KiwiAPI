@@ -45,6 +45,7 @@
   letter-spacing: -0.02em;
   word-break: break-word;
 }
+.pl-uid { font-size: .95rem; font-weight: 400; letter-spacing: 0; color: var(--text-mute); white-space: nowrap; }
 .pl-sigil-meta {
   margin: 4px 0 0;
   font-size: .95rem;
@@ -125,15 +126,6 @@
   align-items: center;
   gap: 8px;
 }
-.pl-aliases-count {
-  text-transform: none;
-  letter-spacing: 0;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--nd-fill-2, rgba(255, 255, 255, .06));
-  color: var(--text-mute);
-  font-weight: 600;
-}
 .pl-aliases-chain {
   margin: 0;
   display: flex;
@@ -146,7 +138,7 @@
   font-size: .92rem;
   color: var(--text);
 }
-.pl-alias:hover { color: var(--accent-blue, #4cc9f0); }
+a.pl-alias:hover { color: var(--accent-blue, #4cc9f0); }
 .pl-alias-current {
   color: var(--nd-green, #5dd078);
   background: var(--nd-green-bg, rgba(93, 208, 120, .12));

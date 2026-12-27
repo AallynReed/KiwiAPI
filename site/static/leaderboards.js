@@ -34,9 +34,6 @@
   }
 
   const PAGE_SIZE = 100;
-  // Smaller than PAGE_SIZE: each duplicate renders as a tall expandable card
-  // with its per-board evidence, so 200 at once was a very long scroll.
-  const DUPLICATES_PAGE_SIZE = 50;
   const DAY_SECONDS = 86400;
   const TROVE_OFFSET_SECONDS = 11 * 3600;  // trove-time = real UTC - 11h
   const PICKER_DAYS = 7;
@@ -71,21 +68,6 @@
   }
   function writeClustersMinConfidence(v) {
     try { localStorage.setItem(CLUSTERS_MIN_KEY, String(v)); } catch (_) {}
-  }
-
-  // Possible-renames tab: its own confidence threshold (default 0.6 - matches
-  // the server-side renames_min_confidence floor), persisted separately.
-  const RENAMES_MIN_KEY = 'btt_lb_renames_min';
-  function readRenamesMinConfidence() {
-    try {
-      const raw = localStorage.getItem(RENAMES_MIN_KEY);
-      if (raw == null) return 0.6;
-      const v = Number(raw);
-      return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.6;
-    } catch (_) { return 0.6; }
-  }
-  function writeRenamesMinConfidence(v) {
-    try { localStorage.setItem(RENAMES_MIN_KEY, String(v)); } catch (_) {}
   }
 
   // Same TDZ note as readMinConfidence: declared above ``state`` so
@@ -127,18 +109,9 @@
     cheaters: null,         // cached payload from /site/leaderboards/cheaters (players + clusters)
     cheatersMinConfidence: readMinConfidence(),  // cheaters slider value, persisted
     clustersMinConfidence: readClustersMinConfidence(),  // clusters slider value, persisted
-    renames: null,          // cached payload from /site/leaderboards/renames
-    duplicates: null,       // cached payload from /site/leaderboards/duplicates
-    duplicatesKind: '',     // active cause filter on that tab ('' = all)
-    duplicatesCurrentAll: 0,  // unfiltered still-current count, for the tab badge
-    renamesMinConfidence: readRenamesMinConfidence(),  // renames slider value, persisted
     activeTab: 'boards',         // 'boards' | 'cheaters' | 'clusters' | 'renames' | 'duplicates'
     cheatersLoaded: false,       // becomes true after the first lazy fetch (shared by both tabs)
     cheatersLoading: false,      // guards against double-firing during fetch
-    renamesLoaded: false,        // becomes true after the first lazy renames fetch
-    renamesLoading: false,       // guards against double-firing during the renames fetch
-    duplicatesLoaded: false,     // same pair for the duplicates tab
-    duplicatesLoading: false,
     boardChart: null,            // {uuid, data} - cached so resize/lang re-renders don't refetch
     playerChart: null,           // {name, data} - same idea for the per-player chart
     player: null,                // currently-open player name (mirrored into the URL hash for sharing)
@@ -189,22 +162,8 @@
   const $tabCheatersBadge = document.getElementById('lb-tab-cheaters-badge');
   const $tabClustersBtn = document.getElementById('lb-tab-clusters');
   const $tabClustersBadge = document.getElementById('lb-tab-clusters-badge');
-  // Possible-renames tab - reconstructed name changes. Own pane, slider,
-  // meta + badge; lazy-fetched from /site/leaderboards/renames.
-  const $renamesBody = document.getElementById('lb-renames-body');
-  const $renamesMeta = document.getElementById('lb-renames-meta');
-  const $renamesFilter = document.getElementById('lb-renames-min');
-  const $renamesFilterValue = document.getElementById('lb-renames-min-value');
-  const $renamesFilterHint = document.getElementById('lb-renames-filter-hint');
   const $tabRenamesBtn = document.getElementById('lb-tab-renames');
-  const $tabRenamesBadge = document.getElementById('lb-tab-renames-badge');
-  // Possible-duplicates tab - names that resolve to more than one player.
-  const $duplicatesBody = document.getElementById('lb-duplicates-body');
-  const $duplicatesMeta = document.getElementById('lb-duplicates-meta');
-  const $duplicatesFoot = document.getElementById('lb-duplicates-foot');
-  const $duplicatesMore = document.getElementById('lb-duplicates-more');
   const $tabDuplicatesBtn = document.getElementById('lb-tab-duplicates');
-  const $tabDuplicatesBadge = document.getElementById('lb-tab-duplicates-badge');
   const $playerDupe = document.getElementById('lb-player-dupe');
   const $paneBoards = document.getElementById('lb-pane-boards');
   const $paneCheaters = document.getElementById('lb-pane-cheaters');
@@ -221,6 +180,7 @@
   const $playerSearch = document.getElementById('lb-player-search');
   const $playerPanel = document.getElementById('lb-player-panel');
   const $playerName = document.getElementById('lb-player-name');
+  const $playerUid = document.getElementById('lb-player-uid');
   const $playerBody = document.getElementById('lb-player-body');
   const $playerAliases = document.getElementById('lb-player-aliases');
   const $playerStatus = document.getElementById('lb-player-status');
@@ -383,8 +343,7 @@
 
     // Both anti-cheat tabs are served by the same payload.
     if (name === 'cheaters' || name === 'clusters') ensureCheatersLoaded();
-    if (name === 'renames') ensureRenamesLoaded();
-    if (name === 'duplicates') ensureDuplicatesLoaded();
+    if (LISTS[name]) openList(name);
   }
 
   // Render both anti-cheat panes from the shared payload, so switching
@@ -424,415 +383,117 @@
     }
   }
 
-  // ── Possible renames ──────────────────────────────────────────────────
-  // Lazy-fetched the first time the tab is opened. Its own payload (not the
-  // cheaters one), cached on state.renames so a language/slider change
-  // re-renders without a refetch.
-  async function ensureRenamesLoaded() {
-    if (state.renamesLoaded || state.renamesLoading) {
-      renderRenamesTab();
-      return;
-    }
-    state.renamesLoading = true;
-    if ($renamesMeta) $renamesMeta.textContent = t('Loading the latest data - this can take a moment.');
+  // ── Renames and shared names ──────────────────────────────────────────
+  // Two paged lists, fetched when their tab is first opened.
+  const LIST_PAGE = 50;
+  const LISTS = {
+    renames: {
+      card: renderRenameCard,
+      empty: () => t('No renames seen yet.'),
+      count: () => t('{c} rename(s), most recent first.'),
+    },
+    duplicates: {
+      card: renderSharedName,
+      empty: () => t('No shared names found - every name maps to one player.'),
+      count: () => t('{c} shared name(s).'),
+    },
+  };
+
+  async function openList(name) {
+    if (LISTS[name].rows) renderList(name);
+    else await loadList(name);
+  }
+
+  async function loadList(name) {
+    const list = LISTS[name];
+    if (list.loading) return;
+    list.loading = true;
+    const $meta = document.getElementById(`lb-${name}-meta`);
+    const $more = document.getElementById(`lb-${name}-more`);
+    const rows = list.rows || [];
+    if (!list.rows && $meta) $meta.textContent = t('Loading…');
+    if ($more) $more.disabled = true;
     try {
-      const payload = await fetchJSON('/site/leaderboards/renames?limit=200');
-      state.renames = payload;
-      state.renamesLoaded = true;
-      renderRenamesTab(payload);
+      const page = await fetchJSON(`/site/leaderboards/${name}?limit=${LIST_PAGE}&offset=${rows.length}`);
+      list.rows = rows.concat(page[name]);
+      list.total = page.total;
+      renderList(name);
     } catch (err) {
-      state.renames = { _error: err };
-      renderRenamesTab(state.renames);
+      console.warn(`[leaderboards] ${name} failed`, err);
+      if (!list.rows && $meta) $meta.textContent = t('Failed to load') + '.';
     } finally {
-      state.renamesLoading = false;
+      list.loading = false;
+      if ($more) $more.disabled = false;
     }
   }
 
-  function syncRenamesFilterUI() {
-    if (!$renamesFilter) return;
-    const v = state.renamesMinConfidence;
-    if (Number($renamesFilter.value) !== v) $renamesFilter.value = String(v);
-    if ($renamesFilterValue) $renamesFilterValue.textContent = formatConfidence(v);
+  function renderList(name) {
+    const { rows, total, card, empty, count } = LISTS[name];
+    const $body = document.getElementById(`lb-${name}-body`);
+    if (!$body || !rows) return;
+    document.getElementById(`lb-${name}-meta`).textContent =
+      rows.length ? count().replace('{c}', total.toLocaleString()) : empty();
+    document.getElementById(`lb-${name}-foot`).hidden = rows.length >= total;
+    $body.innerHTML = rows.map(card).join('');
+    wirePlayerButtons($body);
   }
 
-  function renderRenamesTab(payload) {
-    if (payload && !payload._error) state.renames = payload;
-    const data = state.renames;
-    syncRenamesFilterUI();
-    if (!$renamesBody) return;
-    if (data == null) return;
+  // A button that opens a player by UID.
+  function playerButton(uid, name, cls) {
+    return `<button type="button" class="lb-player-btn ${cls || ''}" data-uid="${esc(String(uid))}"
+              data-name="${esc(name)}">${esc(name)}</button>`;
+  }
 
-    if (data._error) {
-      if ($tabRenamesBadge) $tabRenamesBadge.hidden = true;
-      if ($renamesMeta) $renamesMeta.textContent = t('Failed to load') + '.';
-      $renamesBody.innerHTML = '';
-      return;
-    }
-
-    const all = data.renames || [];
-    const min = state.renamesMinConfidence;
-    const visible = all.filter((r) => (r.confidence ?? 0) >= min);
-
-    if ($tabRenamesBadge) {
-      if (visible.length > 0) {
-        $tabRenamesBadge.hidden = false;
-        $tabRenamesBadge.textContent = String(visible.length);
-      } else {
-        $tabRenamesBadge.hidden = true;
-      }
-    }
-
-    const hiddenCount = all.length - visible.length;
-    if ($renamesFilterHint) {
-      $renamesFilterHint.textContent = hiddenCount > 0
-        ? t('hiding {n} below threshold').replace('{n}', hiddenCount)
-        : '';
-    }
-
-    if ($renamesMeta) {
-      if (all.length === 0) {
-        $renamesMeta.textContent = t('No renames detected yet - they show up as new captures land.');
-      } else if (visible.length === 0) {
-        $renamesMeta.textContent = t('All {f} detected rename(s) are below the current confidence threshold - slide left to see them.')
-          .replace('{f}', all.length);
-      } else {
-        const newest = visible[0] && visible[0].to_anchor ? formatAnchor(visible[0].to_anchor) : '';
-        $renamesMeta.textContent = t('{c} likely rename(s), most recent first (latest: {when}).')
-          .replace('{c}', visible.length).replace('{when}', newest);
-      }
-    }
-
-    if (!visible.length) {
-      $renamesBody.innerHTML = `<p class="lb-cheaters-empty" data-i18n>No renames flagged.</p>`;
-      rerunI18n();
-      return;
-    }
-
-    $renamesBody.innerHTML = visible.map(renderRenameCard).join('');
-    rerunI18n();
-    // Expansion toggle + click-through to each name's player history.
-    for (const row of $renamesBody.querySelectorAll('[data-ridx]')) {
-      const summary = row.querySelector('[data-act="toggle-rename"]');
-      if (summary) {
-        summary.addEventListener('click', () => {
-          const expanded = row.classList.toggle('expanded');
-          summary.setAttribute('aria-expanded', String(expanded));
-        });
-      }
-      for (const link of row.querySelectorAll('[data-act="rename-player"]')) {
-        link.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const nm = link.dataset.name || '';
-          if (!nm) return;
-          $playerSearch.value = nm;
-          searchPlayer(nm);
-          $playerPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-      }
+  function wirePlayerButtons($root) {
+    for (const btn of $root.querySelectorAll('.lb-player-btn')) {
+      btn.addEventListener('click', () => {
+        openPlayer(btn.dataset.uid, btn.dataset.name);
+        $playerPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
     }
   }
 
-  // One detected rename: "Old → New", confidence pill, matched-board count, and an
-  // expandable evidence body (per-board score carry-over + the confidence terms).
-  function renderRenameCard(r, idx) {
-    const conf = r.confidence ?? 0;
-    const boards = r.evidence && Array.isArray(r.evidence.boards) ? r.evidence.boards : [];
-    const matched = r.matched_boards ?? boards.length;
-    const when = r.to_anchor ? formatAnchor(r.to_anchor) : '';
-    const gapH = r.evidence && r.evidence.gap_seconds
-      ? (r.evidence.gap_seconds / 3600) : null;
-    const boardLabel = t('{n} board(s)').replace('{n}', matched);
-    const summaryTxt = (r.evidence && r.evidence.summary) || '';
-
-    const boardRows = boards.map((b) => `
-      <li class="lb-rename-board">
-        <span class="lb-rename-board-name">${esc(b.name || String(b.uuid))}</span>
-        <span class="lb-rename-board-scores">${esc(scoreText(b.uuid, b.score_from, fmtNum))} → ${esc(scoreText(b.uuid, b.score_to, fmtNum))}</span>
-        <span class="lb-rename-board-drift">${b.drift_pct != null ? '+' + esc(String(b.drift_pct)) + '%' : ''}</span>
-      </li>`).join('');
-
+  function renderRenameCard(r) {
     return `
-      <article class="lb-rename" data-ridx="${idx}">
-        <button type="button" class="lb-rename-head"
-                data-act="toggle-rename" aria-expanded="false">
-          <span class="lb-rename-names">
-            <a href="#" class="lb-rename-name lb-rename-from" data-act="rename-player"
-               data-name="${esc(r.from_name)}">${esc(r.from_name)}</a>
-            <i class="fa-solid fa-arrow-right lb-rename-arrow" aria-hidden="true"></i>
-            <a href="#" class="lb-rename-name lb-rename-to" data-act="rename-player"
-               data-name="${esc(r.to_name)}">${esc(r.to_name)}</a>
-          </span>
-          <span class="lb-rename-tags">
-            <span class="lb-confidence ${confidenceClass(conf)}">${esc(formatConfidence(conf))}</span>
-            <span class="lb-rename-count">${esc(boardLabel)}</span>
-            <i class="fa-solid fa-chevron-down lb-rename-caret" aria-hidden="true"></i>
-          </span>
-        </button>
-        <div class="lb-rename-detail">
-          ${summaryTxt ? `<p class="lb-rename-summary">${esc(summaryTxt)}</p>` : ''}
-          <p class="lb-rename-when">${esc(t('Detected {when}').replace('{when}', when))}${
-            gapH != null ? ' · ' + esc(t('{h}h between captures').replace('{h}', gapH.toFixed(1))) : ''
-          }</p>
-          <ul class="lb-rename-boards">${boardRows}</ul>
-        </div>
+      <article class="lb-name-row">
+        <span class="lb-name-row-names">
+          <span class="lb-name-old">${esc(r.from_name)}</span>
+          <i class="fa-solid fa-arrow-right lb-name-arrow" aria-hidden="true"></i>
+          ${playerButton(r.uid, r.to_name)}
+        </span>
+        <span class="lb-name-row-meta">${esc(formatAnchor(r.to_anchor))}</span>
       </article>`;
   }
 
-  // ── Possible duplicates ───────────────────────────────────────────────
-  // Names that don't map to a single player. Unlike renames there is no
-  // confidence to threshold - the duplication is a fact in the capture - so the
-  // filter is by CAUSE instead. Lazy-fetched on first activation, cached on
-  // state.duplicates so a language or filter change re-renders without a
-  // refetch.
-  async function ensureDuplicatesLoaded() {
-    if (state.duplicatesLoaded || state.duplicatesLoading) {
-      renderDuplicatesTab();
-      return;
-    }
-    await loadMoreDuplicates(/* reset = */ true);
+  function renderSharedName(d) {
+    return `
+      <article class="lb-name-row lb-name-row-shared">
+        <h3 class="lb-name-row-names">${esc(d.name)}</h3>
+        <ul class="lb-name-players">${d.players.map((p) => `
+          <li>
+            ${playerButton(p.uid, p.player_name)}
+            <span class="lb-name-row-meta">UID ${esc(String(p.uid))}</span>
+            <span class="lb-name-row-meta">${esc(t('{n} board(s)').replace('{n}', p.boards))}</span>
+            <span class="lb-name-row-meta">${esc(t('Last played'))}: ${p.last_played ? esc(formatAnchor(p.last_played)) : '—'}</span>
+          </li>`).join('')}
+        </ul>
+      </article>`;
   }
 
-  // Paged loader for the duplicates tab. The archive holds every name ever
-  // duplicated (thousands), so the tab pulls one page at a time and appends.
-  //
-  // The cause filter is applied SERVER-side (?kind=): filtering a single page
-  // client-side would only ever filter the rows already fetched, and `total`
-  // would describe a different population than the rows on screen. A filter
-  // change is therefore a refetch from offset 0.
-  async function loadMoreDuplicates(reset = false) {
-    if (state.duplicatesLoading) return;
-    state.duplicatesLoading = true;
-    const rows = reset ? [] : ((state.duplicates && state.duplicates.duplicates) || []);
-    if (reset && $duplicatesMeta) {
-      $duplicatesMeta.textContent = t('Loading the latest data - this can take a moment.');
-    }
-    if ($duplicatesMore) $duplicatesMore.disabled = true;
-    try {
-      const qs = `?limit=${DUPLICATES_PAGE_SIZE}&offset=${rows.length}`
-        + (state.duplicatesKind ? `&kind=${encodeURIComponent(state.duplicatesKind)}` : '');
-      const payload = await fetchJSON('/site/leaderboards/duplicates' + qs);
-      payload.duplicates = rows.concat(payload.duplicates || []);
-      state.duplicates = payload;
-      state.duplicatesLoaded = true;
-      renderDuplicatesTab(payload);
-    } catch (err) {
-      // A failed "load more" must not wipe rows already on screen - only an
-      // opening load has nothing better to show.
-      if (rows.length) {
-        console.warn('[leaderboards] duplicates page failed; keeping previous rows', err);
-        renderDuplicatesTab();
-      } else {
-        state.duplicates = { _error: err };
-        renderDuplicatesTab(state.duplicates);
-      }
-    } finally {
-      state.duplicatesLoading = false;
-      if ($duplicatesMore) $duplicatesMore.disabled = false;
-    }
-  }
-
-  function renderDuplicatesTab(payload) {
-    if (payload && !payload._error) state.duplicates = payload;
-    const data = state.duplicates;
-    if (!$duplicatesBody || data == null) return;
-
-    for (const chip of document.querySelectorAll('[data-dupe-kind]')) {
-      chip.classList.toggle('active', (chip.dataset.dupeKind || '') === state.duplicatesKind);
-    }
-
-    if (data._error) {
-      if ($tabDuplicatesBadge) $tabDuplicatesBadge.hidden = true;
-      if ($duplicatesMeta) $duplicatesMeta.textContent = t('Failed to load') + '.';
-      $duplicatesBody.innerHTML = '';
-      return;
-    }
-
-    // Rows are the loaded pages of the ACTIVE filter - the server applies ?kind=
-    // and reports total/current over that same filtered set, so every number
-    // here describes one population and no client-side filtering is needed.
-    const visible = data.duplicates || [];
-    const total = data.total || 0;
-    const latest = data.latest_anchor;
-    // Groups still present in the newest capture. Counted server-side across the
-    // whole set, not the page, so paging can't make it drift.
-    const current = typeof data.current === 'number'
-      ? data.current
-      : visible.filter((d) => latest && d.last_anchor === latest).length;
-
-    if ($tabDuplicatesBadge) {
-      // The badge is the unfiltered "needs attention" count, so it must not move
-      // when a cause chip narrows the list. Latch the value from the unfiltered
-      // view and keep it.
-      if (!state.duplicatesKind) state.duplicatesCurrentAll = current;
-      const badge = state.duplicatesCurrentAll;
-      $tabDuplicatesBadge.hidden = !badge;
-      $tabDuplicatesBadge.textContent = String(badge || 0);
-    }
-
-    if ($duplicatesMeta) {
-      if (total === 0) {
-        $duplicatesMeta.textContent = state.duplicatesKind
-          ? t('No names match this filter.')
-          : t('No shared names found - every name maps to one player.');
-      } else if (visible.length < total) {
-        // Part-way through a long record: say how far in we are. Both numbers
-        // span the active filter, so they are directly comparable.
-        $duplicatesMeta.textContent =
-          t('Showing {v} of {c} shared name(s), {n} still in the latest capture.')
-            .replace('{v}', visible.length).replace('{c}', total)
-            .replace('{n}', current);
-      } else {
-        $duplicatesMeta.textContent = t('{c} shared name(s), {n} still in the latest capture.')
-          .replace('{c}', total).replace('{n}', current);
-      }
-    }
-
-    // "Load more" only while pages remain for the active filter.
-    if ($duplicatesFoot) $duplicatesFoot.hidden = visible.length >= total;
-
-    if (!visible.length) {
-      $duplicatesBody.innerHTML = '<p class="lb-cheaters-empty" data-i18n>No shared names flagged.</p>';
-      rerunI18n();
-      return;
-    }
-
-    $duplicatesBody.innerHTML = visible.map(renderDuplicateCard).join('');
-    rerunI18n();
-    for (const row of $duplicatesBody.querySelectorAll('[data-didx]')) {
-      const head = row.querySelector('[data-act="toggle-dupe"]');
-      if (head) {
-        head.addEventListener('click', () => {
-          const expanded = row.classList.toggle('expanded');
-          head.setAttribute('aria-expanded', String(expanded));
-        });
-      }
-      for (const link of row.querySelectorAll('[data-act="dupe-player"]')) {
-        link.addEventListener('click', (e) => {
-          e.stopPropagation();
-          e.preventDefault();
-          const nm = link.dataset.name || '';
-          if (!nm) return;
-          $playerSearch.value = nm;
-          searchPlayer(nm, true);
-          $playerPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
-      }
-    }
-  }
-
-  // Plain-language label per verdict. Deliberately descriptive - we never assert
-  // which of the score lines is the "real" player, because the capture carries
-  // no id that could tell us.
-  function duplicateVerdictLabel(verdict) {
-    if (verdict === 'one_live') return t('One still active, one stopped');
-    if (verdict === 'multi_live') return t('Both still active');
-    if (verdict === 'case_only') return t('Only the capitalisation differs');
-    // Dated by the archive walk but never measured - the backfill only reads the
-    // score series for names still in the latest capture. Say that, rather than
-    // falling through to "Neither has moved recently", which claims a result.
-    if (verdict === 'not_analysed') return t('Not checked - no longer in the latest capture');
-    return t('Neither has moved recently');
-  }
-
-  function duplicateVerdictClass(verdict) {
-    if (verdict === 'multi_live') return 'lb-dupe-verdict-hot';
-    if (verdict === 'one_live') return 'lb-dupe-verdict-warm';
-    return 'lb-dupe-verdict-cool';
-  }
-
-  function duplicateKindLabel(kind) {
-    if (kind === 'case') return t('Capitalisation');
-    if (kind === 'both') return t('Both causes');
-    return t('Listed twice');
-  }
-
-  function renderDuplicateCard(d, idx) {
-    const boards = (d.evidence && Array.isArray(d.evidence.boards)) ? d.evidence.boards : [];
-    const summaryTxt = (d.evidence && d.evidence.summary) || '';
-    const seen = d.first_anchor ? formatAnchor(d.first_anchor) : '';
-    const boardLabel = t('{n} board(s)').replace('{n}', d.boards != null ? d.boards : boards.length);
-    const spellings = Array.isArray(d.spellings) ? d.spellings : [];
-
-    // Per-board breakdown: each separated score line with its current value and
-    // whether it is still climbing or has stalled.
-    const boardRows = boards.slice(0, 20).map((b) => {
-      const lines = (b.series || []).map((sr) => {
-        const status = sr.moved ? t('still climbing') : (sr.frozen ? t('stopped') : t('flat'));
-        const cls = sr.moved ? 'lb-dupe-line-live' : (sr.frozen ? 'lb-dupe-line-dead' : '');
-        return '<span class="lb-dupe-line ' + cls + '">'
-          + '<b>#' + esc(String(sr.slot + 1)) + '</b> '
-          + esc(scoreText(b.uuid, sr.last_score, fmtNum)) + ' <i>' + esc(status) + '</i></span>';
-      }).join('');
-      return '<li class="lb-dupe-board">'
-        + '<span class="lb-dupe-board-name">' + esc(b.name || String(b.uuid)) + '</span>'
-        + '<span class="lb-dupe-board-lines">' + lines + '</span>'
-        + '</li>';
-    }).join('');
-
-    const spellingChips = spellings.length > 1
-      ? '<p class="lb-dupe-spellings">' + esc(t('Spellings seen:')) + ' '
-        + spellings.map((sp) => '<code>' + esc(sp) + '</code>').join(' ') + '</p>'
-      : '';
-
-    return '<article class="lb-dupe" data-didx="' + idx + '">'
-      + '<button type="button" class="lb-dupe-head" data-act="toggle-dupe" aria-expanded="false">'
-      + '<span class="lb-dupe-names">'
-      + '<a href="#" class="lb-dupe-name" data-act="dupe-player" data-name="'
-      + esc(d.name) + '">' + esc(d.name) + '</a>'
-      + '<span class="lb-dupe-multiplier">&times;' + esc(String(d.max_occurrences || 2)) + '</span>'
-      + '</span>'
-      + '<span class="lb-dupe-tags">'
-      + '<span class="lb-dupe-verdict ' + duplicateVerdictClass(d.verdict) + '">'
-      + esc(duplicateVerdictLabel(d.verdict)) + '</span>'
-      + '<span class="lb-dupe-kind">' + esc(duplicateKindLabel(d.kind)) + '</span>'
-      + '<span class="lb-dupe-count">' + esc(boardLabel) + '</span>'
-      + '<i class="fa-solid fa-chevron-down lb-dupe-caret" aria-hidden="true"></i>'
-      + '</span></button>'
-      + '<div class="lb-dupe-detail">'
-      + (summaryTxt ? '<p class="lb-dupe-summary">' + esc(summaryTxt) + '</p>' : '')
-      + spellingChips
-      + (seen ? '<p class="lb-dupe-when">'
-          + esc(t('First seen {when}').replace('{when}', seen)) + '</p>' : '')
-      + '<ul class="lb-dupe-boards">' + boardRows + '</ul>'
-      + '</div></article>';
-  }
-
-  // Shared-name banner inside the player panel. Fires alongside the history
-  // fetch; stays hidden for the ~all names that map to one player.
-  async function loadPlayerDuplicate(name) {
+  // The other players who use this one's name, inside the player panel.
+  function renderSameName(others) {
     if (!$playerDupe) return;
-    $playerDupe.hidden = true;
-    if (!state.duplicatesEnabled) return;
-    const data = await fetchJSON(
-      '/site/leaderboards/duplicates/' + encodeURIComponent(name),
-    );
-    if (!data || !data.found) return;
-    const summaryTxt = (data.evidence && data.evidence.summary) || '';
-    const fallback = t('Trove lists this name more than once, so the numbers below cover more than one player.');
-    $playerDupe.innerHTML =
-      '<i class="fa-solid fa-triangle-exclamation lb-player-dupe-icon" aria-hidden="true"></i>'
-      + '<div class="lb-player-dupe-body">'
-      + '<p class="lb-player-dupe-title">'
-      + esc(t('This name belongs to more than one player')) + '</p>'
-      + '<p class="lb-player-dupe-text">' + esc(summaryTxt || fallback) + '</p>'
-      + '<p class="lb-player-dupe-text">'
-      + esc(t('The chart below draws each one as its own line. Ranks and totals still count them together.'))
-      + '</p>'
-      + '<button type="button" class="lb-player-dupe-link" data-act="open-dupes">'
-      + esc(t('See all shared names')) + '</button>'
-      + '</div>';
-    $playerDupe.hidden = false;
-    const btn = $playerDupe.querySelector('[data-act="open-dupes"]');
-    if (btn) btn.addEventListener('click', () => switchTab('duplicates'));
+    $playerDupe.hidden = !others.length;
+    if (!others.length) return;
+    $playerDupe.innerHTML = `
+      <i class="fa-solid fa-user-group lb-player-dupe-icon" aria-hidden="true"></i>
+      <div class="lb-player-dupe-body">
+        <p class="lb-player-dupe-title">${esc(t('Other players also use this name'))}</p>
+        <p class="lb-player-dupe-text">${others.map((p) => `
+          ${playerButton(p.uid, p.player_name)} <span class="lb-name-row-meta">UID ${esc(String(p.uid))}</span>`).join(' ')}</p>
+      </div>`;
+    wirePlayerButtons($playerDupe);
   }
-
-  // Compact number formatting for score carry-over rows (12,345 / 1.2M).
-  function fmtNum(n) {
-    const v = Number(n);
-    if (!Number.isFinite(v)) return String(n);
-    return v.toLocaleString('en-US', { maximumFractionDigits: 0 });
-  }
-
 
   // /site/leaderboards/cheaters proxies the statistical-outlier detection (see
   // app/trove/leaderboards/detection.py). Cached on state.cheaters so a
@@ -929,7 +590,7 @@
             <span class="lb-cheater-name">
               <span class="lb-cheater-name-text">${esc(p.player_name)}</span>
               <span class="lb-cheater-name-link" data-act="open-history"
-                    data-player="${esc(p.player_name)}"
+                    data-player="${esc(p.player_name)}" data-uid="${esc(String(p.uid || ''))}"
                     data-i18n>View history</span>
             </span>
             <span class="lb-cheater-stats">
@@ -959,9 +620,7 @@
       if (histLink) {
         histLink.addEventListener('click', (e) => {
           e.stopPropagation();
-          const name = histLink.dataset.player;
-          $playerSearch.value = name;
-          searchPlayer(name);
+          openPlayer(histLink.dataset.uid, histLink.dataset.player);
         });
       }
       for (const link of row.querySelectorAll('[data-act="goto-board"]')) {
@@ -1470,7 +1129,7 @@
     // doesn't fire hundreds of requests up front).
     const chartCtl = names.length >= 2
       ? `<button type="button" class="lb-cluster-chart-toggle" data-act="cluster-chart"
-                 data-uuid="${b.uuid}" data-members="${esc(JSON.stringify(names.slice(0, 8)))}">
+                 data-uuid="${b.uuid}" data-members="${esc(JSON.stringify(names.slice(0, 8)))}" data-uids="${esc(JSON.stringify((b.member_uids || []).slice(0, 8)))}">
            <i class="fa-solid fa-chart-line" aria-hidden="true"></i> ${esc(t('Show progress'))}
          </button>
          <div class="lb-cluster-chart" hidden></div>`
@@ -1494,8 +1153,8 @@
   // board's line, and overlay them - visually confirms (or refutes) lockstep.
   async function loadClusterBoardChart(btn) {
     const uuid = Number(btn.dataset.uuid);
-    let names;
-    try { names = JSON.parse(btn.dataset.members || '[]'); } catch (_) { names = []; }
+    const names = JSON.parse(btn.dataset.members);
+    const uids = JSON.parse(btn.dataset.uids);
     const wrap = btn.parentElement.querySelector('.lb-cluster-chart');
     if (!wrap) return;
     if (!wrap.hidden) {  // toggle off
@@ -1507,8 +1166,8 @@
     btn.innerHTML = `<i class="fa-solid fa-chart-line" aria-hidden="true"></i> ${esc(t('Hide progress'))}`;
     wrap.innerHTML = `<p class="lb-chart-empty" data-i18n>Loading…</p>`;
     rerunI18n();
-    const results = await Promise.all(names.map((nm) =>
-      fetchJSON(`/site/leaderboards/players/${encodeURIComponent(nm)}/series?days=7`).catch(() => null)
+    const results = await Promise.all(names.map((nm, i) =>
+      fetchJSON(`/site/leaderboards/players/${encodeURIComponent(uids[i] ? `uid:${uids[i]}` : nm)}/series?days=7`).catch(() => null)
     ));
     const anchorsSet = new Set();
     const series = [];
@@ -1518,7 +1177,7 @@
       if (!line || !(line.points || []).length) return;
       line.points.forEach((p) => anchorsSet.add(p.created_at));
       series.push({
-        key: `m:${names[i]}`,
+        key: `m:${uids[i] || names[i]}`,
         label: names[i],
         color: CHART_COLORS[series.length % CHART_COLORS.length],
         points: line.points.map((p) => ({
@@ -2010,7 +1669,7 @@
       return `
       <div class="lb-tr" role="row">
         <div class="lb-td lb-rank ${rankClass(e.rank)}" role="cell">${rankExtra}${e.rank}</div>
-        <div class="lb-td" role="cell"><span class="lb-player" data-player="${esc(e.player_name)}"><span class="lb-player-icon"></span>${esc(e.player_name)}</span></div>
+        <div class="lb-td" role="cell"><span class="lb-player" data-player="${esc(e.player_name)}" data-uid="${esc(String(e.uid || ''))}"><span class="lb-player-icon"></span>${esc(e.player_name)}</span></div>
         <div class="lb-td ${scoreCellCls}" role="cell">${scoreCellHTML(state.selectedUuid, e.score, scoreExtra)}</div>
       </div>`;
     }).join('');
@@ -2049,11 +1708,9 @@
     $entriesFoot.hidden = shown >= state.entriesTotal;
 
     // Wire click → player history.
-    for (const el of $entriesBody.querySelectorAll('[data-player]')) {
+    for (const el of $entriesBody.querySelectorAll('[data-uid]:not([data-uid=""])')) {
       el.addEventListener('click', () => {
-        const name = el.dataset.player;
-        $playerSearch.value = name;
-        searchPlayer(name, true);
+        openPlayer(el.dataset.uid, el.dataset.player);
       });
     }
   }
@@ -2165,11 +1822,21 @@
     return deltaBadge(delta, formatScore);
   }
 
-  // ``push`` forces a new history entry (explicit opens: a player-name click or
-  // Enter). Live debounced typing passes it falsy - the first open still pushes
-  // (going from no player), but refining an already-open panel just replaces.
-  async function searchPlayer(name, push) {
-    const trimmed = (name || '').trim();
+  // Bumped whenever the panel opens, changes player or closes, so late replies
+  // for an earlier player are dropped.
+  let playerRequest = 0;
+
+  function openPlayer(uid, name) {
+    $playerSearch.value = name;
+    searchPlayer(uid ? `uid:${uid}` : name, true);
+  }
+
+  // ``key`` is `uid:<n>` or a name. ``push`` forces a new history entry
+  // (explicit opens: a player-name click or Enter). Live debounced typing passes
+  // it falsy - the first open still pushes, refining an open panel replaces.
+  async function searchPlayer(key, push) {
+    const trimmed = (key || '').trim();
+    const request = ++playerRequest;
     if (!trimmed) {
       state.player = null;
       scheduleHash(false);
@@ -2178,94 +1845,66 @@
       hidePlayerChart();
       return;
     }
-    // Mirror the open player into the URL hash so the panel is shareable +
-    // survives Back/Forward.
     const wasOpen = !!state.player;
     state.player = trimmed;
     scheduleHash(push || !wasOpen);
     $playerPanel.hidden = false;
-    $playerName.textContent = trimmed;
+    $playerName.textContent = trimmed.startsWith('uid:') && !$playerSearch.value.startsWith('uid:')
+      ? $playerSearch.value : trimmed;
+    if ($playerUid) $playerUid.textContent = '';
+    if ($playerAliases) $playerAliases.hidden = true;
+    if ($playerDupe) $playerDupe.hidden = true;
     $playerBody.innerHTML = `<p class="lb-loading" data-i18n>Loading…</p>`;
     rerunI18n();
     $playerPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
-    // Per-board chart fetch fires in parallel with the flat history - the
-    // chart wraps stays hidden if the payload has too few anchors to plot.
-    loadPlayerChart(trimmed).catch((err) => {
+    loadPlayerChart(trimmed, request).catch((err) => {
       console.warn('[leaderboards] player chart failed', err);
-      hidePlayerChart();
+      if (request === playerRequest) hidePlayerChart();
     });
-
-    // Username history fires in parallel too; the banner stays hidden unless the
-    // rename detector found a name change touching this player.
-    loadPlayerAliases(trimmed).catch((err) => {
-      console.warn('[leaderboards] rename history failed', err);
-      if ($playerAliases) $playerAliases.hidden = true;
-    });
-
-    // Shared-name check - the banner stays hidden unless this name resolves to
-    // more than one player.
-    loadPlayerDuplicate(trimmed).catch((err) => {
-      console.warn('[leaderboards] duplicate lookup failed', err);
-      if ($playerDupe) $playerDupe.hidden = true;
-    });
+    if (state.renamesEnabled) {
+      loadPlayerAliases(trimmed, request).catch((err) => {
+        console.warn('[leaderboards] rename history failed', err);
+      });
+    }
 
     try {
       const data = await fetchJSON(
         `/site/leaderboards/players/${encodeURIComponent(trimmed)}/history?limit=50`,
       );
-      // Prefer the canonical name from the first matching row - the
-      // server returns whatever Trove stored, which may differ in case
-      // from what the user typed. Falls back to the typed input when
-      // there are no matches.
-      const canonical = (data.items && data.items.length && data.items[0].player_name) || trimmed;
-      $playerName.textContent = canonical;
+      if (request !== playerRequest) return;
+      $playerName.textContent = data.player_name;
+      if (data.uid) {
+        if ($playerUid) $playerUid.textContent = `UID ${data.uid}`;
+        // Links keep working when the player changes name.
+        state.player = `uid:${data.uid}`;
+        scheduleHash(false);
+        if ($playerSearch.value.startsWith('uid:')) $playerSearch.value = data.player_name;
+      }
+      renderSameName(data.same_name || []);
       renderPlayerHistory(data.items || []);
     } catch (err) {
-      $playerBody.innerHTML = errorHTML(err);
+      if (request === playerRequest) $playerBody.innerHTML = errorHTML(err);
     }
   }
 
-  // Fetch + render the rename chain touching this player. Hidden when the player
-  // has no detected renames (the common case). Links each alias to the entries
-  // for that name so the user can jump between identities.
-  async function loadPlayerAliases(name) {
+  // The names this player has had. Hidden for a player with only one.
+  async function loadPlayerAliases(key, request) {
     if (!$playerAliases) return;
-    $playerAliases.hidden = true;
-    const data = await fetchJSON(`/site/leaderboards/renames/${encodeURIComponent(name)}`);
-    if (!data || !data.rename_count) return;
-    // Ordered name chain from the edges (each carries from→to).
-    const chain = [];
-    for (const e of (data.edges || [])) {
-      if (!chain.length) chain.push(e.from_name);
-      if (chain[chain.length - 1] !== e.to_name) chain.push(e.to_name);
-    }
-    const names = chain.length ? chain : (data.aliases || []);
-    const current = (data.current_name || names[names.length - 1] || '').toLowerCase();
-    const links = names.map((nm) => {
-      const isCur = nm.toLowerCase() === current;
-      return `<button type="button" class="lb-alias${isCur ? ' lb-alias-current' : ''}"
-                data-alias="${esc(nm)}">${esc(nm)}</button>`;
-    }).join('<i class="fa-solid fa-arrow-right lb-alias-arrow" aria-hidden="true"></i>');
-    const countLabel = t('{n} rename(s)').replace('{n}', data.rename_count);
+    const data = await fetchJSON(`/site/leaderboards/renames/${encodeURIComponent(key)}`);
+    if (request !== playerRequest || !data) return;
+    const names = window.BTTUtil.nameChain(data);
+    if (names.length < 2) return;
+    const chain = names.map((nm, i) =>
+      `<span class="lb-alias${i === names.length - 1 ? ' lb-alias-current' : ''}">${esc(nm)}</span>`,
+    ).join('<i class="fa-solid fa-arrow-right lb-alias-arrow" aria-hidden="true"></i>');
     $playerAliases.innerHTML = `
       <i class="fa-solid fa-clock-rotate-left lb-aliases-icon" aria-hidden="true"></i>
       <div class="lb-aliases-body">
-        <p class="lb-aliases-title">${esc(t('Username history'))}
-          <span class="lb-aliases-count">${esc(countLabel)}</span>
-        </p>
-        <p class="lb-aliases-chain">${links}</p>
+        <p class="lb-aliases-title">${esc(t('Username history'))}</p>
+        <p class="lb-aliases-chain">${chain}</p>
       </div>`;
     $playerAliases.hidden = false;
-    // Clicking an alias re-opens the panel for that name (stays on the page).
-    for (const btn of $playerAliases.querySelectorAll('[data-alias]')) {
-      btn.addEventListener('click', () => {
-        const nm = btn.dataset.alias || '';
-        if (!nm) return;
-        $playerSearch.value = nm;
-        searchPlayer(nm, true);
-      });
-    }
   }
 
   function renderPlayerHistory(items) {
@@ -2313,17 +1952,11 @@
 
     const tileFor = (it) => {
       const boardName = (metaByUuid.get(it.leaderboard) || {}).name || `Board #${it.leaderboard}`;
-      // A board can produce two tiles when Trove lists this name twice on it.
-      // Badge them so the pair reads as two identities, not a rendering bug.
-      const dupeBadge = (it.slots || 1) > 1
-        ? '<span class="lb-ph-slot" title="' + esc(t('This name appears more than once on this board')) + '">#'
-          + esc(String((it.slot || 0) + 1)) + '</span>'
-        : '';
       return `
-        <div class="lb-ph-tile${(it.slots || 1) > 1 ? ' lb-ph-tile-dupe' : ''}">
+        <div class="lb-ph-tile">
           <div class="lb-ph-tile-head">
             ${boardIconImg(it.leaderboard)}
-            <div class="lb-ph-board">${esc(boardName)}${dupeBadge}</div>
+            <div class="lb-ph-board">${esc(boardName)}</div>
           </div>
           <div class="lb-ph-tile-stats">
             <span class="lb-ph-rank">${crownHtml(it.rank)}#${it.rank}</span>
@@ -2387,7 +2020,7 @@
       clearTimeout(searchTimer);
       const val = $playerSearch.value.trim();
       // Hide the panel immediately if cleared; otherwise debounce 350ms.
-      if (!val) { $playerPanel.hidden = true; state.player = null; scheduleHash(false); return; }
+      if (!val) { closePlayerPanel(); scheduleHash(false); return; }
       searchTimer = setTimeout(() => searchPlayer(val), 350);
     });
     $playerSearch.addEventListener('keydown', (e) => {
@@ -2460,28 +2093,9 @@
         renderClustersTab();
       });
     }
-    if ($renamesFilter) {
-      $renamesFilter.addEventListener('input', () => {
-        const v = Math.round(Number($renamesFilter.value) * 100) / 100;
-        state.renamesMinConfidence = v;
-        writeRenamesMinConfidence(v);
-        renderRenamesTab();
-      });
-    }
-    // Cause filter on the duplicates tab. The filter is applied SERVER-side so
-    // it spans the whole archive rather than the pages already loaded, so a
-    // change refetches from offset 0.
-    for (const chip of document.querySelectorAll('[data-dupe-kind]')) {
-      chip.addEventListener('click', () => {
-        const kind = chip.dataset.dupeKind || '';
-        if (kind === state.duplicatesKind) return;
-        state.duplicatesKind = kind;
-        loadMoreDuplicates(/* reset = */ true);
-      });
-    }
-
-    if ($duplicatesMore) {
-      $duplicatesMore.addEventListener('click', () => loadMoreDuplicates(false));
+    for (const name of Object.keys(LISTS)) {
+      const $more = document.getElementById(`lb-${name}-more`);
+      if ($more) $more.addEventListener('click', () => loadList(name));
     }
 
     // Browser Back/Forward (and manual hash edits) → re-apply the hash to state.
@@ -2494,7 +2108,7 @@
     document.addEventListener('btt-lang-changed', () => {
       renderDayPicker();
       renderCheaters();
-      renderRenamesTab();
+      for (const name of Object.keys(LISTS)) renderList(name);
       if (state.selectedUuid) renderEntries();
       else resetEntries();
       renderBoardList();
@@ -2532,9 +2146,11 @@
     }
     if (state.anchor) parts.push(`anchor=${state.anchor}`);
     if (state.selectedUuid != null) parts.push(`board=${state.selectedUuid}`);
-    // Open player is shareable too - encode it (names can carry spaces/symbols,
-    // and =/& would otherwise break the hash's key=value parsing).
-    if (state.player) parts.push(`player=${encodeURIComponent(state.player)}`);
+    // `uid:<n>` once the player is known; a name still loading needs encoding.
+    if (state.player) {
+      const known = /^uid:\d+$/.test(state.player);
+      parts.push(`player=${known ? state.player : encodeURIComponent(state.player)}`);
+    }
     return parts.length ? '#' + parts.join('&') : location.pathname;
   }
 
@@ -2572,7 +2188,9 @@
     $playerSearch.value = '';
     hidePlayerChart();
     if ($playerAliases) $playerAliases.hidden = true;
+    if ($playerDupe) $playerDupe.hidden = true;
     state.player = null;
+    playerRequest++;
   }
 
   // Apply a parsed hash to state WITHOUT writing history back. Fully syncs every
@@ -2676,7 +2294,7 @@
     }
 
     const series = usableSeries.map((s, i) => ({
-      key: `p:${s.player_name}`,
+      key: `p:${s.uid || s.player_name}`,
       label: s.player_name,
       color: CHART_COLORS[i % CHART_COLORS.length],
       // Pass ``synthetic`` through to the renderer. Server-injected
@@ -2708,7 +2326,7 @@
     state.boardChart = null;
   }
 
-  async function loadPlayerChart(name) {
+  async function loadPlayerChart(key, request) {
     const $wrap = document.getElementById('lb-player-chart-wrap');
     const $chart = document.getElementById('lb-player-chart');
     if (!$wrap || !$chart) return;
@@ -2716,13 +2334,10 @@
     $chart.innerHTML = `<p class="lb-chart-empty" data-i18n>Loading…</p>`;
     rerunI18n();
     const data = await fetchJSON(
-      `/site/leaderboards/players/${encodeURIComponent(name)}/series?days=7`,
+      `/site/leaderboards/players/${encodeURIComponent(key)}/series?days=7`,
     );
-    // Bail if the user has cleared the search or typed a different name
-    // while this fetch was in flight.
-    const current = ($playerSearch.value || '').trim().toLowerCase();
-    if (current !== name.trim().toLowerCase()) return;
-    state.playerChart = { name, data };
+    if (request !== playerRequest) return;
+    state.playerChart = { data };
     drawPlayerChart();
   }
 
@@ -2751,12 +2366,8 @@
     // tooltip still surfaces the full set on hover.
     const limit = Math.min(usableSeries.length, 8);
     const series = usableSeries.slice(0, limit).map((s, i) => ({
-      // Slot is part of the key: a name Trove lists twice on one board yields
-      // two lines for the same uuid, and a bare uuid key would collide.
-      key: `b:${s.uuid}:${s.slot || 0}`,
-      label: (s.slots || 1) > 1
-        ? titleizeName(s.name) + ' #' + String((s.slot || 0) + 1)
-        : titleizeName(s.name),
+      key: `b:${s.uuid}`,
+      label: titleizeName(s.name),
       color: CHART_COLORS[i % CHART_COLORS.length],
       // See drawBoardChart for why ``synthetic`` is forwarded.
       uuid: s.uuid,
