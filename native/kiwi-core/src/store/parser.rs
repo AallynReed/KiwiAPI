@@ -1,7 +1,9 @@
 //! `app/trove/store/parser.py`: the StoreLog.cfg dump the store bot uploads.
 //! Malformed rows are dropped, never fatal; duplicate keys keep the first.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
+
+use serde_json::Value;
 
 use super::py::{float, int, splitlines, unquote};
 use crate::pystr::strip;
@@ -55,6 +57,8 @@ pub struct ParsedProduct {
     pub loot_title: String,
     pub loot_body: String,
     pub categories: Vec<i64>,
+    /// The `more$` line: contents, hidden reason and the rest of what the server says.
+    pub details: Option<Value>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -171,6 +175,7 @@ fn parse_product(value: &str) -> Option<ParsedProduct> {
         loot_title: unquote(f[15]),
         loot_body: unquote(f[16]),
         categories,
+        details: None,
     })
 }
 
@@ -186,6 +191,7 @@ pub fn parse_dump(text: &str) -> ParsedStoreDump {
     let mut categories: BTreeMap<i64, ParsedCategory> = BTreeMap::new();
     let mut products: Vec<ParsedProduct> = Vec::new();
     let mut codes: HashSet<String> = HashSet::new();
+    let mut details: HashMap<String, Value> = HashMap::new();
     let mut out = ParsedStoreDump::default();
 
     for line in splitlines(text) {
@@ -208,6 +214,10 @@ pub fn parse_dump(text: &str) -> ParsedStoreDump {
             {
                 products.push(prod);
             }
+        } else if let Some(code) = key.strip_prefix("more$") {
+            if let Ok(v @ Value::Object(_)) = serde_json::from_str(&unquote(value)) {
+                details.entry(unquote(code)).or_insert(v);
+            }
         } else if key == "meta$balance" {
             if let [a, b] = value.split(';').collect::<Vec<_>>()[..]
                 && let (Some(a), Some(b)) = (float(a), float(b))
@@ -221,6 +231,9 @@ pub fn parse_dump(text: &str) -> ParsedStoreDump {
         }
     }
     out.categories = categories.into_values().collect();
+    for p in &mut products {
+        p.details = details.remove(&p.code);
+    }
     out.products = products;
     out
 }

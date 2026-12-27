@@ -15,10 +15,34 @@
     categories: [],
     category: null,      // selected category index (null = all)
     timeline: null,      // lazily loaded
-    filters: { q: '', active: true, onSale: false, kind: '' },
+    filters: { q: '', active: true, onSale: false, hidden: false, type: '' },
     tlKind: '',
   };
   const tr = (s) => (window.BTTi18n && window.BTTi18n.t ? window.BTTi18n.t(s) : s);
+
+  const TYPES = {
+    pack: ['Packs', 'Pack'], costume: ['Costumes', 'Costume'], mount: ['Mounts', 'Mount'], ally: ['Allies', 'Ally'],
+    class: ['Classes', 'Class'], item: ['Items', 'Item'], tome: ['Tomes', 'Tome'], wings: ['Wings', 'Wings'],
+    emblem: ['Emblems', 'Emblem'], flask: ['Flasks', 'Flask'], magrider: ['Mag Riders', 'Mag Rider'],
+    boat: ['Boats', 'Boat'], sail: ['Sails', 'Sail'], fishingpole: ['Fishing poles', 'Fishing pole'],
+    bomb: ['Bombs', 'Bomb'], credits: ['Credits', 'Credits'], patron: ['Patron', 'Patron'],
+    style: ['Styles', 'Style'], recipe: ['Recipes', 'Recipe'], aura: ['Auras', 'Aura'],
+    companion: ['Companions', 'Companion'], other: ['Other', 'Other'],
+  };
+  const KIND_TYPE = { starter: 'pack', patron: 'patron', class: 'class' };
+  const typeOf = (p) => {
+    const t = p.details ? p.details.type : KIND_TYPE[p.kind];
+    return TYPES[t] ? t : 'other';
+  };
+  const HIDDEN = {
+    hidden: ['Hidden', 'In the game\'s store data, but not shown to players.'],
+    event: ['Event only', 'Only on sale during its event.'],
+    platform: ['Other platforms', 'Not sold on PC.'],
+    unlisted: ['Not on a tab', 'In the game\'s store data, but not on any store tab.'],
+  };
+  const PLATFORMS = { TROVELIVE: 'PC', TROVEPS4: 'PlayStation', TROVEXBOX: 'Xbox', TROVESWITCH: 'Switch',
+    TROVEPS4JP: 'PlayStation (Japan)', TROVECHINA: 'China', TROVEKRPC: 'Korea' };
+  const CODEX_TYPES = new Set(['ally', 'mount', 'item', 'style', 'recipe']);
 
   // The lists come in batches, each with a Show more button (Classic: phones and tablets only).
   const BATCH = 36;
@@ -137,12 +161,19 @@
   // ── badges ──────────────────────────────────────────────────────────────
   function badges(p) {
     const out = [];
-    if (p.active) out.push('<span class="st-badge live" data-i18n>Live</span>');
+    const why = HIDDEN[p.hidden_reason];
+    if (why) out.push(`<span class="st-badge hid" title="${esc(tr(why[1]))}">${esc(tr(why[0]))}</span>`);
+    else if (p.active) out.push('<span class="st-badge live" data-i18n>Live</span>');
+    else if (!p.last_seen) out.push('<span class="st-badge gone" data-i18n>Never on sale</span>');
     else out.push(`<span class="st-badge gone" title="last seen ${esc(fmtDate(p.last_seen))}">${esc(daysAgo(p.last_seen))}</span>`);
-    const onSale = (p.prices || []).some((pr) => pr.sale) || p.price_string_sale;
-    if (onSale) out.push('<span class="st-badge sale" data-i18n>Sale</span>');
+    if (isOnSale(p)) out.push('<span class="st-badge sale" data-i18n>Sale</span>');
     if (p.deal_expires_at) out.push('<span class="st-badge deal" data-i18n>Deal</span>');
     return out.join('');
+  }
+
+  function isOnSale(p) {
+    return !!((p.prices || []).some((pr) => pr.sale) || p.price_string_sale
+      || ((p.active || p.hidden_reason) && p.details && p.details.on_sale));
   }
 
   function productImagePath(p) {
@@ -153,13 +184,14 @@
 
   // ── gallery ─────────────────────────────────────────────────────────────
   function cardHTML(p) {
-    return `<button class="st-card" data-code="${esc(p.code)}">
+    return `<button class="st-card${p.hidden_reason ? ' is-hidden' : ''}" data-code="${esc(p.code)}">
       <div class="st-thumb">
         <div class="st-badges">${badges(p)}</div>
         <div class="st-art" data-art="${esc(productImagePath(p) || '')}"><i class="fa-solid fa-store st-thumb-ph"></i></div>
       </div>
       <div class="st-card-meta">
         <div class="st-card-name">${esc(p.name || p.code)}</div>
+        <div class="st-card-type">${esc(tr(TYPES[typeOf(p)][1]))}</div>
         <div class="st-price">${pricePills(p)}</div>
       </div>
     </button>`;
@@ -198,9 +230,29 @@
     if (btn) btn.addEventListener('click', () => addCards(BATCH).focus({ preventScroll: true }));
   }
 
+  function matches(p) {
+    const f = state.filters;
+    if (f.type && typeOf(p) !== f.type) return false;
+    if (f.onSale && !isOnSale(p)) return false;
+    if (!f.q) return true;
+    const inside = ((p.details && p.details.contents) || []).map((c) => c.name);
+    return [p.name, p.code, ...inside].some((s) => s && s.toLowerCase().includes(f.q));
+  }
+  const filtered = () => state.products.filter(matches);
+
+  function renderTypes() {
+    const counts = {};
+    state.products.forEach((p) => { counts[typeOf(p)] = (counts[typeOf(p)] || 0) + 1; });
+    if (!counts[state.filters.type]) state.filters.type = '';
+    $('st-kind').innerHTML = `<option value="">${esc(tr('All types'))}</option>`
+      + Object.keys(TYPES).filter((t) => counts[t])
+        .map((t) => `<option value="${t}">${esc(tr(TYPES[t][0]))} (${fmtInt(counts[t])})</option>`).join('');
+    $('st-kind').value = state.filters.type;
+  }
+
   function renderGallery() {
-    galleryItems = state.category == null ? state.products
-      : state.products.filter((p) => (p.categories || []).includes(state.category));
+    galleryItems = filtered();
+    if (state.category != null) galleryItems = galleryItems.filter((p) => (p.categories || []).includes(state.category));
     $('st-grid').innerHTML = '';
     $('st-empty').hidden = galleryItems.length > 0;
     addCards(batched() ? BATCH : galleryItems.length);
@@ -208,12 +260,12 @@
 
   function renderCategories() {
     const host = $('st-cats');
-    const total = state.products.length;
+    const list = filtered();
+    const total = list.length;
     const rows = [`<button class="st-cat ${state.category == null ? 'active' : ''}" data-cat="">
         <span data-i18n>All packs</span><span class="st-cat-n">${fmtInt(total)}</span></button>`];
     for (const c of state.categories) {
-      // Count only within the currently-loaded product set.
-      const n = state.products.filter((p) => (p.categories || []).includes(c.index)).length;
+      const n = list.filter((p) => (p.categories || []).includes(c.index)).length;
       if (!n) continue;
       const label = (c.label || '').replace(/^\$?StoreCategory_/, '').replace(/^\$/, '');
       rows.push(`<button class="st-cat ${state.category === c.index ? 'active' : ''}" data-cat="${c.index}">
@@ -236,14 +288,16 @@
     grid.innerHTML = Array.from({ length: 12 }, () =>
       '<div class="st-card st-skeleton"><div class="st-thumb"></div><div class="st-card-meta"><div class="st-card-name">&nbsp;</div></div></div>').join('');
     const f = state.filters;
-    const qs = new URLSearchParams({ active: String(f.active), on_sale: String(f.onSale), limit: '1000' });
-    if (f.q) qs.set('q', f.q);
-    if (f.kind) qs.set('kind', f.kind);
+    const qs = new URLSearchParams({ active: String(f.active), hidden: String(f.hidden), limit: '1000' });
+    const wanted = qs.toString();
+    state.request = wanted;
     try {
       const data = await fetchJSON(`/site/store/products?${qs}`);
-      state.products = data.items || [];
+      if (state.request !== wanted) return;
+      state.products = (data.items || []).filter((p) => f.hidden || !p.hidden_reason);
       state.anchor = data.anchor;
-      renderStats(data.total);
+      renderStats(state.products.length);
+      renderTypes();
       renderCategories();
       renderGallery();
     } catch (e) {
@@ -362,22 +416,61 @@
   }
   const recCell = (v, l) => `<div class="st-rec"><b>${esc(v)}</b><span data-i18n>${esc(l)}</span></div>`;
 
+  function insideHTML(p) {
+    const list = (p.details && p.details.contents) || [];
+    if (!list.length) return '';
+    const rows = list.map((c) => {
+      const type = TYPES[c.kind] ? c.kind : 'other';
+      const name = esc(c.name || c.code || c.path);
+      const label = c.name && CODEX_TYPES.has(type)
+        ? `<a href="/codexes#${esc(new URLSearchParams({ type, q: c.name }).toString())}">${name}</a>` : name;
+      return `<li><span>${label}${c.amount > 1 ? ` <b>x${fmtInt(c.amount)}</b>` : ''}</span>
+        <span class="st-in-type">${esc(tr(TYPES[type][1]))}</span></li>`;
+    });
+    return `<p class="st-section-h">${esc(tr('What\'s inside'))}</p><ul class="st-inside">${rows.join('')}</ul>`;
+  }
+
+  function factsHTML(p) {
+    const d = p.details;
+    if (!d) return '';
+    const facts = [['Type', tr(TYPES[typeOf(p)][1])]];
+    if (d.credits) facts.push(['Credits given', fmtInt(d.credits)]);
+    if (d.months) facts.push(['Months of Patron', fmtInt(d.months)]);
+    if (d.loyalty) facts.push(['Loyalty points', fmtInt(d.loyalty)]);
+    if (d.released_at) facts.push(['Release date', fmtDate(d.released_at)]);
+    const platforms = [...new Set((d.platforms || []).map((x) => PLATFORMS[x]).filter(Boolean))];
+    if (platforms.length) facts.push(['Platforms', platforms.join(', ')]);
+    const shown = new Set((p.prices || []).map((x) => x.currency));
+    const cash = (d.cash_prices || []).filter((x) => !shown.has(x.currency)).map((x) => fmtCash(x.currency, x.cost));
+    if (cash.length) facts.push(['Other currencies', cash.join(', ')]);
+    return `<dl class="st-facts">${facts.map(([k, v]) => `<div><dt>${esc(tr(k))}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+  }
+
+  function historyHTML(p) {
+    if (!p.last_seen) return '';
+    return `${recordsHTML(p.records)}
+      <p class="st-section-h" data-i18n>Availability</p>
+      ${availabilitySvg(p.availability, p.active)}
+      <p class="st-section-h" data-i18n>Price history</p>
+      ${priceSvg(p.price_history)}`;
+  }
+
   function detailHTML(p) {
+    const why = HIDDEN[p.hidden_reason];
     const desc = p.info ? `<p class="st-d-desc">${esc(p.info)}</p>` : '';
     return `<div class="st-d-head">
         <div class="st-d-art"><i class="fa-solid fa-store st-thumb-ph"></i></div>
         <div class="st-d-title">
           <h2 id="st-modal-name">${esc(p.name || p.code)}</h2>
-          <div class="st-price">${pricePills(p)} ${p.active ? '<span class="st-badge live" data-i18n>Live</span>' : `<span class="st-badge gone">${esc(daysAgo(p.last_seen))}</span>`}</div>
+          <div class="st-price">${pricePills(p)} ${badges(p)}</div>
+          ${why ? `<p class="st-d-why">${esc(tr(why[1]))}</p>` : ''}
           <div class="st-d-code">${esc(p.code)}</div>
           ${desc}
         </div>
       </div>
-      ${recordsHTML(p.records)}
-      <p class="st-section-h" data-i18n>Availability</p>
-      ${availabilitySvg(p.availability, p.active)}
-      <p class="st-section-h" data-i18n>Price history</p>
-      ${priceSvg(p.price_history)}`;
+      ${factsHTML(p)}
+      ${insideHTML(p)}
+      ${historyHTML(p)}`;
   }
 
   // Single-row availability strip for the detail view.
@@ -466,6 +559,7 @@
     if (history.replaceState) history.replaceState(null, '', tab === 'history' ? '#history' : '#gallery');
   }
 
+  const refilter = () => { renderCategories(); renderGallery(); };
   let _searchT;
   function init() {
     document.querySelectorAll('.st-tab').forEach((t) =>
@@ -473,17 +567,18 @@
 
     $('st-search').addEventListener('input', (e) => {
       clearTimeout(_searchT);
-      state.filters.q = e.target.value.trim();
-      _searchT = setTimeout(loadGallery, 250);
+      state.filters.q = e.target.value.trim().toLowerCase();
+      _searchT = setTimeout(refilter, 150);
     });
     $('st-active-only').addEventListener('change', (e) => { state.filters.active = e.target.checked; loadGallery(); });
-    $('st-on-sale').addEventListener('change', (e) => { state.filters.onSale = e.target.checked; loadGallery(); });
-    $('st-kind').addEventListener('change', (e) => { state.filters.kind = e.target.value; loadGallery(); });
+    $('st-on-sale').addEventListener('change', (e) => { state.filters.onSale = e.target.checked; refilter(); });
+    $('st-hidden').addEventListener('change', (e) => { state.filters.hidden = e.target.checked; loadGallery(); });
+    $('st-kind').addEventListener('change', (e) => { state.filters.type = e.target.value; refilter(); });
     $('st-tl-kind').addEventListener('change', (e) => { state.tlKind = e.target.value; loadTimeline(); });
 
     modal().querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', closeDetail));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal().hidden) closeDetail(); });
-    document.addEventListener('btt-lang-changed', () => { renderGalleryMore(); if (state.timeline) renderTimeline(timelineShown); });
+    document.addEventListener('btt-lang-changed', () => { renderTypes(); if (state.products.length) refilter(); if (state.timeline) renderTimeline(timelineShown); });
 
     // categories drive the gallery sidebar; fetch once.
     fetchJSON('/site/store/categories').then((d) => { state.categories = d.items || []; renderCategories(); }).catch(() => {});

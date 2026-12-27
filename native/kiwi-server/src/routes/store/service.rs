@@ -58,6 +58,8 @@ const PRODUCT_FIELDS: &[&str] = &[
     "last_seen",
     "price_history",
     "availability",
+    "details",
+    "checked_at",
 ];
 const CATEGORY_FIELDS: &[&str] = &["index", "label", "icon", "codes", "last_seen"];
 const STATE_FIELDS: &[&str] = &["key", "last_anchor", "title", "product_count", "category_count"];
@@ -186,6 +188,7 @@ pub struct ProductsQuery {
     pub q: Option<String>,
     pub active: bool,
     pub on_sale: bool,
+    pub hidden: bool,
     pub limit: i64,
     pub offset: i64,
 }
@@ -194,7 +197,12 @@ pub struct ProductsQuery {
 pub fn products_filter(q: &ProductsQuery, anchor: Option<i64>) -> Document {
     let mut f = Document::new();
     if let (true, Some(a)) = (q.active, anchor) {
-        f.insert("last_seen", bson_int(a));
+        if q.hidden {
+            let listed = doc! {"$or": [{"last_seen": bson_int(a)}, {"checked_at": bson_int(a)}]};
+            f.insert("$and", vec![Bson::Document(listed)]);
+        } else {
+            f.insert("last_seen", bson_int(a));
+        }
     }
     if let Some(c) = q.category {
         f.insert("categories", bson_int(c));
@@ -211,6 +219,7 @@ pub fn products_filter(q: &ProductsQuery, anchor: Option<i64>) -> Document {
             vec![
                 Bson::Document(doc! {"prices": {"$elemMatch": {"sale": {"$ne": ""}}}}),
                 Bson::Document(doc! {"price_string_sale": {"$ne": ""}}),
+                Bson::Document(doc! {"details.on_sale": true}),
             ],
         );
     }
@@ -262,7 +271,8 @@ pub async fn timeline<F: Fetch>(f: &F, kind: Option<&str>, limit: i64, now: i64)
         filter.insert("kind", k);
     }
     let find = Find { filter, projection: projection(PRODUCT_FIELDS), sort: vec![("last_seen", -1)], skip: 0, limit };
-    let docs = products(&f.find(PRODUCTS, find).await);
+    let mut docs = products(&f.find(PRODUCTS, find).await);
+    docs.retain(|p| p.last_seen != 0 || p.checked_at == 0);
     let items: Vec<Value> = docs.iter().map(|p| model::timeline_item(p, anchor)).collect();
     let (start, end) = timeline_span(&docs, anchor, now);
     json!({"anchor": anchor, "span": {"start": start, "end": end}, "items": items, "count": items.len()})

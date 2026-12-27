@@ -18677,6 +18677,18 @@
       "description": "Only products currently carrying a sale sticker"
      },
      {
+      "name": "hidden",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "description": "With active=true, also products in the latest scrape that the game does not show",
+       "default": false,
+       "title": "Hidden"
+      },
+      "description": "With active=true, also products in the latest scrape that the game does not show"
+     },
+     {
       "name": "limit",
       "in": "query",
       "required": false,
@@ -31080,6 +31092,31 @@
      },
      "records": {
       "$ref": "#/components/schemas/StoreRecords"
+     },
+     "hidden_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hidden Reason",
+      "description": "Why the game does not show the product: hidden|event|platform|unlisted. Null when it is on sale."
+     },
+     "details": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": true
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Details",
+      "description": "Type, contents, cash prices, credits, loyalty points, Patron months, platforms and release date. Missing on products last seen before 27 December 2026."
      }
     },
     "type": "object",
@@ -31326,6 +31363,31 @@
      "active": {
       "type": "boolean",
       "title": "Active"
+     },
+     "hidden_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hidden Reason",
+      "description": "Why the game does not show the product: hidden|event|platform|unlisted. Null when it is on sale."
+     },
+     "details": {
+      "anyOf": [
+       {
+        "type": "object",
+        "additionalProperties": true
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Details",
+      "description": "Type, contents, cash prices, credits, loyalty points, Patron months, platforms and release date. Missing on products last seen before 27 December 2026."
      }
     },
     "type": "object",

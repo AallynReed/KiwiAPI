@@ -69,7 +69,19 @@ pub(super) fn to_doc(v: &Value) -> Document {
     }
 }
 
+/// Rust's calls without what Python's store never had.
+fn python_view(d: &Document) -> Document {
+    let mut d = d.clone();
+    d.remove("details");
+    d.remove("checked_at");
+    if let Ok(or) = d.get_array_mut("$or") {
+        or.retain(|v| v.as_document().is_none_or(|v| !v.contains_key("details.on_sale")));
+    }
+    d
+}
+
 fn ext(d: &Document) -> String {
+    let d = &python_view(d);
     serde_json::to_string(&Bson::Document(d.clone()).into_canonical_extjson()).expect("json")
 }
 

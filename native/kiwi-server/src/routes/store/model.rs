@@ -174,6 +174,11 @@ pub fn product(d: &Document) -> R<Product> {
         last_seen: i(d, "last_seen", Some(0))?,
         price_history: list(d, "price_history", point)?,
         availability: list(d, "availability", interval)?,
+        details: match d.get("details") {
+            None | Some(Bson::Null) => None,
+            Some(v) => Some(v.clone().into_relaxed_extjson()),
+        },
+        checked_at: i(d, "checked_at", Some(0))?,
     })
 }
 
@@ -324,6 +329,14 @@ pub fn product_json(p: &Product, anchor: Option<i64>, history: Option<i64>, f: F
         "last_seen": p.last_seen,
         "active": is_active(p.last_seen, anchor),
     });
+    if let (Some(Value::Object(details)), Value::Object(m)) = (&p.details, &mut out) {
+        let mut details = details.clone();
+        details.shift_remove("raw");
+        details.shift_remove("hidden_reason");
+        let reason = p.hidden_reason().filter(|_| is_active(p.checked_at, anchor));
+        m.insert("hidden_reason".into(), json!(reason));
+        m.insert("details".into(), Value::Object(details));
+    }
     if let (Some(now), Value::Object(m)) = (history, &mut out) {
         let history = p
             .price_history

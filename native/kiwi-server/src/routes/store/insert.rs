@@ -75,7 +75,7 @@ pub fn product_doc(p: &Product) -> Document {
             )
         })
         .collect();
-    doc! {
+    let mut out = doc! {
         "code": &p.code,
         "kind": &p.kind,
         "name": &p.name,
@@ -105,7 +105,12 @@ pub fn product_doc(p: &Product) -> Document {
         "last_seen": bson_int(p.last_seen),
         "price_history": history,
         "availability": Bson::Array(p.availability.iter().map(|iv| ints(iv)).collect()),
+    };
+    if let Some(details) = p.details.as_ref().and_then(|d| Bson::try_from(d.clone()).ok()) {
+        out.insert("details", details);
+        out.insert("checked_at", bson_int(p.checked_at));
     }
+    out
 }
 
 pub fn category_doc(c: &Category) -> Document {

@@ -90,6 +90,7 @@ impl<const LIMIT: i64> FromParams for ProductsParams<LIMIT> {
             q: p.query("q").str().optional(),
             active: p.query("active").bool().default(true),
             on_sale: p.query("on_sale").bool().default(false),
+            hidden: p.query("hidden").bool().default(false),
             limit: p.query("limit").int().ge(1).le(1000).default(LIMIT),
             offset: p.query("offset").int().ge(0).default(0),
         })

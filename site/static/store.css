@@ -70,9 +70,13 @@
 .st-badge.gone { background: color-mix(in srgb, var(--text-mute) 18%, var(--bg-deep)); color: var(--text-mute); }
 .st-badge.sale { background: color-mix(in srgb, var(--accent-red) 22%, var(--bg-deep)); color: color-mix(in srgb, var(--accent-red) 75%, white); }
 .st-badge.deal { background: color-mix(in srgb, var(--accent-orange) 22%, var(--bg-deep)); color: var(--accent-orange); }
+.st-badge.hid { background: var(--bg-deep); color: var(--text-mute); border: 1px dashed currentColor; }
+.st-card.is-hidden { border-style: dashed; }
+.st-card.is-hidden .st-art { opacity: .55; filter: grayscale(.7); }
 .st-card-meta { padding: 9px 11px 11px; display: flex; flex-direction: column; gap: 5px; }
 .st-card-name { font-size: .84rem; font-weight: 600; line-height: 1.25; display: -webkit-box;
     -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.2em; }
+.st-card-type { font-size: .74rem; color: var(--text-mute); }
 .st-price { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
 .st-pill { font-size: .74rem; font-weight: 600; padding: 2px 8px; border-radius: 999px;
     display: inline-flex; align-items: center; gap: 4px; }
@@ -135,6 +139,16 @@
 .st-d-code { font-family: var(--type-mono, "JetBrains Mono", monospace); font-size: .72rem; color: var(--text-mute); word-break: break-all; }
 .st-d-desc { color: var(--text-soft); font-size: .9rem; line-height: 1.5; white-space: pre-line; margin: 4px 0 0; }
 
+.st-d-why { color: var(--text-mute); font-size: .9rem; margin: 0; }
+.st-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 18px; margin: 0; }
+.st-facts dt { color: var(--text-mute); font-size: .875rem; }
+.st-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.st-inside { list-style: none; margin: 0; padding: 0; }
+.st-inside li { display: flex; justify-content: space-between; gap: 14px; padding: 7px 0; border-bottom: 1px solid var(--bg-line); }
+.st-inside li:last-child { border-bottom: 0; }
+.st-inside li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.st-in-type { flex: none; color: var(--text-mute); font-size: .875rem; }
+
 .st-records { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 18px 0; }
 .st-rec { background: var(--bg-deep); border: 1px solid var(--bg-line); border-radius: 10px; padding: 10px 12px; }
 .st-rec b { display: block; font-size: 1.15rem; font-family: var(--type-display, "Space Grotesk", sans-serif); }
@@ -188,6 +202,7 @@
 
 /* New design */
 html[data-vx-tod] .st-card-name { font-size: 1rem; }
+html[data-vx-tod] .st-card-type { font-size: .875rem; }
 html[data-vx-tod] :is(.st-pill, .st-badge, .st-cat-n, .st-stat span) { font-size: .875rem; letter-spacing: 0; }
 html[data-vx-tod] .st-badge.live { background: var(--accent-green); color: var(--vx-surface); }
 html[data-vx-tod] .st-badge.deal { background: var(--accent-orange); color: var(--vx-surface); }

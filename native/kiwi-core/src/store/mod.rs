@@ -5,6 +5,7 @@ pub mod parser;
 pub mod py;
 
 use parser::{ParsedCategory, ParsedProduct, ParsedStoreDump};
+use serde_json::Value;
 
 pub const DAY: i64 = 86_400;
 
@@ -65,6 +66,9 @@ pub struct Product {
     pub last_seen: i64,
     pub price_history: Vec<PricePoint>,
     pub availability: Vec<Vec<i64>>,
+    pub details: Option<Value>,
+    /// The last ingest that listed the product with details, on sale or hidden.
+    pub checked_at: i64,
 }
 
 /// `StoreCategoryDoc`.
@@ -98,7 +102,16 @@ impl Default for State {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct IngestError(pub String);
 
+/// Why the game holds a product without showing it, when it does.
+pub fn hidden_reason(details: Option<&Value>) -> Option<&str> {
+    details?.get("hidden_reason")?.as_str()
+}
+
 impl Product {
+    pub fn hidden_reason(&self) -> Option<&str> {
+        hidden_reason(self.details.as_ref())
+    }
+
     /// `StoreProductDoc(code=..., kind=..., first_seen=anchor)`.
     pub fn new(code: &str, kind: &str, first_seen: i64) -> Self {
         Product { code: code.into(), kind: kind.into(), first_seen, ..Default::default() }
@@ -153,6 +166,26 @@ pub fn record_availability(p: &mut Product, anchor: i64, prev_anchor: Option<i64
 /// `_apply_parsed`: refresh every field from the dump; true when the price
 /// signature changed (a history point was appended).
 pub fn apply_parsed(p: &mut Product, parsed: &ParsedProduct, anchor: i64) -> Result<bool, IngestError> {
+    // A hidden product's prices are not history, so its last recorded point is the baseline.
+    let old = if p.hidden_reason().is_some() {
+        p.price_history.last().map_or((Vec::new(), String::new()), |h| (h.prices.clone(), h.price_string.clone()))
+    } else {
+        (p.prices.clone(), p.price_string.clone())
+    };
+    refresh(p, parsed, anchor)?;
+    let changed = price_changed(&p.prices, &p.price_string, &old.0, &old.1);
+    p.last_seen = anchor;
+    if changed {
+        p.price_history.push(PricePoint {
+            ts: anchor,
+            prices: p.prices.clone(),
+            price_string: p.price_string.clone(),
+        });
+    }
+    Ok(changed)
+}
+
+fn refresh(p: &mut Product, parsed: &ParsedProduct, anchor: i64) -> Result<(), IngestError> {
     let prices: Vec<Price> = parsed
         .prices
         .iter()
@@ -164,7 +197,6 @@ pub fn apply_parsed(p: &mut Product, parsed: &ParsedProduct, anchor: i64) -> Res
             sale: pr.sale.clone(),
         })
         .collect();
-    let changed = price_changed(&prices, &parsed.price_string, &p.prices, &p.price_string);
     let deal_expires_at = match parsed.deal_seconds {
         None => None,
         Some(s) if s.is_finite() && s.trunc().abs() < 9.2e18 => Some(
@@ -179,7 +211,7 @@ pub fn apply_parsed(p: &mut Product, parsed: &ParsedProduct, anchor: i64) -> Res
     p.info = parsed.info.clone();
     p.informational = parsed.informational;
     p.tradable = parsed.tradable;
-    p.prices = prices.clone();
+    p.prices = prices;
     p.price_string = parsed.price_string.clone();
     p.price_string_currency = parsed.price_string_currency.clone();
     p.price_string_sale = parsed.price_string_sale.clone();
@@ -203,11 +235,11 @@ pub fn apply_parsed(p: &mut Product, parsed: &ParsedProduct, anchor: i64) -> Res
         p.loot_body = parsed.loot_body.clone();
     }
     p.categories = parsed.categories.clone();
-    p.last_seen = anchor;
-    if changed {
-        p.price_history.push(PricePoint { ts: anchor, prices, price_string: parsed.price_string.clone() });
+    p.details = parsed.details.clone();
+    if p.details.is_some() {
+        p.checked_at = anchor;
     }
-    Ok(changed)
+    Ok(())
 }
 
 /// One product of `insert_dump`: (doc to save, created, price changed).
@@ -218,7 +250,16 @@ pub fn ingest_product(
     prev_anchor: Option<i64>,
 ) -> Result<(Product, bool, bool), IngestError> {
     let created = existing.is_none();
+    if hidden_reason(parsed.details.as_ref()).is_some() {
+        // Never on sale from this: no sighting, no availability, no price point.
+        let mut p = existing.unwrap_or_else(|| Product::new(&parsed.code, &parsed.kind, 0));
+        refresh(&mut p, parsed, anchor)?;
+        return Ok((p, created, false));
+    }
     let mut p = existing.unwrap_or_else(|| Product::new(&parsed.code, &parsed.kind, anchor));
+    if p.first_seen == 0 && p.checked_at != 0 {
+        p.first_seen = anchor;
+    }
     record_availability(&mut p, anchor, prev_anchor)?;
     let changed = apply_parsed(&mut p, parsed, anchor)?;
     Ok((p, created, changed))
@@ -240,7 +281,8 @@ pub fn ingest_state(mut state: State, dump: &ParsedStoreDump, anchor: i64) -> St
     if !dump.title.is_empty() {
         state.title = dump.title.clone();
     }
-    state.product_count = dump.products.len() as i64;
+    state.product_count =
+        dump.products.iter().filter(|p| hidden_reason(p.details.as_ref()).is_none()).count() as i64;
     state.category_count = dump.categories.len() as i64;
     state
 }
@@ -342,6 +384,33 @@ mod tests {
         assert_eq!(interval_days(0, 5 * DAY / 2), 3);
         assert_eq!(interval_days(0, 6 * DAY), 7);
         assert_eq!(interval_days(10 * DAY, 0), 1);
+    }
+
+    #[test]
+    fn hidden_products_are_listed_without_a_sighting() {
+        let dump = |cost: i64, reason: &str| {
+            let text = format!(
+                "prod$A = A;product;Name;;0;0;0;;TWC:{cost}:1:0:;;;;;;;;;7\nmore$A = %7B%22type%22%3A%22mount%22{reason}%7D\n"
+            );
+            parser::parse_dump(&text).products.remove(0)
+        };
+        let hidden = "%2C%22hidden_reason%22%3A%22event%22";
+        let (p, created, changed) = ingest_product(None, &dump(100, hidden), 10, None).unwrap();
+        assert!(created && !changed);
+        assert_eq!((p.first_seen, p.last_seen, p.checked_at), (0, 0, 10));
+        assert_eq!(p.hidden_reason(), Some("event"));
+        assert!(p.availability.is_empty() && p.price_history.is_empty());
+
+        let (p, _, changed) = ingest_product(Some(p), &dump(100, ""), 20, Some(10)).unwrap();
+        assert!(changed);
+        assert_eq!((p.first_seen, p.last_seen, p.hidden_reason()), (20, 20, None));
+        assert_eq!(p.availability, vec![vec![20, 20]]);
+
+        let (p, _, _) = ingest_product(Some(p), &dump(50, hidden), 30, Some(20)).unwrap();
+        assert_eq!((p.last_seen, p.checked_at, p.price_history.len()), (20, 30, 1));
+        let (p, _, changed) = ingest_product(Some(p), &dump(100, ""), 40, Some(30)).unwrap();
+        assert!(!changed);
+        assert_eq!(p.availability, vec![vec![20, 20], vec![40, 40]]);
     }
 
     #[test]
