@@ -21,17 +21,12 @@ use sha2::{Digest, Sha256};
 
 use super::internal;
 use crate::{
-    auth::client::client_ip,
     error::{ApiError, ApiResult, ErrorCode},
-    ratelimit::check_rate_limit,
     state::AppState,
 };
 
 pub const MAX_BODY: usize = 8 * 1024 * 1024;
 const MAX_UNPACKED: u64 = 64 * 1024 * 1024;
-const PER_IP_MAX: i64 = 120;
-const GLOBAL_MAX: i64 = 5000;
-const WINDOW: i64 = 3600;
 
 /// Little-endian pcap 2.4 holding raw IP packets.
 const PCAP_MAGIC: [u8; 4] = 0xa1b2_c3d4u32.to_le_bytes();
@@ -130,14 +125,7 @@ fn save(root: &Path, gz: &[u8], cap: u64, now: DateTime<Utc>, stored: &Mutex<Opt
 }
 
 pub async fn upload(State(state): State<AppState>, req: Request) -> Response {
-    let (parts, body) = req.into_parts();
-    let ip = client_ip(&parts).unwrap_or_else(|| "unknown".into());
-    for (key, max) in [(format!("captures_ip:{ip}"), PER_IP_MAX), ("captures_global".into(), GLOBAL_MAX)] {
-        if let Err(rej) = check_rate_limit(&state, &key, max, WINDOW).await {
-            return rej.into_response();
-        }
-    }
-    let Ok(gz) = axum::body::to_bytes(body, MAX_BODY).await else {
+    let Ok(gz) = axum::body::to_bytes(req.into_body(), MAX_BODY).await else {
         return ApiError::new(StatusCode::PAYLOAD_TOO_LARGE, ErrorCode::BadRequest, "The capture is too large.")
             .into_response();
     };
