@@ -81,7 +81,7 @@ settings! {
     int mods_hub_max_files_per_commit = 500;
     int mods_git_max_body_bytes = 100 * 1024 * 1024;
     int embed_upload_max_bytes = 8 * 1024 * 1024;
-    int leaderboards_max_request_body_bytes = 48 * 1024 * 1024;
+    int leaderboards_max_request_body_bytes = 96 * 1024 * 1024;
     int market_max_request_body_bytes = 20 * 1024 * 1024;
     int ocr_max_request_body_bytes = 12 * 1024 * 1024;
     str lumen = "lumen-swf-cli";

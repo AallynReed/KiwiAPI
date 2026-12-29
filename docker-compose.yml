@@ -235,7 +235,7 @@ services:
     command: ["kiwi-server"]
     # Graceful shutdown waits for open connections, and SSE streams never end.
     stop_grace_period: 5s
-    mem_limit: 1g
+    mem_limit: 2g
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }
