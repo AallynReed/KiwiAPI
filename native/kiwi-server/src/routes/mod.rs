@@ -8,6 +8,7 @@ pub mod lb_players;
 pub mod leaf;
 pub mod misc;
 pub mod rotations;
+pub mod server_assets;
 pub mod stats;
 pub mod store;
 pub mod trove_status;
@@ -32,6 +33,7 @@ fn router() -> Router<AppState> {
         .merge(misc::router())
         .merge(trove_status::router())
         .merge(btt::router())
+        .merge(server_assets::router())
         .merge(crate::feeds::router())
         .merge(crate::lbread::router())
         .merge(lb_players::router())

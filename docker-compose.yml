@@ -178,6 +178,8 @@ services:
       DROPS_STORE_DIR: ${DROPS_STORE_DIR:-/data/drops}
       # Trove packet captures sent by the BTT capture service.
       CAPTURES_STORE_DIR: /data/captures
+      # The archive of the game's buildings.
+      SERVER_ASSETS_DIR: /data/server-assets
       # TroveUI bare repo: the daily mod statistics read its Trovesaurus and Steam ids.
       CUSTOM_ART_REMOTE: /data/troveui.git
       # Delve-rotation source (week-based). Refresher stays off until the URL is set.
@@ -227,6 +229,8 @@ services:
       - ./.drops:/data/drops
       # BTT captures, on the databases disk. Set CAPTURES_HOST_DIR to move them.
       - ${CAPTURES_HOST_DIR:-/mnt/db/trove/captures}:/data/captures
+      # Filled by scripts/server_assets.py. Set SERVER_ASSETS_HOST_DIR to move them.
+      - ${SERVER_ASSETS_HOST_DIR:-/mnt/db/trove/server-assets}:/data/server-assets:ro
       - ./.troveui.git:/data/troveui.git:ro
       # BetterTroveTools showcase site (templates + static + ~20 MB of screenshots).
       # Bind-mounted so the heavy binary assets don't bake into the image; the

@@ -139,6 +139,7 @@ settings! {
     str drops_store_dir = "data/drops";
     str captures_store_dir = "data/captures";
     int captures_store_max_bytes = 200 * 1024 * 1024 * 1024;
+    str server_assets_dir = "data/server-assets";
     str custom_art_workspace = "data/custom-art";
     str custom_art_remote = "data/troveui.git";
     str custom_art_lib_remote = "https://github.com/AallynReed/KiwiZUI.git";
