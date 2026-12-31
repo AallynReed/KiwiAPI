@@ -47,6 +47,15 @@ pub struct Part<'a> {
 
 /// The parts put together; a later voxel at a taken place wins.
 pub fn build(parts: &[Part<'_>], cap: usize) -> Result<Model, ModelError> {
+    put_together(parts, cap, true)
+}
+
+/// The same for recorded parts, whose liquids have already run.
+pub fn build_still(parts: &[Part<'_>], cap: usize) -> Result<Model, ModelError> {
+    put_together(parts, cap, false)
+}
+
+fn put_together(parts: &[Part<'_>], cap: usize, run: bool) -> Result<Model, ModelError> {
     let mut at: FxHashMap<C3, usize> = FxHashMap::default();
     let mut pos: Vec<C3> = Vec::new();
     let mut looks: Vec<Look> = Vec::new();
@@ -72,7 +81,7 @@ pub fn build(parts: &[Part<'_>], cap: usize) -> Result<Model, ModelError> {
             return Err(ModelError::TooLarge(pos.len()));
         }
     }
-    if let Some(floor) = pos.iter().map(|p| p.1).min() {
+    if let Some(floor) = pos.iter().map(|p| p.1).min().filter(|_| run) {
         let sources: Vec<usize> = (0..pos.len()).filter(|&i| looks[i].1 == LIQUID).collect();
         'flow: for i in sources {
             let (x, top, z) = pos[i];

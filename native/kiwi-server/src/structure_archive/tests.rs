@@ -62,6 +62,24 @@ fn real_packs_build() {
     let (mut worst, mut fails, mut biggest) = (0f64, 0, (0usize, String::new()));
     for item in &a.items {
         let t = std::time::Instant::now();
+        if item.pack == packs::ROOMS {
+            for (path, _) in &item.entry.pieces {
+                let src = a.source(&format!("{}/{path}", item.pack)).unwrap();
+                let super::Built::Model(m, _) = super::build(&a, &src, 0) else { panic!("{path}") };
+                assert!(m.count > 100, "{path}: {}", m.count);
+            }
+            let copies = a.world(&item.id).map_or(0, |w| w.layouts.len());
+            for seed in 0..copies as u32 {
+                match super::build(&a, &a.source(&item.id).unwrap(), seed) {
+                    super::Built::Model(m, _) => println!("{} {seed}: {} {:?}", item.id, m.count, m.size),
+                    super::Built::Failed(_, e) => {
+                        fails += 1;
+                        println!("{} {seed}: {e}", item.id);
+                    }
+                }
+            }
+            continue;
+        }
         let Some(src) = a.source(&item.id) else { panic!("{}", item.id) };
         match super::build(&a, &src, 0) {
             super::Built::Model(m, w) => {

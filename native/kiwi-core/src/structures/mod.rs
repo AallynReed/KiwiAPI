@@ -5,6 +5,7 @@
 pub mod assemble;
 pub mod credits;
 pub mod model;
+pub mod rooms;
 
 #[cfg(test)]
 mod tests;
@@ -75,7 +76,7 @@ pub fn name_key(name: &str) -> String {
     name.to_lowercase().replace('_', "")
 }
 
-pub const GROUPS: [&str; 4] = ["Lairs", "Dungeons", "Large dungeons", "Other builds"];
+pub const GROUPS: [&str; 5] = ["Lairs", "Dungeons", "Large dungeons", rooms::GROUP, "Other builds"];
 pub const KINDS: [&str; 10] =
     ["PvP", "Minigame", "Hub", "Arena", "Fort", "Shrine", "Outpost", "Recipe lair", "Tutorial", "Geode cave"];
 

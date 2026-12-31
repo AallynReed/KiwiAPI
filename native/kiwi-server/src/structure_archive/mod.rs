@@ -20,7 +20,10 @@ use axum::{
     response::{IntoResponse, Response},
     routing::get,
 };
-use kiwi_core::structures::model::{self, DungeonError, Model, ModelError, VOXEL_CAP};
+use kiwi_core::structures::{
+    model::{self, DungeonError, Model, ModelError, VOXEL_CAP},
+    rooms,
+};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use tokio::sync::Semaphore;
@@ -36,7 +39,7 @@ use crate::{
     state::AppState,
 };
 
-const MODEL_VERSION: u32 = 1;
+const MODEL_VERSION: u32 = 2;
 const CACHE_BYTES: usize = 256 * 1024 * 1024;
 
 pub fn router() -> Router<AppState> {
@@ -164,6 +167,8 @@ async fn entry(State(state): State<AppState>, req: Request) -> Response {
             "id": item.id, "name": item.entry.name, "type": item.entry.ty, "group": item.group, "kind": item.kind,
             "tags": item.tags, "credit": item.entry.credit, "entry_kind": item.entry.kind.as_str(),
             "whole": whole, "pieces": pieces, "missing": item.entry.missing,
+            "rooms": item.pack == packs::ROOMS, "copies": archive.world(&item.id).map(|w| w.layouts.len()),
+            "partial": archive.world(&item.id).is_some_and(|w| w.layouts.iter().any(|l| !l.whole)),
         }),
         300,
     )
@@ -199,6 +204,15 @@ fn build(archive: &Archive, source: &Source, seed: u32) -> Built {
                 }
             }
         }
+        Source::World(id) => match archive.world(id) {
+            Some(w) => rooms::world(archive.files(packs::ROOMS), w, seed, VOXEL_CAP)
+                .map_or_else(fail, |(m, pieces)| Built::Model(m, Some((pieces, seed)))),
+            None => Built::Failed(StatusCode::NOT_FOUND, "No such structure.".into()),
+        },
+        Source::Room(pack, path) => match archive.files(pack).get(path) {
+            Some(raw) => rooms::room(raw, VOXEL_CAP).map_or_else(fail, |m| Built::Model(m, None)),
+            None => Built::Failed(StatusCode::NOT_FOUND, "No such structure.".into()),
+        },
         Source::Blueprint(pack, path) => match archive.files(pack).get(path) {
             Some(raw) => model::blueprint(raw, VOXEL_CAP).map_or_else(fail, |m| Built::Model(m, None)),
             None => Built::Failed(StatusCode::NOT_FOUND, "No such structure.".into()),
@@ -312,7 +326,7 @@ async fn serve_model(parts: &Parts, archive: Arc<Archive>) -> Response {
     let Some(source) = archive.source(id) else {
         return ApiError::not_found("No such structure.").into_response();
     };
-    let seed = if matches!(source, Source::Whole(_)) { seed } else { 0 };
+    let seed = if matches!(source, Source::Whole(_) | Source::World(_)) { seed } else { 0 };
     let key = format!("{MODEL_VERSION}:{}:{id}:{seed}:{bin}", archive.stamp);
     if let Some(hit) = cached(&key) {
         let mut c = (*hit).clone();

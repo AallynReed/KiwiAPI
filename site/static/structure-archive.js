@@ -245,7 +245,14 @@
         $('sa-missing').hidden = false;
       }
       const options = [];
-      if (e.whole) options.push([e.id, t('The whole build')]);
+      if (e.whole) options.push([e.id, !e.rooms ? t('The whole build') : e.partial ? t('The recorded part') : t('A whole recorded one')]);
+      if (e.rooms) {
+        again.removeAttribute('data-i18n');
+        again.textContent = t('Show another one');
+        $('sa-whole-note').removeAttribute('data-i18n');
+        $('sa-whole-note').textContent = t('Every copy is one the game made, put together from its recorded rooms.');
+        $('sa-roof-note').hidden = false;
+      }
       e.pieces.forEach(function (p) {
         options.push([p.id, t('Piece:') + ' ' + p.name + (p.section ? ' (' + p.section + ')' : '')]);
       });
@@ -259,7 +266,7 @@
       choice.addEventListener('change', function () { seed = 0; show(); });
       again.addEventListener('click', function () {
         let next = seed;
-        while (next === seed) next = 1 + Math.floor(Math.random() * 100);
+        while (next === seed) next = entry.copies ? Math.floor(Math.random() * entry.copies) : 1 + Math.floor(Math.random() * 100);
         seed = next;
         show();
       });
@@ -275,7 +282,7 @@
 
     function show() {
       const whole = entry.whole && choice.value === entry.id;
-      again.hidden = !whole;
+      again.hidden = !whole || entry.copies === 1;
       $('sa-whole-note').hidden = !whole;
       if (viewer) viewer.dispose();
       stage.textContent = '';

@@ -7,7 +7,10 @@ use std::{
     sync::{Arc, LazyLock, Mutex},
 };
 
-use kiwi_core::structures::{self, Entry, Files, Kind, credits};
+use kiwi_core::structures::{
+    self, Entry, Files, Kind, credits,
+    rooms::{self, RoomEntry},
+};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -17,6 +20,8 @@ use crate::{error::ApiError, state::AppState};
 pub const DUNGEONS: &str = "dungeons";
 /// `trv-cornerstone/1` builds.
 pub const CORNERSTONES: &str = "starter-hut";
+/// Delve and Geode cave rooms, with recorded layouts.
+pub const ROOMS: &str = "delves-and-caves";
 
 const MAX_FILE: u64 = 64 * 1024 * 1024;
 const MAX_PACK: u64 = 1024 * 1024 * 1024;
@@ -39,6 +44,10 @@ pub struct Item {
 
 pub enum Source {
     Whole(usize),
+    /// A recorded delve or cave.
+    World(String),
+    /// A closed room, shown without its roof.
+    Room(String, String),
     Blueprint(String, String),
     Cornerstone(String, String),
 }
@@ -50,6 +59,7 @@ pub struct Archive {
     pub items: Vec<Item>,
     pub credits: Vec<Value>,
     by_id: HashMap<String, usize>,
+    worlds: HashMap<String, RoomEntry>,
     files: HashMap<String, Files>,
     whole: Mutex<HashMap<String, bool>>,
     none: Files,
@@ -64,6 +74,7 @@ impl Archive {
             items: Vec::new(),
             credits: Vec::new(),
             by_id: HashMap::new(),
+            worlds: HashMap::new(),
             files: HashMap::new(),
             whole: Mutex::new(HashMap::new()),
             none: Files::new(),
@@ -74,6 +85,10 @@ impl Archive {
         self.by_id.get(id).map(|&i| &self.items[i])
     }
 
+    pub fn world(&self, id: &str) -> Option<&RoomEntry> {
+        self.worlds.get(id).filter(|w| !w.layouts.is_empty())
+    }
+
     pub fn files(&self, pack: &str) -> &Files {
         self.files.get(pack).unwrap_or(&self.none)
     }
@@ -81,6 +96,9 @@ impl Archive {
     pub fn source(&self, id: &str) -> Option<Source> {
         if let Some(&i) = self.by_id.get(id) {
             let item = &self.items[i];
+            if item.pack == ROOMS {
+                return self.world(id).map(|_| Source::World(id.to_owned()));
+            }
             return Some(if item.cornerstone {
                 Source::Cornerstone(item.pack.clone(), item.entry.path.clone())
             } else if item.entry.kind == Kind::Blueprint {
@@ -90,13 +108,18 @@ impl Archive {
             });
         }
         let (pack, path) = id.split_once('/')?;
-        (path.ends_with(".blueprint") && self.files(pack).contains_key(path))
-            .then(|| Source::Blueprint(pack.to_owned(), path.to_owned()))
+        (path.ends_with(".blueprint") && self.files(pack).contains_key(path)).then(|| {
+            let source = if pack == ROOMS { Source::Room } else { Source::Blueprint };
+            source(pack.to_owned(), path.to_owned())
+        })
     }
 
     /// Known without building: single blueprints are never whole.
     pub fn whole(&self, id: &str) -> Option<bool> {
         let item = self.item(id)?;
+        if item.pack == ROOMS {
+            return Some(self.world(id).is_some());
+        }
         if item.cornerstone || item.entry.kind == Kind::Blueprint {
             return Some(false);
         }
@@ -159,6 +182,19 @@ fn item(pack: &str, entry: Entry) -> Item {
     }
 }
 
+fn room_item(pack: &str, r: &RoomEntry) -> Item {
+    let kind = if r.cave { rooms::CAVE } else { rooms::DELVE };
+    Item {
+        id: format!("{pack}/{}", r.entry.path),
+        pack: pack.to_owned(),
+        entry: r.entry.clone(),
+        group: rooms::GROUP.to_owned(),
+        kind: kind.to_owned(),
+        tags: vec![kind.to_owned()],
+        cornerstone: false,
+    }
+}
+
 fn cornerstones(pack: &str, files: &Files) -> Vec<Item> {
     files
         .iter()
@@ -193,7 +229,7 @@ pub fn load(root: &Path, index: &[u8], stamp: String) -> anyhow::Result<Archive>
     for p in index.get("packs").and_then(Value::as_array).into_iter().flatten() {
         let s = |k: &str| p.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
         let (name, version, sha) = (s("name"), s("version"), s("sha256"));
-        if ![DUNGEONS, CORNERSTONES].contains(&name.as_str()) || !plain(&name) || !plain(&version) {
+        if ![DUNGEONS, CORNERSTONES, ROOMS].contains(&name.as_str()) || !plain(&name) || !plain(&version) {
             continue;
         }
         let raw = match std::fs::read(root.join(&name).join(format!("{version}.tar.gz"))) {
@@ -211,6 +247,15 @@ pub fn load(root: &Path, index: &[u8], stamp: String) -> anyhow::Result<Archive>
         drop(raw);
         let items: Vec<Item> = if name == DUNGEONS {
             structures::entries(&files).into_iter().map(|e| item(&name, e)).collect()
+        } else if name == ROOMS {
+            rooms::entries(&files)
+                .into_iter()
+                .map(|r| {
+                    let i = room_item(&name, &r);
+                    out.worlds.insert(i.id.clone(), r);
+                    i
+                })
+                .collect()
         } else {
             cornerstones(&name, &files)
         };
