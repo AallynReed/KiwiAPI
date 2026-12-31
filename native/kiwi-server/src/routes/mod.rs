@@ -35,6 +35,7 @@ fn router() -> Router<AppState> {
         .merge(btt::router())
         .merge(server_assets::router())
         .merge(crate::feeds::router())
+        .merge(crate::structure_archive::router())
         .merge(crate::lbread::router())
         .merge(lb_players::router())
         .merge(crate::activity::router())

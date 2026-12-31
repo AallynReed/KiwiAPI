@@ -39,7 +39,7 @@ const POST_SIZE: usize = 500;
 /// Page route templates in the website's registration order (the static
 /// mount, robots/sitemap/Bing, the page router, `/s`, `/health`,
 /// `/gamedata/{name}`): `page_template` takes the first that matches.
-pub const ROUTES: [&str; 75] = [
+pub const ROUTES: [&str; 77] = [
     "/static",
     "/robots.txt",
     "/BingSiteAuth.xml",
@@ -68,6 +68,8 @@ pub const ROUTES: [&str; 75] = [
     "/blueprint-editor",
     "/mod-workshop",
     "/archive-editor",
+    "/structure-archive",
+    "/structure-archive/{*entry}",
     "/unlock-debug",
     "/unlock_debug",
     "/drop/{slug}",
@@ -123,6 +125,11 @@ fn route_matches(template: &str, path: &str) -> bool {
     }
     let t: Vec<&str> = template.split('/').collect();
     let p: Vec<&str> = path.split('/').collect();
+    if t.last().is_some_and(|s| s.starts_with("{*")) {
+        return p.len() >= t.len()
+            && p[t.len() - 1..].iter().any(|s| !s.is_empty())
+            && t[..t.len() - 1].iter().zip(&p).all(|(a, b)| if a.starts_with('{') { !b.is_empty() } else { a == b });
+    }
     t.len() == p.len() && t.iter().zip(&p).all(|(a, b)| if a.starts_with('{') { !b.is_empty() } else { a == b })
 }
 

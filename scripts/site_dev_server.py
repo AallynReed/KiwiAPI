@@ -1511,6 +1511,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._send_file(TEMPLATES / "mod-workshop.html", "text/html")
         if path == "/archive-editor":
             return self._send_file(TEMPLATES / "archive-editor.html", "text/html")
+        if path == "/structure-archive" or path.startswith("/structure-archive/"):
+            return self._send_file(TEMPLATES / "structure-archive.html", "text/html")
         if path == "/blueprint-editor":
             return self._send_file(TEMPLATES / "blueprint-editor.html", "text/html")
         if path == "/unlock-debug":

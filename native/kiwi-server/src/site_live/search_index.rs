@@ -137,7 +137,7 @@ const fn tab(
 }
 
 #[rustfmt::skip]
-pub static PAGES: [Destination; 45] = [
+pub static PAGES: [Destination; 46] = [
     page("Leaderboards", "/leaderboards", Some("leaderboards_enabled"), "fa-solid fa-ranking-star", "Live", &["ranking", "top", "standings"]),
     page("Clubs", "/clubs", Some("clubs_enabled"), "fa-solid fa-shield-halved", "Live", &["guild"]),
     page("Player Activity", "/activity", Some("player_activity_enabled"), "fa-solid fa-chart-line", "Live", &["online", "population"]),
@@ -171,6 +171,7 @@ pub static PAGES: [Destination; 45] = [
     page("Classes", "/classes", Some("classes_enabled"), "fa-solid fa-hat-wizard", "Learn", &["class list"]),
     page("Trove Commands", "/commands", Some("commands_enabled"), "fa-solid fa-keyboard", "Learn", &["slash commands", "chat"]),
     beta(page("Codexes", "/codexes", Some("codexes_enabled"), "fa-solid fa-book-atlas", "Learn", &["database", "catalog", "game data"])),
+    page("Structure Archive", "/structure-archive", Some("structure_archive_enabled"), "fa-solid fa-dragon", "Learn", &["dungeons", "lairs", "dungeon archive", "structures", "buildings", "starter hut", "3d"]),
     page("Guides", "/guides", Some("guides_enabled"), "fa-solid fa-compass", "Learn", &["how to", "explainer", "tutorial"]),
     hidden(page("Gems Guide", "/gems-guide", Some("gems_guide_enabled"), "fa-solid fa-circle-question", "Learn", &["gems", "guide", "explainer", "how gems work"])),
     hidden(page("Fishing Guide", "/fishing-guide", Some("fishing_guide_enabled"), "fa-solid fa-fish", "Learn", &["fish", "pools", "lures", "bait", "turtles", "guide"])),

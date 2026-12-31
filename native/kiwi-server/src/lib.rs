@@ -69,6 +69,7 @@ pub mod site_theme;
 pub mod starlette;
 pub mod startup;
 pub mod state;
+pub mod structure_archive;
 pub mod tools;
 pub mod updates;
 pub mod usage;

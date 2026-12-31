@@ -46,7 +46,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [],
 "sitemap": [
@@ -88,6 +89,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -151,7 +153,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/mods",
@@ -200,6 +203,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -260,7 +264,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/market",
@@ -304,6 +309,7 @@
 "/updates",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -367,7 +373,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/store",
@@ -412,6 +419,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/codexes",
 "/codexes/crafting",
 "/status",
@@ -474,7 +482,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/leaderboards",
@@ -519,6 +528,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -582,7 +592,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/site/leaderboards/activity",
@@ -628,6 +639,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -691,7 +703,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/site/leaderboards/class-activity/current",
@@ -735,6 +748,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -798,7 +812,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/clubs",
@@ -843,6 +858,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -905,7 +921,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/updates",
@@ -949,6 +966,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -1012,7 +1030,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/codexes",
@@ -1058,6 +1077,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/status",
 "/giveaways",
@@ -1119,7 +1139,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/status",
@@ -1166,6 +1187,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -1228,7 +1250,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/giveaways",
@@ -1273,6 +1296,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -1335,7 +1359,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/commands"
@@ -1378,6 +1403,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -1441,7 +1467,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/server-time",
@@ -1486,6 +1513,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -1548,7 +1576,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [],
 "sitemap": [
@@ -1590,6 +1619,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -1653,7 +1683,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [],
 "sitemap": [
@@ -1695,6 +1726,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -1758,7 +1790,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [],
 "sitemap": [
@@ -1800,6 +1833,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -1863,7 +1897,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/calendar",
@@ -1910,6 +1945,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -1972,7 +2008,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/streams"
@@ -2016,6 +2053,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -2078,7 +2116,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/releases",
@@ -2125,6 +2164,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -2187,7 +2227,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/classes",
@@ -2231,6 +2272,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -2294,7 +2336,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/star-chart"
@@ -2337,6 +2380,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -2400,7 +2444,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/gem-simulator"
@@ -2443,6 +2488,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -2506,7 +2552,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/gem-evaluator",
@@ -2553,6 +2600,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -2616,7 +2664,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/gem-builds",
@@ -2662,6 +2711,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -2725,7 +2775,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/calculators"
@@ -2768,6 +2819,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -2831,7 +2883,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/gems-guide"
@@ -2874,6 +2927,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -2937,7 +2991,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [],
 "sitemap": [
@@ -2978,6 +3033,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -3041,7 +3097,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [],
 "sitemap": [
@@ -3082,6 +3139,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -3145,7 +3203,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [],
 "sitemap": [
@@ -3186,6 +3245,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -3249,7 +3309,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [],
 "sitemap": [
@@ -3290,6 +3351,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -3353,7 +3415,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/fishing-guide"
@@ -3396,6 +3459,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -3459,7 +3523,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/gear-guide"
@@ -3502,6 +3567,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -3565,7 +3631,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/loot-collector-guide"
@@ -3608,6 +3675,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -3671,7 +3739,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/dressing-room",
@@ -3715,6 +3784,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -3778,7 +3848,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/dressing-room"
@@ -3821,6 +3892,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -3884,7 +3956,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/sound-studio",
@@ -3928,6 +4001,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -3991,7 +4065,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/mod-workshop",
@@ -4035,6 +4110,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -4098,7 +4174,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/archive-editor"
@@ -4141,6 +4218,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -4204,7 +4282,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/blueprint-editor",
@@ -4248,6 +4327,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -4311,7 +4391,8 @@
 "tomes_enabled": false,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/tomes",
@@ -4355,6 +4436,7 @@
 "/updates",
 "/market",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -4418,7 +4500,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": false,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/unlock-debug",
@@ -4464,6 +4547,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -4527,7 +4611,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": false,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/drop/abc",
@@ -4572,6 +4657,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -4635,7 +4721,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": false
+"community_sites_enabled": false,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/community-sites"
@@ -4678,6 +4765,7 @@
 "/updates",
 "/market",
 "/tomes",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -4742,7 +4830,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/gem-builds",
@@ -4789,6 +4878,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -4853,7 +4943,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/leaderboards",
@@ -4897,6 +4988,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -4963,7 +5055,8 @@
 "tomes_enabled": true,
 "unlock_debug_enabled": true,
 "file_drops_enabled": true,
-"community_sites_enabled": true
+"community_sites_enabled": true,
+"structure_archive_enabled": true
 },
 "blocked": [
 "/mods",
@@ -5009,6 +5102,7 @@
 "/market",
 "/tomes",
 "/community-sites",
+"/structure-archive",
 "/store",
 "/codexes",
 "/codexes/crafting",
@@ -5019,6 +5113,117 @@
 "/calendar",
 "/streams",
 "/releases"
+]
+},
+{
+"name": "structure_archive_enabled",
+"off": [
+"structure_archive_enabled"
+],
+"resolved": {
+"mods_hub_enabled": true,
+"market_enabled": true,
+"store_enabled": true,
+"leaderboards_enabled": true,
+"player_activity_enabled": true,
+"class_activity_enabled": true,
+"clubs_enabled": true,
+"updates_enabled": true,
+"codexes_enabled": true,
+"server_status_enabled": true,
+"giveaways_enabled": true,
+"commands_enabled": true,
+"server_time_enabled": true,
+"webhooks_enabled": true,
+"dm_subscriptions_enabled": true,
+"image_studio_enabled": true,
+"calendar_enabled": true,
+"streams_enabled": true,
+"btt_releases_enabled": true,
+"classes_enabled": true,
+"star_chart_enabled": true,
+"gem_simulator_enabled": true,
+"gem_evaluator_enabled": true,
+"gem_builds_enabled": true,
+"calculators_enabled": true,
+"gems_guide_enabled": true,
+"abilities_enabled": true,
+"guides_enabled": true,
+"allies_enabled": true,
+"gem_tools_enabled": true,
+"fishing_guide_enabled": true,
+"gear_guide_enabled": true,
+"loot_collector_guide_enabled": true,
+"dressing_room_enabled": true,
+"dressing_room_page_enabled": true,
+"sound_studio_enabled": true,
+"mod_workshop_enabled": true,
+"archive_editor_enabled": true,
+"blueprint_editor_enabled": true,
+"tomes_enabled": true,
+"unlock_debug_enabled": true,
+"file_drops_enabled": true,
+"community_sites_enabled": true,
+"structure_archive_enabled": false
+},
+"blocked": [
+"/site/structure-archive",
+"/site/structure-archive/model",
+"/structure-archive",
+"/structure-archive/dungeons/lair"
+],
+"sitemap": [
+"/",
+"/app",
+"/browse",
+"/documentation",
+"/swf-docs",
+"/support",
+"/terms",
+"/privacy",
+"/accessibility",
+"/changelog",
+"/commands",
+"/classes",
+"/star-chart",
+"/gem-simulator",
+"/gems-guide",
+"/abilities",
+"/guides",
+"/allies",
+"/gem-tools",
+"/gem-evaluator",
+"/gem-builds",
+"/calculators",
+"/zakros-ui-stats",
+"/fishing-guide",
+"/gear-guide",
+"/loot-collector-guide",
+"/dressing-room",
+"/sound-studio",
+"/mod-workshop",
+"/archive-editor",
+"/blueprint-editor",
+"/leaderboards",
+"/activity",
+"/class-activity",
+"/updates",
+"/market",
+"/tomes",
+"/community-sites",
+"/store",
+"/codexes",
+"/codexes/crafting",
+"/status",
+"/giveaways",
+"/clubs",
+"/server-time",
+"/calendar",
+"/streams",
+"/releases",
+"/mods",
+"/mods/why",
+"/modpacks"
 ]
 },
 {
@@ -5066,7 +5271,8 @@
 "tomes_enabled",
 "unlock_debug_enabled",
 "file_drops_enabled",
-"community_sites_enabled"
+"community_sites_enabled",
+"structure_archive_enabled"
 ],
 "resolved": {
 "mods_hub_enabled": false,
@@ -5111,7 +5317,8 @@
 "tomes_enabled": false,
 "unlock_debug_enabled": false,
 "file_drops_enabled": false,
-"community_sites_enabled": false
+"community_sites_enabled": false,
+"structure_archive_enabled": false
 },
 "blocked": [
 "/mods",
@@ -5193,7 +5400,11 @@
 "/unlock_debug",
 "/site/unlock-debug",
 "/drop/abc",
-"/site/drops/x"
+"/site/drops/x",
+"/site/structure-archive",
+"/site/structure-archive/model",
+"/structure-archive",
+"/structure-archive/dungeons/lair"
 ],
 "sitemap": [
 "/",
@@ -5295,7 +5506,8 @@
 "tomes_enabled",
 "unlock_debug_enabled",
 "file_drops_enabled",
-"community_sites_enabled"
+"community_sites_enabled",
+"structure_archive_enabled"
 ],
 "flags": [
 "feature_mods_hub_enabled",
@@ -5340,6 +5552,7 @@
 "feature_tomes_enabled",
 "feature_unlock_debug_enabled",
 "feature_file_drops_enabled",
-"feature_community_sites_enabled"
+"feature_community_sites_enabled",
+"feature_structure_archive_enabled"
 ]
 }

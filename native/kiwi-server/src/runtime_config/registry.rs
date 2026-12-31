@@ -428,6 +428,17 @@ pub static REGISTRY: &[Spec] = &[
         ..Spec::BASE
     },
     Spec {
+        key: "feature_structure_archive_enabled",
+        ty: Ty::Bool,
+        category: "features",
+        description: "Master switch for the Structure Archive (/structure-archive + \
+            /site/structure-archive/*), which shows the dungeons, lairs and other builds in \
+            the hosted server-asset packs in 3D. OFF hides the page + navbar link and 404s \
+            its endpoints. /v1/server-assets is not affected.",
+        default: DefaultValue::Bool(true),
+        ..Spec::BASE
+    },
+    Spec {
         key: "feature_file_drops_enabled",
         ty: Ty::Bool,
         category: "features",
@@ -713,6 +724,29 @@ pub static REGISTRY: &[Spec] = &[
         ty: Ty::Int,
         category: "api_rate_limits",
         description: "Sliding-window length for the per-IP Blueprint Editor bucket, in seconds.",
+        default: DefaultValue::Int(60),
+        min_value: Some(Num::Int(10)),
+        max_value: Some(Num::Int(86400)),
+        ..Spec::BASE
+    },
+    Spec {
+        key: "structure_archive_rate_limit_max",
+        ty: Ty::Int,
+        category: "api_rate_limits",
+        description: "Per-IP cap on Structure Archive models (/site/structure-archive/model). \
+            Tokenless, and a whole dungeon is put together from up to 300 pieces on a cache \
+            miss, so it gets its own bucket. Viewing a dungeon and a few of its pieces is \
+            well under this.",
+        default: DefaultValue::Int(60),
+        min_value: Some(Num::Int(1)),
+        max_value: Some(Num::Int(100000)),
+        ..Spec::BASE
+    },
+    Spec {
+        key: "structure_archive_rate_limit_window_seconds",
+        ty: Ty::Int,
+        category: "api_rate_limits",
+        description: "Sliding-window length for the per-IP Structure Archive bucket, in seconds.",
         default: DefaultValue::Int(60),
         min_value: Some(Num::Int(10)),
         max_value: Some(Num::Int(86400)),

@@ -19,7 +19,7 @@ use crate::{
 };
 
 /// `SITE_FEATURE_FLAGS`: template key -> runtime-config flag, in order.
-pub const SITE_FEATURE_FLAGS: [(&str, &str); 43] = [
+pub const SITE_FEATURE_FLAGS: [(&str, &str); 44] = [
     ("mods_hub_enabled", features::MODS_HUB_FLAG),
     ("market_enabled", features::MARKET_FLAG),
     ("store_enabled", features::STORE_FLAG),
@@ -63,6 +63,7 @@ pub const SITE_FEATURE_FLAGS: [(&str, &str); 43] = [
     ("unlock_debug_enabled", features::UNLOCK_DEBUG_FLAG),
     ("file_drops_enabled", features::FILE_DROPS_FLAG),
     ("community_sites_enabled", features::COMMUNITY_SITES_FLAG),
+    ("structure_archive_enabled", features::STRUCTURE_ARCHIVE_FLAG),
 ];
 
 /// A resolved flag map: insertion-ordered, `get` is `dict.get(key, default)`.
@@ -263,6 +264,11 @@ pub fn feature_blocks(p: &str, f: &Flags) -> bool {
     if !on("tomes_enabled") && (p == "/tomes" || p == "/site/tomes") {
         return true;
     }
+    if !on("structure_archive_enabled")
+        && (p == "/structure-archive" || starts("/structure-archive/") || starts("/site/structure-archive"))
+    {
+        return true;
+    }
     if !on("unlock_debug_enabled") && matches!(p, "/unlock-debug" | "/unlock_debug" | "/site/unlock-debug") {
         return true;
     }
@@ -276,7 +282,7 @@ pub fn feature_blocks(p: &str, f: &Flags) -> bool {
 }
 
 /// `SITEMAP_PAGES`: (path, flag that must be on; `None` = always listed).
-pub const SITEMAP_PAGES: [(&str, Option<&str>); 51] = [
+pub const SITEMAP_PAGES: [(&str, Option<&str>); 52] = [
     ("/", None),
     ("/app", None),
     ("/browse", None),
@@ -315,6 +321,7 @@ pub const SITEMAP_PAGES: [(&str, Option<&str>); 51] = [
     ("/market", Some("market_enabled")),
     ("/tomes", Some("tomes_enabled")),
     ("/community-sites", Some("community_sites_enabled")),
+    ("/structure-archive", Some("structure_archive_enabled")),
     ("/store", Some("store_enabled")),
     ("/codexes", Some("codexes_enabled")),
     ("/codexes/crafting", Some("codexes_enabled")),

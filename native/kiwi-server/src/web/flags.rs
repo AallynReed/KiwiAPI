@@ -10,7 +10,7 @@ use tokio::sync::Mutex;
 use super::internal::InternalApi;
 
 /// `SITE_FEATURE_FLAGS` keys, in order.
-pub const SITE_FLAGS: [&str; 43] = [
+pub const SITE_FLAGS: [&str; 44] = [
     "mods_hub_enabled",
     "market_enabled",
     "store_enabled",
@@ -54,6 +54,7 @@ pub const SITE_FLAGS: [&str; 43] = [
     "unlock_debug_enabled",
     "file_drops_enabled",
     "community_sites_enabled",
+    "structure_archive_enabled",
 ];
 
 const EXTRA_FLAGS: [&str; 4] =
@@ -260,6 +261,11 @@ pub fn feature_blocks(p: &str, flags: &Flags) -> bool {
     if !f("tomes_enabled") && (p == "/tomes" || p == "/site/tomes") {
         return true;
     }
+    if !f("structure_archive_enabled")
+        && (p == "/structure-archive" || p.starts_with("/structure-archive/") || p.starts_with("/site/structure-archive"))
+    {
+        return true;
+    }
     if !f("unlock_debug_enabled") && ["/unlock-debug", "/unlock_debug", "/site/unlock-debug"].contains(&p) {
         return true;
     }
@@ -270,7 +276,7 @@ pub fn feature_blocks(p: &str, flags: &Flags) -> bool {
 }
 
 /// `SITEMAP_PAGES`: (path, flag that must be on).
-pub const SITEMAP_PAGES: [(&str, Option<&str>); 51] = [
+pub const SITEMAP_PAGES: [(&str, Option<&str>); 52] = [
     ("/", None),
     ("/app", None),
     ("/browse", None),
@@ -309,6 +315,7 @@ pub const SITEMAP_PAGES: [(&str, Option<&str>); 51] = [
     ("/market", Some("market_enabled")),
     ("/tomes", Some("tomes_enabled")),
     ("/community-sites", Some("community_sites_enabled")),
+    ("/structure-archive", Some("structure_archive_enabled")),
     ("/store", Some("store_enabled")),
     ("/codexes", Some("codexes_enabled")),
     ("/codexes/crafting", Some("codexes_enabled")),

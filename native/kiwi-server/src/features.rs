@@ -70,6 +70,7 @@ pub const UNLOCK_DEBUG_FLAG: &str = "feature_unlock_debug_enabled";
 pub const MOD_ISSUES_FLAG: &str = "feature_mod_issues_enabled";
 pub const FILE_DROPS_FLAG: &str = "feature_file_drops_enabled";
 pub const COMMUNITY_SITES_FLAG: &str = "feature_community_sites_enabled";
+pub const STRUCTURE_ARCHIVE_FLAG: &str = "feature_structure_archive_enabled";
 pub const CHEATER_DETECTION_FLAG: &str = "feature_cheater_detection_enabled";
 pub const ALT_CLUSTERS_FLAG: &str = "feature_alt_clusters_enabled";
 pub const RENAMES_FLAG: &str = "feature_leaderboard_renames_enabled";

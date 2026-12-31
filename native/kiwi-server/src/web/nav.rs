@@ -35,7 +35,7 @@ const fn beta(mut page: Page) -> Page {
     page
 }
 
-const PAGES: [Page; 45] = [
+const PAGES: [Page; 46] = [
     p("Leaderboards", "/leaderboards", Some("leaderboards_enabled"), "fa-solid fa-ranking-star", "Live"),
     p("Clubs", "/clubs", Some("clubs_enabled"), "fa-solid fa-shield-halved", "Live"),
     p("Player Activity", "/activity", Some("player_activity_enabled"), "fa-solid fa-chart-line", "Live"),
@@ -71,6 +71,7 @@ const PAGES: [Page; 45] = [
     p("Classes", "/classes", Some("classes_enabled"), "fa-solid fa-hat-wizard", "Learn"),
     p("Trove Commands", "/commands", Some("commands_enabled"), "fa-solid fa-keyboard", "Learn"),
     beta(p("Codexes", "/codexes", Some("codexes_enabled"), "fa-solid fa-book-atlas", "Learn")),
+    p("Structure Archive", "/structure-archive", Some("structure_archive_enabled"), "fa-solid fa-dragon", "Learn"),
     p("Guides", "/guides", Some("guides_enabled"), "fa-solid fa-compass", "Learn"),
     hidden(p("Gems Guide", "/gems-guide", Some("gems_guide_enabled"), "fa-solid fa-circle-question", "Learn")),
     hidden(p("Fishing Guide", "/fishing-guide", Some("fishing_guide_enabled"), "fa-solid fa-fish", "Learn")),

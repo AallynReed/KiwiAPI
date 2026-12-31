@@ -98,7 +98,7 @@ the full per-token limit. See the [API reference](https://docs.aallyn.net) for e
 
 The API container also serves the Better Trove Tools website out of `site/` — the landing
 page, user manual, command reference, and live pages for leaderboards, player/class activity,
-codexes, the mods hub, modpacks, the marketplace, game updates, server status, and server time.
+codexes, the structure archive, the mods hub, modpacks, the marketplace, game updates, server status, and server time.
 Browsing is public; developing and publishing mods is a Discord-login action.
 
 **Game data rebuilds itself after each patch.** Everything under `assets/gamedata/` that
