@@ -220,14 +220,18 @@
     let seed = 0;
     let entry = null;
 
-    fetchJSON('/site/structure-archive/entry?id=' + encodeURIComponent(id)).then(function (e) {
+    fetch('/site/structure-archive/entry?id=' + encodeURIComponent(id), { headers: { Accept: 'application/json' } }).then(function (res) {
+      if (res.ok) return res.json();
+      const err = new Error('HTTP ' + res.status);
+      err.status = res.status;
+      throw err;
+    }).then(function (e) {
       entry = e;
       document.title = e.name + ' - ' + t('Structure Archive') + ' - Better Trove Tools';
       $('sa-title').removeAttribute('data-i18n');
       $('sa-title').textContent = e.name;
       const facts = [];
-      if (e.type) facts.push(t(e.type));
-      facts.push(t(e.group));
+      facts.push(e.type ? t(e.type) : t(e.group));
       if (e.pieces.length > 1) facts.push(e.pieces.length + ' ' + t('pieces'));
       $('sa-facts').textContent = facts.join(' · ');
       $('sa-facts').hidden = false;

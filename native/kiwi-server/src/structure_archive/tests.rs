@@ -99,12 +99,45 @@ fn real_packs_dump() {
         for seed in [0, 7] {
             match assemble::build(files, &item.entry, &catalogue, seed) {
                 Ok((asm, used)) => {
-                    let names: Vec<String> = asm.placements().iter().map(|(p, ..)| p.name.to_lowercase()).collect();
-                    out += &format!("{}\t{seed}\t{used}\t{}\n", item.entry.path, names.join(","));
+                    let names: Vec<String> = asm
+                        .placements()
+                        .iter()
+                        .map(|(p, o, t)| format!("{}@{},{},{},{t}", p.name.to_lowercase(), o.0, o.1, o.2))
+                        .collect();
+                    out += &format!("{}\t{seed}\t{used}\t{}\n", item.entry.path, names.join(";"));
                 }
                 Err(e) => out += &format!("{}\t{seed}\tERR\t{e}\n", item.entry.path),
             }
         }
     }
     std::fs::write(dump, out).unwrap();
+}
+
+/// Serves the archive's routes on `STRUCTURE_SERVE` (an address) for a page preview.
+#[tokio::test]
+#[ignore = "needs STRUCTURE_PACKS and STRUCTURE_SERVE"]
+async fn serve_preview() {
+    use std::sync::Arc;
+
+    use crate::{config::Settings, db::Db, state::Inner};
+    let (Ok(dir), Ok(addr)) = (std::env::var("STRUCTURE_PACKS"), std::env::var("STRUCTURE_SERVE")) else { return };
+    let settings = Settings { server_assets_dir: dir, ..Settings::default() };
+    let state =
+        crate::state::AppState { inner: Arc::new(Inner { settings, db: Db { mongo: None, redis: None, pg: None } }) };
+    async fn model(
+        axum::extract::State(state): axum::extract::State<crate::state::AppState>,
+        req: axum::extract::Request,
+    ) -> axum::response::Response {
+        match super::gate(&state, req).await {
+            Ok((parts, archive)) => super::serve_model(&parts, archive).await,
+            Err(r) => r,
+        }
+    }
+    let app = axum::Router::new()
+        .route("/site/structure-archive", axum::routing::get(super::list))
+        .route("/site/structure-archive/entry", axum::routing::get(super::entry))
+        .route("/site/structure-archive/model", axum::routing::get(model))
+        .with_state(state);
+    let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
+    axum::serve(listener, app).await.unwrap();
 }

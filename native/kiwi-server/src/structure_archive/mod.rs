@@ -227,16 +227,23 @@ pub fn encode(id: &str, m: &Model, whole: &Option<(Vec<String>, u32)>, bin: bool
     let has_spec = m.spec.iter().any(|&s| s != 0);
     let mut h = header(id, m, whole);
     if !bin {
-        h.insert("x".into(), json!(m.x));
-        h.insert("y".into(), json!(m.y));
-        h.insert("z".into(), json!(m.z));
-        h.insert("rgb".into(), json!(m.rgb));
-        h.insert("kind".into(), json!(m.kind));
-        h.insert("level".into(), json!(m.level));
+        let mut out = serde_json::to_vec(&Value::Object(h)).ok()?;
+        out.pop();
+        let mut field = |name: &str, list: Vec<u8>| {
+            out.extend_from_slice(format!(",\"{name}\":").as_bytes());
+            out.extend_from_slice(&list);
+        };
+        field("x", serde_json::to_vec(&m.x).ok()?);
+        field("y", serde_json::to_vec(&m.y).ok()?);
+        field("z", serde_json::to_vec(&m.z).ok()?);
+        field("rgb", serde_json::to_vec(&m.rgb).ok()?);
+        field("kind", serde_json::to_vec(&m.kind).ok()?);
+        field("level", serde_json::to_vec(&m.level).ok()?);
         if has_spec {
-            h.insert("spec".into(), json!(m.spec));
+            field("spec", serde_json::to_vec(&m.spec).ok()?);
         }
-        return serde_json::to_vec(&Value::Object(h)).ok();
+        out.push(b'}');
+        return Some(out);
     }
     let mut body: Vec<u8> = Vec::with_capacity(m.count * 11);
     let mut index = Map::new();
@@ -286,7 +293,11 @@ async fn model_route(State(state): State<AppState>, req: Request) -> Response {
     if let Err(r) = ratelimit::check_rate_limit(&state, &format!("structures:{ip}"), max, window).await {
         return r.into_response();
     }
-    let q = query(&parts);
+    serve_model(&parts, archive).await
+}
+
+async fn serve_model(parts: &Parts, archive: Arc<Archive>) -> Response {
+    let q = query(parts);
     let Some(id) = q.get("id") else { return invalid("Pass the id of a structure.") };
     let seed = match q.get("seed").map(|s| s.parse::<u32>()) {
         None => 0,
