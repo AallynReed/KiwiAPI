@@ -52,7 +52,7 @@ async fn read(path: &Path) -> ApiResult<Vec<u8>> {
 async fn allowed(state: &AppState, headers: &HeaderMap) -> ApiResult<PathBuf> {
     let root = PathBuf::from(&state.settings().server_assets_dir);
     let denied =
-        || ApiError::new(StatusCode::UNAUTHORIZED, ErrorCode::NotAuthenticated, "A valid key is required.");
+        || ApiError::new(StatusCode::UNAUTHORIZED, ErrorCode::NotAuthenticated, "A valid server key is required.");
     let key = bearer(headers).ok_or_else(denied)?;
     let keys = tokio::fs::read_to_string(root.join("keys")).await.unwrap_or_default();
     let server = holder(&keys, &key).ok_or_else(denied)?;
